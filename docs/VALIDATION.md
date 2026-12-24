@@ -33,6 +33,25 @@ version 1.1 : le film semble avoir été tourné avec d'autres données.
 Non vérifié : partie jouée par une personne d'un bout à l'autre, musique et sons à
 l'oreille, manette, Linux et console.
 
+## Version française 1.0
+
+Le CD français est bien une version 1.0 : `MINIGOLF.EXE` porte la version 1.0.0.11
+et la boîte « À propos » affiche « Version 1.0 ». Son programme a été décompilé et
+comparé à celui de la 1.1 : dans les 195 fonctions citées par le portage, aucune
+constante du jeu ne diffère. Ce n'est pas une preuve pour le reste du programme.
+
+| Vérifié | Comment |
+|---|---|
+| Archives, sprites, sons et 19 parcours | Tout est décodé sans erreur par `minigolf-data` |
+| Deux parties simulées par parcours | Aucune balle bloquée |
+| Menus, réglages, inscription, options, « À propos » | Captures regardées |
+| Premier neuf classé, partie rapide de 18 trous | Parties complètes par abandons |
+| Générique : 22 messages cachés | Textes lus aux adresses du programme français |
+| Anglais 1.1 inchangé | 23 captures et les simulations identiques à celles d'avant |
+
+Non vérifié : partie jouée par une personne, voix et musiques à l'oreille, Linux et
+console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
+
 ## Sources et décompilation
 
 - `tools/verify_release.py` : tous les contrôles ISO/EXE/RBX 1.0 et 1.1 sont `ok`.
@@ -76,7 +95,7 @@ l'oreille, manette, Linux et console.
 | Cible | Résultat | Limite |
 |---|---|---|
 | Windows x64, `build` | Compilation réussie ; **11/11 CTest** | Pas d'essai sur d'autres PC |
-| Python | **185 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
+| Python | **187 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
 | Linux x86_64, Zig | `minigolf-data`, `minigolf-core-tests`, `minigolf-resource-tests` compilés ; ELF x86-64, PT_INTERP et tous les namespaces lus, GLIBC 2.17 max | **Aucun binaire Linux exécuté** |
 | Linux AArch64, Zig | Jeu complet et `minigolf-data` compilés et strippés ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.27 max | **Aucun test sur RG40XX H** |
 

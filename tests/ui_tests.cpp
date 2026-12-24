@@ -85,6 +85,14 @@ void testDib() {
     check(image.palette[1] == minigolf::Color{6, 5, 4}, "colors of a bitmap");
     data.pop_back();
     checkRejected([&] { minigolf::parseDib(data); }, "truncated bitmap accepted");
+
+    data = dibHeader(1, 2, 24, 0);
+    data.insert(data.end(), {1, 2, 3, 0, 4, 5, 6, 0});
+    const minigolf::IndexedImage exact = minigolf::parseDib(data);
+    check(exact.color(0) == minigolf::Color{6, 5, 4} && exact.color(1) == minigolf::Color{3, 2, 1},
+          "24-bit bitmap");
+    data.pop_back();
+    checkRejected([&] { minigolf::parseDib(data); }, "truncated 24-bit bitmap accepted");
     checkRejected([] { minigolf::parseDib(dibHeader(1 << 20, 1 << 20, 8, 0)); },
                   "huge bitmap accepted");
 }
@@ -194,16 +202,19 @@ void testConfiguration() {
     copy.read(configuration.write());
     check(copy.write() == configuration.write(), "settings written then read");
 
-    copy = {};
+    copy = Configuration();
     copy.rename(0, "Alice");
     check(copy.names[0] == "Alice" && copy.names[4] == "Player1" && copy.names[5] == "Player5" &&
               copy.names[9] == "Player9",
           "the replaced name is kept");
     copy.rename(1, "Player1");
     check(copy.names[1] == "Player1" && copy.names[4] == "Player2", "a known name is swapped");
+    check(Configuration("Joueur").names[9] == "Joueur10", "names of another edition");
 }
 
 void testRecords() {
+    check(Records("15/04/97").entry(GameMode::time, Round::back, 4).date == "15/04/97",
+          "date of the free ranks");
     Records records;
     const auto add = [&records](GameMode mode, std::uint32_t score) {
         return records.add(mode, Round::front, {"Name", "01/02/03", score, 1});
@@ -228,9 +239,10 @@ void testRecords() {
           "best scores written then read");
     checkRejected([&] { copy.read(Bytes(100)); }, "invalid best scores accepted");
 
-    records.reset(GameMode::skins, Round::front);
+    records.reset(GameMode::skins, Round::front, "15/05/97");
     check(records.entry(GameMode::skins, Round::front, 0).score == 0 &&
-              records.entry(GameMode::skins, Round::front, 1).name.empty(),
+              records.entry(GameMode::skins, Round::front, 1).name.empty() &&
+              records.entry(GameMode::skins, Round::front, 4).date == "15/05/97",
           "a list of best scores is reset");
     check(records.entry(GameMode::strokes, Round::front, 0).score == 10,
           "the other lists are kept");

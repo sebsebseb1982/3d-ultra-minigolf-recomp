@@ -23,7 +23,8 @@ struct Configuration {
     bool introduced = false;  // The putting lesson has been shown.
     std::array<std::string, kNames> names;  // The first four are the last players.
 
-    Configuration();
+    // The names are the given one, followed by a number.
+    explicit Configuration(std::string_view player = "Player");
     // Unknown lines are ignored; missing ones leave the default value.
     void read(std::string_view text);
     std::string write() const;
@@ -32,7 +33,7 @@ struct Configuration {
     void rename(std::size_t player, const std::string& name);
 };
 
-Configuration loadConfiguration(const std::filesystem::path& path);
+Configuration loadConfiguration(const std::filesystem::path& path, std::string_view player);
 void saveConfiguration(const std::filesystem::path& path, const Configuration& configuration);
 
 }  // namespace minigolf::game

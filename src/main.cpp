@@ -12,6 +12,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -41,14 +42,14 @@ int parseCount(const std::string& text) {
     return value;
 }
 
-// The directory of the 1.1 files, given itself or as that of its parent.
-std::optional<std::filesystem::path> findGame(const std::filesystem::path& root) {
+// The files of the game, in the directory or in its MINIGOLF directory.
+std::optional<minigolf::DataReport> findGame(const std::filesystem::path& root) {
     std::error_code error;
     if (!std::filesystem::is_directory(root, error)) {
         return std::nullopt;
     }
-    const minigolf::DataReport report = minigolf::inspectV11Data(root);
-    return report.ok() ? std::optional(root / report.prefix) : std::nullopt;
+    minigolf::DataReport report = minigolf::inspectGameData(root);
+    return report.ok() ? std::optional(std::move(report)) : std::nullopt;
 }
 
 // Memory that SDL allocated for a path.
@@ -83,15 +84,17 @@ int playGame(int argc, char** argv) {
             return 2;
         }
     }
-    std::optional<std::filesystem::path> found = findGame(root.empty() ? "." : root);
+    std::optional<minigolf::DataReport> found = findGame(root.empty() ? "." : root);
     if (!found && root.empty()) {
         found = findGame(takePath(SDL_GetBasePath()));
     }
     if (!found) {
         throw std::runtime_error(
-            "the files of 3D Ultra Minigolf 1.1 were not found; use --play GAME_DIRECTORY");
+            "the files of 3D Ultra Minigolf, English 1.1 or French 1.0, were not found; "
+            "use --play GAME_DIRECTORY");
     }
-    options.gameDirectory = *found;
+    options.gameDirectory = found->root / found->prefix;
+    options.edition = found->edition;
     if (options.userDirectory.empty()) {
         options.userDirectory = takePath(SDL_GetPrefPath("", "3d-ultra-minigolf"));
     }
@@ -103,7 +106,7 @@ int viewCourse(int argc, char** argv) {
     // Accept the installation directory or its parent, like --check-data.
     const std::string root = argv[2];
     options.gameDirectory =
-        std::filesystem::path(root) / minigolf::inspectV11Data(root).prefix;
+        std::filesystem::path(root) / minigolf::inspectGameData(root).prefix;
     options.course = argv[3];
     for (int index = 4; index < argc; ++index) {
         const std::string option = argv[index];
@@ -125,7 +128,8 @@ int viewCourse(int argc, char** argv) {
 }
 
 int checkData(const std::string& root) {
-    const minigolf::DataReport report = minigolf::inspectV11Data(root);
+    const minigolf::DataReport report = minigolf::inspectGameData(root);
+    std::cout << "Edition: " << minigolf::editionName(report.edition) << '\n';
     for (const auto& file : report.files) {
         std::cout << (file.ok() ? "ok       " : "FAILED   ") << report.prefix << file.path;
         if (file.found) {

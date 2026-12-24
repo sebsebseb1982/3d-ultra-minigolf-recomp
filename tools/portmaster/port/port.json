@@ -7,7 +7,7 @@
     "title": "3D Ultra Minigolf (experimental)",
     "porter": "local-wip",
     "desc": "Play the 18 holes of 3D Ultra Minigolf, a 1997 minigolf game by Dynamix, alone or with up to four players on the same console. This is a reconstruction of its engine, not tested on a console yet. Network games and the help file are not supported.",
-    "inst": "Copy your own files of version 1.1 of the game to ports/3d-ultra-minigolf/data. Sticks: pointer, A: click, X: right click, B or Start: options.",
+    "inst": "Copy your own files of the game (English 1.1 or French 1.0) to ports/3d-ultra-minigolf/data. Sticks: pointer, A: click, X: right click, B or Start: options.",
     "genres": ["sports"],
     "image": {},
     "rtr": false,

@@ -37,7 +37,8 @@ void usage(const char* executable) {
 }
 
 int checkData(const std::filesystem::path& root) {
-    const minigolf::DataReport report = minigolf::inspectV11Data(root);
+    const minigolf::DataReport report = minigolf::inspectGameData(root);
+    std::cout << "Edition: " << minigolf::editionName(report.edition) << '\n';
     for (const auto& file : report.files) {
         std::cout << (file.ok() ? "ok       " : "FAILED   ") << report.prefix << file.path;
         if (file.found) {

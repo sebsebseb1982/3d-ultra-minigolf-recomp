@@ -44,10 +44,11 @@ body:
     id: data-source
     attributes:
       label: Game data source
-      description: Which copy of the game the data comes from. Only version 1.1 is supported.
+      description: Which copy of the game the data comes from. Only the English version 1.1 and the French version 1.0 are supported.
       options:
         - English 1.0 CD, updated to 1.1 with the official patch (MGPAT11.EXE)
         - English 1.1, from another source (please explain below)
+        - French 1.0 CD
         - Other (please explain below)
     validations:
       required: true

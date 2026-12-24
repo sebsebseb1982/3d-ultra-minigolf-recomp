@@ -22,10 +22,13 @@ public:
 
     struct Entry {
         std::string name;
-        std::string date = "04/15/97";
+        std::string date;
         std::uint32_t score = 0;  // 0 when nobody holds the rank.
         std::uint32_t aces = 0;
     };
+
+    // The ranks that nobody holds have a date too.
+    explicit Records(const std::string& date = {});
 
     void read(std::span<const std::uint8_t> file);
     std::vector<std::uint8_t> write() const;
@@ -38,7 +41,7 @@ public:
     // Adds the results of a finished game (FUN_00430540).
     bool add(const Match& match, Round round, const std::string& date);
     // Frees the ranks of one list (FUN_004301c0).
-    void reset(GameMode mode, Round round);
+    void reset(GameMode mode, Round round, const std::string& date);
 
 private:
     static std::size_t index(GameMode mode, Round round, std::size_t rank) noexcept {
@@ -49,7 +52,8 @@ private:
     std::array<Entry, kRanks * kModes * kRounds> entries_;
 };
 
-Records loadRecords(const std::filesystem::path& path);
+// Free ranks with the given date if there is no file.
+Records loadRecords(const std::filesystem::path& path, const std::string& date);
 void saveRecords(const std::filesystem::path& path, const Records& records);
 
 }  // namespace minigolf::game

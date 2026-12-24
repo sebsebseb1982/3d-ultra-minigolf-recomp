@@ -39,15 +39,16 @@ std::vector<std::uint8_t> readFile(const std::filesystem::path& path) {
     return {std::istreambuf_iterator<char>(input), {}};
 }
 
-Assets::Assets(const std::filesystem::path& gameDirectory)
+Assets::Assets(const std::filesystem::path& gameDirectory, Edition edition)
     : gameDirectory_(gameDirectory),
+      edition_(editionDetails(edition)),
       font_(readFile(DataDirectory(gameDirectory).require("MGFONT2.TTF"))) {
     const DataDirectory files(gameDirectory);
-    texts_ = readFile(files.require("MENGLISH.DLX"));
-    pictures_ = readFile(files.require("MENGDIBS.DLX"));
+    texts_ = readFile(files.require(edition_.texts));
+    pictures_ = readFile(files.require(edition_.pictures));
     background_ = parseBmp(readFile(files.require("MGTILE.BMP")));
     program_ = readFile(files.require("MINIGOLF.EXE"));
-    menu_ = parseMenu(findPeResource(program_, kMenuType, "APPMENU"));
+    menu_ = parseMenu(findPeResource(program_, kMenuType, edition_.menu));
     icon_ = parseIcon(findPeResource(program_, kIconType, kSmallIcon));
     pointers_ = {readPointer(program_, 103), readPointer(program_, 101),
                  readPointer(program_, 104), readPointer(program_, 102)};

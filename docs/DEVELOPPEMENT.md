@@ -16,11 +16,37 @@ Les empreintes sont épinglées dans `tools/minigolf/release.py` :
 | EXE 1.1 | `d2a40f730ebe1b7b76d5dbbedd9cf10b5df52d22149451162ecd568421fc876c` |
 | `MAIN.RBX` 1.0 | `a0a0ee6c83a03d077a1706721ecf44961da9f1c4e01da23984a11bce1646083b` |
 | `MAIN.RBX` 1.1 | `66dc24937c410840887786452b9683f8e347688998dd5999716cd43b5f106755` |
+| EXE 1.0 français | `611ecf32815818b7f46f2c0807f9abb840dfae3279ebdbfae3206ddb4b686666` |
+| `MAIN.RBX` 1.0 français | `5a203992d2e99a76fd9bbdf3d74d8a1c00976f6ad0d5d271ddedbfe1b60104a4` |
 | `MGPAT11.EXE` | `9ac281f75c949e108a9fd8258ee9bd60d9b2b10a604cc8962934cbc87bb745c0` |
 
 L'EXE patché à analyser est `patched-game-1.1/MINIGOLF/MINIGOLF.exe` (ou la
 copie `MINIGOLF-v1.1.EXE`). Celui à la racine du dossier patché est encore un
 EXE 1.0.
+
+Le CD français est vérifié s'il existe dans `iso/3D Ultra MiniGolf (FR).iso`, ou
+avec `--french-iso`. Son image n'est pas épinglée : c'est un CD mixte, avec des
+pistes audio, dont la piste de données n'est pas coupée partout au même secteur.
+
+## Éditions du jeu
+
+Le portage joue l'anglais 1.1 et le français 1.0. `inspectGameData`
+(`src/core/data_locator.cpp`) les reconnaît à la taille de leurs fichiers.
+Presque tout ce qui change est lu dans ces fichiers ; le reste, écrit dans le code
+de chaque programme, est réuni dans `src/ui/edition.cpp` :
+
+- noms des DLX et de la ressource du menu (`APPMENU`, `APPMENUFRE`) ;
+- nom par défaut des joueurs, format des dates et dates des rangs libres ;
+- adresses des textes du programme (options du joueur, messages du générique) ;
+- places des boutons redessinés ;
+- « Partie rapide », que la 1.1 a remplacée par le jeu en réseau.
+
+Pour essayer l'édition française sans l'installer :
+
+```sh
+python tools/extract_iso.py "iso/3D Ultra MiniGolf (FR).iso" analysis/game-fr-1.0
+./build/Release/minigolf.exe --play analysis/game-fr-1.0
+```
 
 ## Ce qui est déjà implémenté et testé
 

@@ -34,6 +34,12 @@ void writeNumber(std::vector<std::uint8_t>& bytes, std::uint32_t value) {
 
 }  // namespace
 
+Records::Records(const std::string& date) {
+    for (Entry& entry : entries_) {
+        entry.date = date;
+    }
+}
+
 void Records::read(std::span<const std::uint8_t> file) {
     if (file.size() != entries_.size() * kEntrySize) {
         throw std::runtime_error("Not a file of best scores");
@@ -92,14 +98,14 @@ bool Records::add(const Match& match, Round round, const std::string& date) {
     return changed;
 }
 
-void Records::reset(GameMode mode, Round round) {
+void Records::reset(GameMode mode, Round round, const std::string& date) {
     for (std::size_t rank = 0; rank < kRanks; ++rank) {
-        entries_[index(mode, round, rank)] = {};
+        entries_[index(mode, round, rank)] = {{}, date, 0, 0};
     }
 }
 
-Records loadRecords(const std::filesystem::path& path) {
-    Records records;
+Records loadRecords(const std::filesystem::path& path, const std::string& date) {
+    Records records(date);
     std::ifstream input(path, std::ios::binary);
     if (input) {
         const std::vector<std::uint8_t> file(std::istreambuf_iterator<char>(input), {});

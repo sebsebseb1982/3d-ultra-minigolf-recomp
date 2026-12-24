@@ -1,6 +1,7 @@
 #!/bin/bash
 # PORTMASTER WIP: 3d-ultra-minigolf.zip, 3D Ultra Minigolf.sh
-# Needs the files of the original game, version 1.1; not tested on a console yet.
+# Needs the files of the original game, English 1.1 or French 1.0; not tested on
+# a console yet.
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -30,7 +31,7 @@ export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
 
 chmod +x "$GAMEDIR/minigolf.aarch64" "$GAMEDIR/minigolf-data.aarch64"
 if ! "$GAMEDIR/minigolf-data.aarch64" check-data "$GAMEDIR/data"; then
-  pm_message "Copy the files of 3D Ultra Minigolf 1.1 to ports/3d-ultra-minigolf/data. See log.txt."
+  pm_message "Copy the files of 3D Ultra Minigolf (English 1.1 or French 1.0) to ports/3d-ultra-minigolf/data. See log.txt."
   sleep 8
   pm_finish
   exit 1

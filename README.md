@@ -1,6 +1,6 @@
 # 3D Ultra Minigolf — RECOMP
 
-A C++20/SDL2 reimplementation of the engine of *3D Ultra Minigolf* (Dynamix / Sierra, 1997), version **1.1**, for Windows, Linux and PortMaster handhelds. It is written from a study of the original executable, which is never run.
+A C++20/SDL2 reimplementation of the engine of *3D Ultra Minigolf* (Dynamix / Sierra, 1997), for Windows, Linux and PortMaster handhelds. It is written from a study of the original executable, which is never run.
 
 The whole game can be played on Windows: the 18 holes, practice, one to four players, the three sets of rules (*Normal*, *Hole-by-Hole*, *Race*), *Easy Putt* and *True Putt*, menus, best scores, sounds, music and films. It has been checked mostly with scripted games so far, so playing it by hand may still turn up bugs: please report them (see [Contribution](#contribution)).
 
@@ -10,11 +10,13 @@ The whole game can be played on Windows: the 18 holes, practice, one to four pla
 | Linux x64 | Built and passes the automated tests, **not played yet** |
 | PortMaster aarch64 (RG40XX H…) | Built, **not tried on a console yet** |
 
-This repository contains **no game files**: you need your own copy of the original game, updated to version 1.1.
+This repository contains **no game files**: you need your own copy of the original game, in one of the [supported versions](#supported-versions).
 
-## Supported version
+## Supported versions
 
-Only the **English version 1.1** is supported, that is the 1.0 CD updated with the official patch `MGPAT11.EXE`:
+Two versions are supported. The game recognizes them by itself and is played in their language.
+
+**English 1.1**, that is the 1.0 CD updated with the official patch `MGPAT11.EXE`. The English CD alone is not enough:
 
 | File | SHA-256 |
 | --- | --- |
@@ -22,6 +24,15 @@ Only the **English version 1.1** is supported, that is the 1.0 CD updated with t
 | `MGPAT11.EXE` | `9ac281f75c949e108a9fd8258ee9bd60d9b2b10a604cc8962934cbc87bb745c0` |
 | `MINIGOLF.EXE` 1.1 | `d2a40f730ebe1b7b76d5dbbedd9cf10b5df52d22149451162ecd568421fc876c` |
 | `DATA\MAIN.RBX` 1.1 | `66dc24937c410840887786452b9683f8e347688998dd5999716cd43b5f106755` |
+
+**French 1.0**, as it is on the French CD, without any patch:
+
+| File | SHA-256 |
+| --- | --- |
+| `MINIGOLF.EXE` French 1.0 | `611ecf32815818b7f46f2c0807f9abb840dfae3279ebdbfae3206ddb4b686666` |
+| `DATA\MAIN.RBX` French 1.0 | `5a203992d2e99a76fd9bbdf3d74d8a1c00976f6ad0d5d271ddedbfe1b60104a4` |
+
+Other versions are refused when the game starts.
 
 ## Running the game
 
@@ -37,13 +48,17 @@ Checksums are in `SHA256SUMS`.
 
 ### 2. Provide the game data
 
-Copy the files of the installed game, version 1.1, into the `data` folder of the archive. The case of the file names does not matter.
+Copy the files of the game into the `data` folder of the archive. The case of the file names does not matter.
+
+- **English 1.1:** the files of the installed and patched game.
+- **French 1.0:** the content of the `MINIGOLF` folder of the CD; there is nothing to install.
+
 
 ```
 minigolf(.exe)
 data/
 ├── MINIGOLF.EXE        read, never run
-├── MENGLISH.DLX, MENGDIBS.DLX
+├── *.DLX               MENGLISH and MENGDIBS, or MFRENCH and MFREDIBS
 ├── *.TTF, *.BMP
 ├── DATA/               *.RBX, *.AVI, *.CS
 └── MID/                *.MID
@@ -72,7 +87,7 @@ To check them (names and sizes only):
 | `--seed N` | Same random draws in every game |
 | `--version` | Version of the port |
 
-Settings (`MINIGOLF.INI`) and best scores (`SCORES.BST`) are kept in `%APPDATA%\3d-ultra-minigolf` on Windows and `~/.local/share/3d-ultra-minigolf` on Linux.
+Settings (`MINIGOLF.INI`) and best scores (`SCORES.BST`) are kept in `%APPDATA%\3d-ultra-minigolf` on Windows and `~/.local/share/3d-ultra-minigolf` on Linux. The English and French versions share them; use `--user-directory` to keep them apart.
 
 ### Controls
 
@@ -81,10 +96,11 @@ Settings (`MINIGOLF.INI`) and best scores (`SCORES.BST`) are kept in `%APPDATA%\
 
 ## Known differences from the original
 
-- **Network games** (SIGS, DirectPlay): missing, the button is greyed out.
+- **Network games** (SIGS, DirectPlay) of the English version: missing, the button is greyed out. The French version 1.0 has a quick game there instead, which works.
 - **Help** (`MGHELP.HLP`, "On-Line Manual"): not shown; the help buttons do nothing.
 - **Music:** on Linux and handhelds, a simple synthesizer replaces the sound card. Any music on the CD itself is not played.
 - **Text:** same fonts, but the letters are drawn and smoothed by the project, not by Windows. The menu bar and the "About" box use the game's font instead of the system's.
+- **Quick game** (French version): never enters the best scores. In the original, it could after another game, in the list of that game.
 - **Loading:** the progress bar of the scoreboard is simulated, as loading is almost instant.
 - **The Incredible Machine:** in our simulations, the ball may get stuck on a conveyor belt. The original code seems to do the same, without proof.
 

@@ -2,6 +2,7 @@
 
 #include "core/win_resources.hpp"
 #include "engine/truetype.hpp"
+#include "ui/edition.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -16,9 +17,10 @@ namespace minigolf::ui {
 // files of the game without running them.
 class Assets {
 public:
-    explicit Assets(const std::filesystem::path& gameDirectory);
+    Assets(const std::filesystem::path& gameDirectory, Edition edition);
 
     const std::filesystem::path& gameDirectory() const noexcept { return gameDirectory_; }
+    const EditionDetails& edition() const noexcept { return edition_; }
     // Loads a picture on first use; throws if it does not exist.
     const IndexedImage& image(const std::string& name) const;
     const IndexedImage& image(std::uint32_t id) const;
@@ -41,6 +43,7 @@ public:
 
 private:
     std::filesystem::path gameDirectory_;
+    const EditionDetails& edition_;
     std::vector<std::uint8_t> texts_;
     std::vector<std::uint8_t> pictures_;
     std::vector<std::uint8_t> program_;
