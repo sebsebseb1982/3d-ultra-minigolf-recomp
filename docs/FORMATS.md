@@ -140,9 +140,11 @@ uint32 magic   = 0xacacacac
 uint32 version = 0x11
 ```
 
-Le chargeur utilise des offsets relatifs à `cs + 0x18`. L'interpréteur lit des
-opcodes 16 bits ; la plage observée `0x13–0x71` contient 95 valeurs et une table
-les mappe vers huit handlers. La sémantique de chaque opcode reste à établir.
+Le chargeur utilise des offsets relatifs à `cs + 0x18`. Les scripts sont faits de
+mots de 16 bits dont le dernier chiffre donne le nombre d'opérandes : `0x13` si,
+`0x22` choix multiple, `0x32` tant que, `0x40` sortie, `0x50` fin, `0x61` saut et
+`0x71` calcul. Les expressions sont en notation postfixée ; opérateurs et appels
+sont décrits par `src/game/script.cpp`, les tables par `src/game/course_data.cpp`.
 Cinq scripts loose ajoutés par le patch diffèrent des copies dans les RBX : ils
 ont priorité, car `FUN_00426d10` cherche d'abord dans les sources communes
 (`""`, `Data\`, `MAIN.RBX`) avant l'archive du parcours.
@@ -184,8 +186,9 @@ le tampon de profondeur (`FUN_00431278`).
   RIFF PAL ; `MINIGOLF` par défaut), dont `FUN_0041a550` installe les entrées
   10 à 245. Les entrées 0–9 et 246–255 y sont noires : Windows y place ses
   couleurs système.
-- Les MOD commencent empiriquement par `aa ba aa ba`.
-- Les FNX commencent par `FNX:` ; leur structure complète reste à décoder.
+- Les MOD (`aa ba aa ba`, version 100) contiennent la géométrie des collisions :
+  objets, triangles, sommets et mouvements ; voir `src/game/geometry.cpp`.
+- Les FNX (`FNX:`) sont des polices d'images ; voir `src/engine/font.cpp`.
 
 ## Outils de validation
 

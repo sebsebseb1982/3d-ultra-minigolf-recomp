@@ -120,14 +120,28 @@ tronqués, les tailles incohérentes et les lignes trop longues.
   (`FUN_004224e0`, `FUN_00421ea0`) ;
 - `src/platform/course_viewer.cpp` : visionneuse `minigolf --view`.
 
-La visionneuse n'est pas le jeu. Sans VM, elle ne sait pas quels modèles sont
+La visionneuse n'est pas le jeu. Sans les scripts, elle ne sait pas quels modèles sont
 visibles : elle montre tous ceux qui ont une vue pour la caméra courante et fait
 défiler leurs états à un rythme arbitraire (environ 10 par seconde). Les modèles
 communs à toutes les caméras sont masqués, leur position dépendant du jeu.
 
-Restent à reconstruire : les modèles placés en 3D, la mise à l'échelle
-(`FUN_00409b30`, `FUN_00409e50`, `FUN_0040a110`), les tables de recoloration et
-les régions sales.
+## Le jeu
+
+Les commentaires du code citent les fonctions d'origine (`FUN_…`) dont chaque
+partie est tirée.
+
+- `src/game/course_data.cpp`, `script.cpp` : contenu d'un CS et ses scripts ;
+- `src/game/simulation.cpp`, `ball.cpp`, `collision.cpp`, `geometry.cpp`,
+  `putter.cpp`, `course_view.cpp` : balle, collisions, frappe et caméras ;
+- `src/game/match.cpp` : tours, règles et scores ;
+- `src/game/course_renderer.cpp` : image d'un parcours en cours de jeu ;
+- `src/ui/` : dialogues, tableaux, barre de menus et générique. Les textes,
+  images, menus et dédicaces cachées sont lus dans les fichiers du jeu ;
+- `src/platform/application.cpp` : enchaînement des écrans et boucle de jeu.
+
+L'original calcule sur la pile x87. Les arrondis au format `float` sont placés
+comme dans son code, et la fusion des multiplications et additions est interdite
+(`-ffp-contract=off`) pour que les trajectoires soient les mêmes partout.
 
 ## Format de pixel SDL
 

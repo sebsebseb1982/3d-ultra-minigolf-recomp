@@ -1,10 +1,34 @@
 # 3D Ultra Minigolf — reconstruction native SDL2
 
-**État : fondations techniques fonctionnelles, pas un port jouable.** Le projet
-vise une réimplémentation C++20/SDL2 de la version **1.1** pour Windows, Linux,
-puis un package AArch64 PortMaster pour RG40XX H. Le moteur de jeu, la physique,
-le rendu des formats propriétaires, la VM de scripts et le multijoueur restent à
-reconstruire.
+**État : jouable du début à la fin sous Windows.** Le projet réécrit en
+C++20/SDL2 le moteur de la version **1.1**, à partir de l'étude de l'exécutable
+d'origine, qui n'est jamais lancé. Il compile aussi pour Linux et pour la
+console RG40XX H (PortMaster), où il **n'a pas encore été essayé**. Les fichiers
+du jeu ne sont pas fournis.
+
+## Jouer
+
+```powershell
+.\build\Release\minigolf.exe --play .\patched-game-1.1\MINIGOLF
+```
+
+Sans `--play`, le jeu est cherché dans le dossier courant puis dans celui du
+programme. Les réglages (`MINIGOLF.INI`) et les meilleurs scores (`SCORES.BST`)
+sont gardés dans le dossier de l'utilisateur, ou dans celui donné par
+`--user-directory`.
+
+| Option | Effet |
+|---|---|
+| `--fullscreen` | Plein écran ; Alt+Entrée pour changer en cours de jeu |
+| `--no-intro` | Ni logo, ni films |
+| `--synthesizer` | Synthétiseur intégré au lieu de la musique MIDI de Windows |
+| `--seed N` | Mêmes tirages au hasard à chaque partie |
+| `--script FICHIER` | Rejoue des actions pour les tests (voir `game_window.hpp`) |
+
+Souris : comme l'original. En laissant le pointeur une seconde en haut de
+l'écran, la barre de menus apparaît. Manette : sticks pour le pointeur, croix
+pour les boutons des menus ou un réglage fin, A pour cliquer, X pour le clic
+droit, B ou Start pour les options.
 
 ## Sources vérifiées
 
@@ -55,24 +79,23 @@ EXE 1.0.
   (`ResourceManager`) et outil `minigolf-data`. L'ordre original `""`, `Data\`,
   `MAIN.RBX` est reproduit (3 sources), avec initialisation transactionnelle,
   refus des collisions de casse et lecture des vrais `PUTTERS.TXT`/`BALLS.RAW`.
-- **Affichage des 19 parcours** dans une fenêtre SDL2 : fond, sprites animés,
-  palette et tampon de profondeur, depuis chaque caméra. C'est une visionneuse :
-  les scripts qui animent réellement le jeu ne sont pas encore interprétés.
+- **Le jeu** : 18 trous, entraînement et parcours supplémentaires, physique de la
+  balle, interpréteur des scripts, caméras, *Easy Putt* et *True Putt*, un à
+  quatre joueurs, les trois règles (*Normal*, *Hole-by-Hole*, *Race*), tous les
+  menus, tableaux de scores, meilleurs scores, réglages, barre de menus,
+  « À propos » et générique, sons, musique et films.
+- Visionneuse `minigolf --view`, qui montre un parcours sans en jouer les scripts.
 - Couche SDL2 et smoke test framebuffer 640×480, avec format `ABGR8888` validé
-  par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi ;
-  **8/8 CTest** et **185 tests Python**
-  passent (deux skips symlink).
+  par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi ; **11/11 CTest**.
 - Cross-build Linux x86_64 des cibles non graphiques réussi avec
   `tools/linux/build.py` ; ELF x86-64 et GLIBC 2.17 maximum, mais **aucun
   exécutable Linux n'a été lancé sur cette machine Windows**.
-- Cross-build Zig `aarch64-linux-gnu.2.28` réussi. Binaires strippés de
-  432 472 / 497 552 octets : inspection ELF par segments avec `PT_INTERP`,
-  `RUNPATH` vide, zéro section debug,
-  SDL2 système, pas de `libstdc++`, symboles **GLIBC 2.17** uniquement et aucun
-  chemin de build résiduel. Deux builds indépendants ont produit les mêmes hashes
-  (`e33c5c02…ca3d5` et `4af5eced…f4e4`). **Aucun test sur RG40XX H n'a encore été effectué.**
-- Générateur de package PortMaster explicitement **WIP smoke test**
-  (`rtr: false`, `exp: true`), sans assets originaux.
+- Cross-build Zig `aarch64-linux-gnu.2.28` du jeu complet réussi : SDL2 du
+  système (2.0.12 ou plus), GLIBC 2.27 au maximum, binaires strippés sans chemin
+  de build. **Aucun test sur RG40XX H n'a encore été effectué.**
+- Générateur de package PortMaster marqué **WIP** (`rtr: false`,
+  `exp: true`) tant qu'il n'a pas été essayé sur une console ; il lance le jeu et
+  ne contient aucun fichier original.
 - Diagnostic des prérequis REA avec `tools/rea.py doctor` ; le provider REA
   7.1.0 est bloqué par Node/Ghidra et l'absence de `javac`. `run` refuse toute
   commande tant que le diagnostic global n'est pas vert, sans affecter l'export
@@ -200,12 +223,12 @@ python tools/portmaster/package.py --allow-wip
 
 Le packaging exige le `build-info.json` généré par `build.py` et vérifie ses
 hashes, le strip, les chemins et les licences du runtime statique. Le ZIP produit
-dans `dist/` lance uniquement un test SDL de 300 frames. Il ne
-faut pas le soumettre à PortMaster comme un jeu terminé. Le stub SDL utilisé
+dans `dist/` lance le jeu avec les fichiers copiés dans
+`ports/3d-ultra-minigolf/data/`. Ne pas le soumettre à PortMaster avant un essai
+sur console. Le stub SDL utilisé
 pour l'édition de liens n'est jamais inclus. Les entrées sont triées, datées à
-l'epoch ZIP et dotées de permissions explicites : deux packages consécutifs avec
-les mêmes binaires ont produit le même SHA-256 : `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b7`
-pour les 20 entrées actuelles. Les builds PortMaster strippent
+l'epoch ZIP et dotées de permissions explicites : deux packages des mêmes
+binaires sont identiques. Les builds PortMaster strippent
 les exécutables au link, partagent le cache global uniquement dans `.tools/` et
 garder un cache local par build ; `--keep-symbols` et `--allow-symbols` sont
 réservés à un usage debug explicite.
@@ -214,6 +237,8 @@ réservés à un usage debug explicite.
 
 - `src/core/` : formats et données, sans SDL ;
 - `src/engine/` : moteur indépendant de la plateforme, ressources, scènes et rendu ;
+- `src/game/` : règles, physique, scripts, scores et réglages ;
+- `src/ui/` : menus, dialogues et tableaux, sans SDL ;
 - `src/platform/` : SDL2, présentation, entrées et audio ;
 - `tools/` : inventaire, analyse, extracteurs et builds ;
 - `tools/portmaster/` : toolchain Zig, inspection ELF, lanceur et package ;
@@ -224,20 +249,28 @@ réservés à un usage debug explicite.
 Voir `docs/RECONSTRUCTION.md` pour la méthode, `docs/FORMATS.md` pour les
 formats déjà établis et `docs/VALIDATION.md` pour le rapport de tests complet.
 
-## Limites et suite prioritaire
+## Différences connues avec l'original
 
-1. Décoder MOD et FNX et donner un sens aux dialogues/strings DLX extraits en
-   octets bruts ;
-2. Étendre `ResourceManager` à `Resblock`/`Unpack`, puis reconstruire `App`,
-   `Bmp` et `Dirty` avec tests différentiels bornés ;
-3. Reconstituer la VM CS (95 opcodes dans la plage observée), les scripts et la
-   physique `Ball`/`Hole`/`Putter` ;
-4. Brancher rendu, WAX, MIDI/AVI, entrées et manette sur SDL2 ;
-5. Identifier le firmware exact de la RG40XX H et tester SDL2, contrôles,
-   performances, stockage et sauvegardes sur l'appareil.
+- **Jeu en réseau** (SIGS, DirectPlay) : absent, le bouton est grisé.
+- **Aide** (`MGHELP.HLP`, « On-Line Manual ») : le format n'est pas affiché ; les
+  boutons d'aide ne font rien.
+- **Musique** : sous Linux et sur console, un synthétiseur simple remplace la
+  carte son. La musique éventuelle du CD n'est pas lue.
+- **Texte** : mêmes polices, mais les lettres sont dessinées et lissées par le
+  projet et non par Windows. La barre de menus et « À propos » utilisent la police
+  du jeu au lieu de celle du système.
+- **Chargement** : la barre de progression du tableau est simulée, le chargement
+  étant presque instantané.
+- **The Incredible Machine** : dans nos simulations, la balle peut rester bloquée
+  sur un tapis roulant. Le code relu semble faire de même, sans preuve.
 
-Le multijoueur SIGS historique dépend de services et DLL anciennes ; il ne sera
-pas considéré comme fonctionnel sans une reconstruction et des tests séparés.
+L'original n'a jamais été exécuté pour ce projet. La fidélité repose sur la
+lecture de son code et sur la comparaison avec le film `PUTTING.AVI`, qui montre
+le vrai jeu : panneau d'options, putters, barre de puissance, ligne de visée, barre
+de menus, *Lighthouse* et *Sawmill*. Le reste n'a pas de référence visuelle.
+
+À faire : essai sur RG40XX H (manette, son, vitesse, sauvegardes), essai sous
+Linux, écoute attentive de la musique.
 
 ## Licence et données
 

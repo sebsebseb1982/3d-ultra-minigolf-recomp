@@ -10,7 +10,7 @@ dans la section *Artifacts* de l'exécution :
 |---|---|
 | `package-windows-x64` | `.zip` : `minigolf.exe` et `minigolf-data.exe`, SDL2 statique |
 | `package-linux-x64` | `.tar.gz` : `minigolf` et `minigolf-data`, SDL2 du système |
-| `package-portmaster-aarch64` | `.zip` PortMaster, smoke test WIP uniquement |
+| `package-portmaster-aarch64` | `.zip` PortMaster, WIP : non essayé sur console |
 | `portmaster-elf-reports` | rapports d'inspection ELF |
 
 Hors publication, la version est `dev-<commit>`. Le binaire Windows nécessite le
