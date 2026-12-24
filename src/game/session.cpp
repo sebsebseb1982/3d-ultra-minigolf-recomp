@@ -19,15 +19,20 @@ Session::Session(const Setup& setup, SoundOutput& sound)
       leaderboard_(*resources_, engine::readBasePalette(setup.gameDirectory)),
       sound_(sound),
       random_(setup.seed),
+      computer_(setup.seed),
       match_(setup.holes, setup.players, setup.mode, sound,
              [this](const HoleInfo& hole, PlayerTable& players) {
                  return loadCourse(hole, players);
              }),
       palette_(&leaderboard_.palette()) {}
 
-Session::~Session() { sound_.setCourse(nullptr); }
+Session::~Session() {
+    computer_.leaveCourse();
+    sound_.setCourse(nullptr);
+}
 
 std::unique_ptr<Simulation> Session::loadCourse(const HoleInfo& hole, PlayerTable& players) {
+    computer_.leaveCourse();
     renderer_.reset();
     depth_.clear();
     sound_.setCourse(nullptr);
@@ -39,11 +44,29 @@ std::unique_ptr<Simulation> Session::loadCourse(const HoleInfo& hole, PlayerTabl
         Simulation::Dependencies{players, settings_, sound_, random_, mouseTrail_});
     renderer_.emplace(*files_, graphics_, *course);
     renderer_->setBrightness(brightness_);
+    const auto isComputer = [](const Player& player) {
+        return player.active && player.skill != Skill::human;
+    };
+    if (std::any_of(players.players.begin(), players.players.end(), isComputer)) {
+        const RehearsalOutput output(sound_, course->data());
+        computer_.setCourse(
+            [this, output] {
+                return std::make_unique<Rehearsal>(CourseData(files_->read(".CS")),
+                                                   Geometry(files_->read(".MOD")),
+                                                   graphics_.putterThickness(), output);
+            },
+            hole.file);
+    }
     return course;
 }
 
 void Session::update(const Input& input, int ticks, bool menuUsed) {
-    match_.update(input, ticks, menuUsed);
+    if (computerPlays()) {
+        computer_.update(match_, input, ticks, menuUsed);
+    } else {
+        computer_.rest();
+        match_.update(input, ticks, menuUsed);
+    }
     if (match_.course() == nullptr) {  // The renderer refers to it.
         renderer_.reset();
     }

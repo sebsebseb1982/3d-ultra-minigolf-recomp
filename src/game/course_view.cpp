@@ -10,6 +10,8 @@ namespace {
 constexpr float kAimLength = 8.0F;
 constexpr float kAimHeight = 0.1F;
 constexpr std::size_t kAimPoints = 3;
+constexpr float kLongAimLength = 40.0F;  // Port addition, like the next one.
+constexpr std::size_t kLongAimPoints = 6;
 constexpr double kShortestAim = 0.5;
 
 constexpr double kShadowSlope = 0.6;       // Of the normal of the ground.
@@ -30,7 +32,10 @@ std::vector<ScreenPoint> Simulation::aimLine() {
     const auto& m = putter_.orientation.m;
     Vec3 position = currentBall().position;
     position.z += kAimHeight;
-    const Vec3 end = withLength({m[0], m[2], m[6]}, -kAimLength) + position;
+    const bool isLong = settings_.longAimLine;
+    const std::size_t mostPoints = isLong ? kLongAimPoints : kAimPoints;
+    const Vec3 end =
+        withLength({m[0], m[2], m[6]}, isLong ? -kLongAimLength : -kAimLength) + position;
     Vec3 movement = end - position;
     double remaining = length(movement);
     const auto addPoint = [&](const Vec3& point) {
@@ -45,7 +50,7 @@ std::vector<ScreenPoint> Simulation::aimLine() {
         return line;
     }
     bool finished = false;
-    while (!finished && line.size() < kAimPoints) {
+    while (!finished && line.size() < mostPoints) {
         Vec3 next = position + movement;
         Contact contact;
         if (!collider_.sweep(position, next, contact)) {

@@ -1,5 +1,7 @@
 #include "game/leaderboard.hpp"
 
+#include "core/translation.hpp"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -121,7 +123,7 @@ void Leaderboard::render(Screen& screen, const SharedGraphics& graphics,
         if (players.hole != 0 && players.mode != GameMode::skins) {
             const int difference = row.score - par;
             drawRight(kParRight, difference == 0
-                                     ? std::string("Par")
+                                     ? translateGameText("@text.par", "Par")
                                      : (difference < 0 ? '-' : '+') +
                                            formatScore(std::abs(difference), time));
         }

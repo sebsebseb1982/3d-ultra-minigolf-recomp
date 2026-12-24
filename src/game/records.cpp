@@ -86,7 +86,7 @@ bool Records::add(const Match& match, Round round, const std::string& date) {
     const PlayerTable& players = match.players();
     bool changed = false;
     for (int player = 1; player <= players.count; ++player) {
-        if (!players[player].active) {
+        if (!players[player].active || players[player].skill != Skill::human) {
             continue;
         }
         Entry entry{players[player].name, date, match.totalScore(player), 0};

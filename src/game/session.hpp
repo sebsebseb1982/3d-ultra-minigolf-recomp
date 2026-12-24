@@ -4,6 +4,7 @@
 #include "engine/course.hpp"
 #include "engine/resource.hpp"
 #include "engine/screen.hpp"
+#include "game/computer_player.hpp"
 #include "game/course_renderer.hpp"
 #include "game/leaderboard.hpp"
 #include "game/match.hpp"
@@ -33,6 +34,11 @@ public:
     Session(const Session&) = delete;
     Session& operator=(const Session&) = delete;
 
+    // A computer takes its turn (port addition).
+    bool computerPlays() const { return ComputerPlayer::plays(match_); }
+    // Makes a game depend on nothing but its seed (see ComputerPlayer).
+    void setPatient(bool patient) noexcept { computer_.setPatient(patient); }
+
     // One frame of the game, during which the given number of ticks elapsed.
     void update(const Input& input, int ticks, bool menuUsed = false);
     // Draws the frame; the screen has to be kept from one call to the next.
@@ -61,6 +67,7 @@ private:
     int brightness_ = 50;
     std::unique_ptr<engine::Course> files_;
     std::vector<std::uint16_t> depth_;  // Of the last frame of the course.
+    ComputerPlayer computer_;
     Match match_;
     std::optional<CourseRenderer> renderer_;
     const Palette* palette_;

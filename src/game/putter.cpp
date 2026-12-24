@@ -234,6 +234,7 @@ void Simulation::captureMouse(const Mouse& mouse) {
 void Simulation::restartAiming() {
     putter_.power = kInitialPower;
     putter_.powerStep = 0;
+    putter_.computerPower = 0;
     putter_.mode = Putter::Mode::waitRelease;
     putter_.phase = Putter::Phase::aiming;
     cursor_ = Cursor::arrow;
@@ -245,6 +246,7 @@ void Simulation::updateBarControl(const Mouse& mouse) {
         if (!mouse.left && !mouse.right) {
             putter_.mode = Putter::Mode::ready;
             putter_.phase = Putter::Phase::aiming;
+            putter_.computerPower = 0;
         }
     } else if (putter_.phase == Putter::Phase::aiming) {
         captureMouse(mouse);
@@ -252,7 +254,7 @@ void Simulation::updateBarControl(const Mouse& mouse) {
             putter_.phase = Putter::Phase::power;
         }
     } else if (putter_.phase == Putter::Phase::power || putter_.phase == Putter::Phase::holding) {
-        if (!mouse.left) {
+        if (!mouse.left && putter_.computerPower == 0) {
             putter_.releasedPower = putter_.power;
             putter_.phase = Putter::Phase::swing;
         }
@@ -264,6 +266,32 @@ void Simulation::updateBarControl(const Mouse& mouse) {
         place.y > -501 && place.y < 981) {
         orientPutter();
         showPowerBar();
+    }
+}
+
+bool Simulation::startComputerShot(float mouseX, float mouseY, float power) {
+    if (putter_.mode != Putter::Mode::ready || putter_.phase != Putter::Phase::aiming ||
+        putter_.realPutting || players_.state != TurnState::aiming) {
+        return false;
+    }
+    putter_.mouseX = mouseX;
+    putter_.mouseY = mouseY;
+    putter_.power = kInitialPower;
+    putter_.powerStep = 0;
+    putter_.computerPower = std::clamp(power, kInitialPower, kHighestPower);
+    putter_.phase = Putter::Phase::power;
+    return true;
+}
+
+std::vector<float> Simulation::barPowers() {
+    std::vector<float> powers;
+    for (float power = kInitialPower;;) {
+        power += std::clamp(static_cast<float>((double{power} - 1.0F) * kPowerGrowth),
+                            kSlowestStep, 1.0F);
+        if (power > kHighestPower) {
+            return powers;
+        }
+        powers.push_back(power);
     }
 }
 
@@ -487,7 +515,11 @@ void Simulation::tickBarControl() {
                 std::clamp(static_cast<float>((double{putter_.power} - 1.0F) * kPowerGrowth),
                            kSlowestStep, 1.0F);
             putter_.power += putter_.powerStep;
-            if (putter_.power > kHighestPower) {
+            if (putter_.computerPower != 0 && putter_.power >= putter_.computerPower) {
+                putter_.computerPower = 0;
+                putter_.releasedPower = putter_.power;
+                putter_.phase = Putter::Phase::swing;
+            } else if (putter_.power > kHighestPower) {
                 putter_.power = kHighestPower;
                 putter_.powerStep = -1.0F;
                 putter_.phase = Putter::Phase::holding;

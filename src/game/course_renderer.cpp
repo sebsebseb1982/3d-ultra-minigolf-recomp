@@ -1,5 +1,7 @@
 #include "game/course_renderer.hpp"
 
+#include "core/translation.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -351,7 +353,7 @@ void CourseRenderer::drawStatus(Screen& screen) {
     if ((course_.flags() & Simulation::kPlayerName) != 0) {
         drawCentered(screen, graphics_.largeFont, player.name);
     } else if ((course_.flags() & Simulation::kPenalty) != 0) {
-        drawCentered(screen, graphics_.largeFont, "Penalty Stroke");
+        drawCentered(screen, graphics_.largeFont, translateGameText("@text.penalty", "Penalty Stroke"));
     }
 }
 

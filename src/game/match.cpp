@@ -17,9 +17,7 @@ constexpr std::size_t kTitleSize = 0x20;
 constexpr std::uint32_t kStrokesOnGivingUp = 16;
 constexpr std::uint32_t kSecondsOnGivingUp = 99;
 constexpr std::uint32_t kHoleEndDuration = 120;  // Ticks.
-constexpr int kFadeInFrames = 100;
-constexpr int kFadeOutFrames = 200;
-constexpr int kLoadingFrames = 120;
+constexpr int kFullVolume = 100;
 constexpr int kWaitingMusic = 0x2b;
 constexpr int kLeaderboardSound = 10;
 constexpr int kPromptFrames = 0x13;       // Frames of its first appearance.
@@ -77,6 +75,7 @@ Match::Match(std::vector<HoleInfo> holes, const std::vector<Entrant>& entrants, 
         player.active = true;
         player.name = entrant.name;
         player.color = entrant.color;
+        player.skill = entrant.skill;
     }
     players_.mode = mode;
     players_.current = 1;
@@ -120,7 +119,7 @@ void Match::loadHole() {
 }
 
 float Match::loadingProgress() const noexcept {
-    return static_cast<float>(loading_) / kLoadingFrames;
+    return static_cast<float>(loading_) / static_cast<float>(transition_.loading);
 }
 
 // States 4 to 13 of FUN_00426f70 and FUN_004274c0. The original copies the
@@ -133,17 +132,17 @@ void Match::updateTransition(const Input& input) {
                 sound_.playMusic({});
                 sound_.play(kWaitingMusic, {true, 0, 1});
             }
-            if (++fade_ > kFadeInFrames) {
+            if (++fade_ > transition_.fadeIn) {
                 stage_ = Stage::leaderboard;
                 loading_ = 0;
                 prompt_ = -1;
             } else {
-                sound_.setVolume(kWaitingMusic, fade_);
+                sound_.setVolume(kWaitingMusic, fade_ * kFullVolume / transition_.fadeIn);
             }
             break;
         case Stage::leaderboard: {  // FUN_00427f70
-            if (loading_ < kLoadingFrames) {
-                if (++loading_ == kLoadingFrames) {
+            if (loading_ < transition_.loading) {
+                if (++loading_ == transition_.loading) {
                     sound_.play(kLeaderboardSound, {});
                     prompt_ = 0;
                     promptStep_ = 0;
@@ -169,8 +168,9 @@ void Match::updateTransition(const Input& input) {
             break;
         }
         case Stage::fadeOut:
-            if (++fade_ < kFadeOutFrames) {
-                sound_.setVolume(kWaitingMusic, (kFadeOutFrames - fade_) / 2);
+            if (++fade_ < transition_.fadeOut) {
+                sound_.setVolume(kWaitingMusic,
+                                 (transition_.fadeOut - fade_) * kFullVolume / transition_.fadeOut);
             } else {
                 sound_.stop(kWaitingMusic);
                 loadHole();

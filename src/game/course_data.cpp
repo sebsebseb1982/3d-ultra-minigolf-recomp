@@ -104,6 +104,16 @@ CourseData::CourseData(std::vector<std::uint8_t> cs) : data_(std::move(cs)) {
     cameraNames_ = section(0x30);
 }
 
+void CourseData::copyState(const CourseData& other) {
+    objects = other.objects;
+    points = other.points;
+    cameras = other.cameras;
+    animations = other.animations;
+    models = other.models;
+    sounds = other.sounds;
+    variables = other.variables;
+}
+
 std::string CourseData::text(std::uint64_t offset, std::size_t limit) const {
     std::string result;
     for (; offset < data_.size() && data_[offset] != 0 && result.size() < limit; ++offset) {

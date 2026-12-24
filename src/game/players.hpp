@@ -13,6 +13,10 @@ inline constexpr int kMaximumHoles = 18;
 // Values used by the scripts.
 enum class GameMode { strokes = 0, skins = 1, time = 2 };
 
+// Who plays; the original only has people.
+enum class Skill { human = 0, beginner, amateur, professional, champion };
+inline constexpr int kSkills = 5;
+
 enum class TurnState {
     newGame = 0,
     finished = 1,
@@ -28,6 +32,7 @@ struct Player {
     bool active = false;
     bool replayed = false;  // Has taken a shot back or restarted the hole.
     int color = 0;          // 1 to 4.
+    Skill skill = Skill::human;
     std::string name;
     std::uint32_t strokes = 0;
     std::uint32_t penalties = 0;

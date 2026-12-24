@@ -37,6 +37,45 @@ Simulation::Simulation(CourseData data, Geometry geometry, float putterThickness
     startAnimation(data_.startAnimation);
 }
 
+bool Simulation::reaches(const Vec3& from, const Vec3& to) {
+    constexpr float kAboveGround = 1.0F;
+    const Vec3 up{0, 0, kAboveGround};
+    Contact contact;
+    return !collider_.sweep(from + up, to + up, contact);
+}
+
+void Simulation::copyState(const Simulation& other) {
+    data_.copyState(other.data_);
+    clock_ = other.clock_;
+    flags_ = other.flags_;
+    scriptTicks_ = other.scriptTicks_;
+    animationTicks_ = other.animationTicks_;
+    soundTicks_ = other.soundTicks_;
+    currentAnimation_ = other.currentAnimation_;
+    nesting_ = other.nesting_;
+    expressionDepth_ = other.expressionDepth_;
+    camera_ = other.camera_;
+    cameraChanges_ = other.cameraChanges_;
+    tracking_ = other.tracking_;
+    startObject_ = other.startObject_;
+    fallAnimation_ = other.fallAnimation_;
+    balls_ = other.balls_;
+    simulatedBall_ = other.simulatedBall_;
+    putter_ = other.putter_;
+    scriptVolume_ = other.scriptVolume_;
+    defaultSound_ = other.defaultSound_;
+    playingSounds_ = other.playingSounds_;
+    lipBall_ = other.lipBall_;
+    lipTick_ = other.lipTick_;
+    cursor_ = other.cursor_;
+    pointerReset_ = other.pointerReset_;
+    mouseX_ = other.mouseX_;
+    mouseY_ = other.mouseY_;
+    inputTime_ = other.inputTime_;
+    cameraNameShown_ = other.cameraNameShown_;
+    cameraNameTick_ = other.cameraNameTick_;
+}
+
 // The part of FUN_004075f0 repeated for each tick.
 void Simulation::tick() {
     tickGadgets();

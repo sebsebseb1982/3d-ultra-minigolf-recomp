@@ -47,18 +47,23 @@ target_link_libraries(minigolf_engine PUBLIC minigolf_core)
 add_library(minigolf_game STATIC
     src/game/ball.cpp
     src/game/collision.cpp
+    src/game/computer_player.cpp
     src/game/configuration.cpp
     src/game/course_data.cpp
+    src/game/course_map.cpp
     src/game/course_renderer.cpp
     src/game/course_state.cpp
     src/game/course_view.cpp
+    src/game/enhancements.cpp
     src/game/extra_courses.cpp
     src/game/geometry.cpp
     src/game/input.cpp
+    src/game/known_course_maps.cpp
     src/game/leaderboard.cpp
     src/game/match.cpp
     src/game/putter.cpp
     src/game/records.cpp
+    src/game/rehearsal.cpp
     src/game/script.cpp
     src/game/session.cpp
     src/game/simulation.cpp
@@ -79,6 +84,7 @@ add_library(minigolf_ui STATIC
 target_link_libraries(minigolf_ui PUBLIC minigolf_game)
 
 add_executable(minigolf-data
+    tools/native/computer_check.cpp
     tools/native/minigolf_data.cpp
     tools/native/play_check.cpp
 )
@@ -218,6 +224,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-ui-tests tests/ui_tests.cpp)
     target_link_libraries(minigolf-ui-tests PRIVATE minigolf_ui)
     add_test(NAME ui COMMAND minigolf-ui-tests)
+
+    add_executable(minigolf-port-tests tests/port_tests.cpp)
+    target_link_libraries(minigolf-port-tests PRIVATE minigolf_game)
+    add_test(NAME port COMMAND minigolf-port-tests)
 
     add_executable(minigolf-update-tests tests/update_tests.cpp)
     target_link_libraries(minigolf-update-tests PRIVATE minigolf_core)
