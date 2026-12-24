@@ -22,6 +22,7 @@ dont les images ont été regardées :
 | Tableaux des 18 trous, neuf derniers, *Race*, *Hole-by-Hole* | Images, quatre joueurs à égalité |
 | Barre de menus, « À propos », générique | Captures ; la barre est comparée au film |
 | *Lighthouse* et *Sawmill* : caméras, putters, barre, ligne, cible | Comparées au film |
+| Entraînement : fin, question « Keep practicing? », reprise | Trois parties simulées de suite |
 | Films | Toutes les images décodées, durée du son égale à celle de l'image |
 | `char` non signé, comme sur ARM | Images identiques pour une même partie |
 
