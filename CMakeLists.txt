@@ -12,15 +12,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(minigolf_core STATIC
+    src/core/archive.cpp
     src/core/bmx.cpp
+    src/core/json.cpp
     src/core/lzo.cpp
     src/core/palette.cpp
     src/core/pe_resource.cpp
     src/core/rbx.cpp
+    src/core/release.cpp
+    src/core/self_update.cpp
+    src/core/sha256.cpp
+    src/core/translation.cpp
+    src/core/update_checker.cpp
     src/core/win_resources.cpp
     src/core/data_locator.cpp
 )
 target_include_directories(minigolf_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+find_package(Threads REQUIRED)
+target_link_libraries(minigolf_core PUBLIC Threads::Threads)
 
 add_library(minigolf_engine STATIC
     src/engine/course.cpp
@@ -69,7 +78,10 @@ add_library(minigolf_ui STATIC
 )
 target_link_libraries(minigolf_ui PUBLIC minigolf_game)
 
-add_executable(minigolf-data tools/native/minigolf_data.cpp tools/native/play_check.cpp)
+add_executable(minigolf-data
+    tools/native/minigolf_data.cpp
+    tools/native/play_check.cpp
+)
 target_link_libraries(minigolf-data PRIVATE minigolf_game)
 
 if(NOT MSVC)
@@ -206,6 +218,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-ui-tests tests/ui_tests.cpp)
     target_link_libraries(minigolf-ui-tests PRIVATE minigolf_ui)
     add_test(NAME ui COMMAND minigolf-ui-tests)
+
+    add_executable(minigolf-update-tests tests/update_tests.cpp)
+    target_link_libraries(minigolf-update-tests PRIVATE minigolf_core)
+    add_test(NAME update COMMAND minigolf-update-tests)
 
     set(MINIGOLF_PYTHON_EXECUTABLE "" CACHE FILEPATH "Optional explicit Python for tool tests")
     if(MINIGOLF_PYTHON_EXECUTABLE)
