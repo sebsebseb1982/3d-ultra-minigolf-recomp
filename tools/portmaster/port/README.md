@@ -1,22 +1,41 @@
-# 3D Ultra Minigolf — PortMaster WIP smoke test
+# 3D Ultra Minigolf — PortMaster (experimental)
 
-**This is not a playable port.** It packages the current SDL2/AArch64 foundation
-and runs a generated 300-frame graphics test. No original game code, images,
-audio, archives, or other game data are included.
+A reconstruction of the engine of *3D Ultra Minigolf* 1.1 (1997). The whole game
+can be played alone or with up to four players sharing the console. **It has not
+been tested on a console yet.** No original code, image, sound or other game
+data is included: you need your own copy of the game, updated to version 1.1.
 
 ## Install on RG40XX H (manual)
 
-Copy `3D Ultra Minigolf.sh` to `ROMS/Ports/` and the whole
-`3d-ultra-minigolf/` directory to `ports/` on the same SD card. On muOS these
-are often on SD2. Restart the front-end if the entry does not appear.
+1. Copy `3D Ultra Minigolf.sh` to `ROMS/Ports/` and the whole
+   `3d-ultra-minigolf/` directory to `ports/` on the same SD card. On muOS these
+   are often on SD2. Restart the front-end if the entry does not appear.
+2. Copy the files of the installed game (`MINIGOLF.EXE`, `*.DLX`, `*.TTF`,
+   `*.BMP`, `DATA/`, `MID/`) into `ports/3d-ultra-minigolf/data/`. Their parent
+   directory containing `MINIGOLF/` works too.
 
-Optionally copy your own 3D Ultra Minigolf **v1.1** files into
-`ports/3d-ultra-minigolf/data/`. Both a direct game directory and a parent
-containing `MINIGOLF/` are recognized by the size/layout check.
+If the files are missing or are those of another version, the launcher says so
+and `log.txt` gives the details. Settings and best scores are kept in `conf/`.
 
-The launcher writes `log.txt`. It checks the data layout, initializes SDL2 using
-the firmware's own `libSDL2-2.0.so.0`, displays a generated framebuffer for 300
-frames, and exits. This validates neither gameplay nor controller mapping.
+## Controls
+
+| Button | Action |
+| --- | --- |
+| Sticks | Move the pointer |
+| Directional pad | Move the pointer slowly on a hole, change button in the menus |
+| A | Left click; hold it to set the strength of an easy putt |
+| X | Right click |
+| B, Start or Select | Options on a hole, back in the menus |
+
+For a true putt, click beside the ball, then swing the stick towards it: the
+pointer is the putter. Another click cancels. Keep the pointer at the top of the
+screen for a second to show the menu bar.
+
+## Not supported
+
+Network games, the help file, and typing names without a keyboard: choose one
+of the names offered instead. The music is played by a simple synthesizer, not
+with the sounds of a PC of that time.
 
 ## Build
 

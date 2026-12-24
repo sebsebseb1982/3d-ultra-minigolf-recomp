@@ -6,8 +6,32 @@ Validation effectuée sur Windows x64 avec Visual Studio 2022, CMake 4.1,
 Python 3.12, Ghidra 12.1.4 et Zig 0.16.0. Aucun exécutable original du jeu n'a
 été lancé. L'ISO est restée démontée et ses hashes sont inchangés.
 
-**Le jeu n'est pas jouable.** Les résultats ci-dessous valent pour les outils,
-les formats, le premier module moteur et les smoke tests de plateforme.
+Le jeu est jouable du début à la fin sous Windows. L'original n'ayant pas été
+lancé, « conforme » veut dire ici : conforme à son code relu ou au film
+`PUTTING.AVI`, tourné dans le vrai jeu.
+
+## Jeu
+
+Parties jouées par des scripts d'actions (`--script`), sans écran ni carte son,
+dont les images ont été regardées :
+
+| Vérifié | Comment |
+|---|---|
+| Menus, réglages, inscription, meilleurs scores | Captures de chaque écran |
+| Neuf premiers trous enchaînés, scores enregistrés | Partie complète par abandons |
+| Tableaux des 18 trous, neuf derniers, *Race*, *Hole-by-Hole* | Images, quatre joueurs à égalité |
+| Barre de menus, « À propos », générique | Captures ; la barre est comparée au film |
+| *Lighthouse* et *Sawmill* : caméras, putters, barre, ligne, cible | Comparées au film |
+| Entraînement : fin, question « Keep practicing? », reprise | Trois parties simulées de suite |
+| Films | Toutes les images décodées, durée du son égale à celle de l'image |
+| `char` non signé, comme sur ARM | Images identiques pour une même partie |
+
+Écart constaté avec le film : dans *Sawmill*, le panneau « Click to Start » est en
+bas à droite et non en haut à gauche. Il n'a qu'une image dans les fichiers de la
+version 1.1 : le film semble avoir été tourné avec d'autres données.
+
+Non vérifié : partie jouée par une personne d'un bout à l'autre, musique et sons à
+l'oreille, manette, Linux et console.
 
 ## Sources et décompilation
 
@@ -31,19 +55,32 @@ les formats, le premier module moteur et les smoke tests de plateforme.
 - DLX : 31 dialogues, 30 blocs de strings, 147 DIB. Lecture `fstat` par blocs,
   détection de croissance et budget cumulatif de 256 Mio. Les 147 BMP produits
   ont été rouverts avec Pillow sans erreur, dont six images 640×480.
-- BMX : directory seule, coordonnées x/y conservées comme uint16 non signés ;
-  compressions 0/6/13/109 toujours à décoder.
+- BMX : les 16 762 entrées sont décodées, soit 15 446 images, 252 sprites vides
+  et 1 064 entrées de profondeur (dont six vides). Les 545 « images » de 1280×480
+  sont en fait les cartes de profondeur des fonds, que `verify` ne distingue pas.
+  Chaque flux LZO produit exactement sa taille déclarée, chaque RLE compressé est consommé jusqu'au dernier octet et chaque
+  carte de profondeur a la taille imposée par les pixels opaques de sa compagne.
+  Les décodeurs Python et C++ donnent les mêmes CRC32 sur les 20 archives. Ils
+  suivent la même lecture du désassemblage : ce n'est pas une comparaison avec
+  l'exécutable original.
+- Palettes : fond de *Big Shoe* et sprites de *Dinosaur* exportés en PNG et
+  contrôlés visuellement ; aucune comparaison avec une capture du jeu.
+- Scènes : `minigolf-data scene-verify` dessine les 19 parcours depuis leurs 545
+  caméras, dans tous les états de leurs 388 modèles (17 988 images), sans
+  référence manquante ni sprite hors écran. Huit captures de la visionneuse ont
+  été contrôlées visuellement ; la fenêtre a été ouverte avec Direct3D.
+- Aucun pixel n'utilise les couleurs réservées à Windows (1–9 et 246–255).
 
 ## Builds et tests
 
 | Cible | Résultat | Limite |
 |---|---|---|
-| Windows x64, `build-final-clean` from scratch | Compilation SDL2/core/engine réussie ; **6/6 CTest** | Pas de gameplay |
-| Python | **174 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
+| Windows x64, `build` | Compilation réussie ; **11/11 CTest** | Pas d'essai sur d'autres PC |
+| Python | **185 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
 | Linux x86_64, Zig | `minigolf-data`, `minigolf-core-tests`, `minigolf-resource-tests` compilés ; ELF x86-64, PT_INTERP et tous les namespaces lus, GLIBC 2.17 max | **Aucun binaire Linux exécuté** |
-| Linux AArch64, Zig | `minigolf` et `minigolf-data` compilés et strippés (432 472 / 497 552 octets) ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.17 max | **Aucun test sur RG40XX H** |
+| Linux AArch64, Zig | Jeu complet et `minigolf-data` compilés et strippés ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.27 max | **Aucun test sur RG40XX H** |
 
-Dépendances AArch64 de `minigolf` : `libSDL2-2.0.so.0`, `libc.so.6`,
+Dépendances AArch64 de `minigolf` : `libSDL2-2.0.so.0`, `libm.so.6`, `libc.so.6`,
 `libpthread.so.0`, `libdl.so.2`. Pas de `libstdc++`. Le stub SDL de link n'est
 pas inclus dans le package.
 
@@ -55,15 +92,9 @@ vrai `MAIN.RBX` avec les trois sources originales `""`, `Data\`, `MAIN.RBX` :
 ## Package PortMaster
 
 `dist/3d-ultra-minigolf-wip.zip` contient 20 entrées, passe `testzip()`, ne
-contient aucun asset original et est marqué WIP/`rtr: false`. Deux générations
-consécutives avec les mêmes binaires ont produit le même SHA-256 :
-
-```text
-3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b7
-```
-
-Le package lance seulement un smoke test SDL de 300 frames. Il ne doit pas être
-soumis comme un port terminé. `BUILD-INFO.json` et les licences Zig/libc++/
+contient aucun asset original et est marqué WIP/`rtr: false`. Il lance le jeu ; si
+les fichiers de la version 1.1 manquent, il l'annonce et s'arrête. Il ne doit pas
+être soumis avant un essai sur console. `BUILD-INFO.json` et les licences Zig/libc++/
 libc++abi/libunwind sont inclus ; les hashes du manifeste correspondent aux
 binaires du ZIP.
 
@@ -77,12 +108,8 @@ finaux ne contiennent plus les chaînes `build-portmaster`, `_work`, les chemins
 du projet ou ceux du projet de référence. `package.py` refuse ces marqueurs et
 exige zéro section debug / table des symboles, sauf option debug explicite.
 
-Deux builds strippés indépendants (`build-portmaster/` et
-`build-portmaster-review-2/`) ont produit des binaires strictement identiques :
-`minigolf` SHA-256 `e33c5c020231b06627ec071bc46c1ea87d964c510d4450dc962cbada455ca3d5`
-et `minigolf-data` SHA-256 `4af5eced224c7237753349b65d6bd2c00c879af5a02fb9135e1f5e325cf7f4e4`.
-Les ZIP produits depuis ces deux builds indépendants sont également identiques,
-avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b7`.
+Deux builds strippés indépendants d'une version antérieure étaient strictement
+identiques, ainsi que leurs ZIP. L'essai n'a pas été refait avec le jeu complet.
 
 ## Limites explicites
 
@@ -90,8 +117,8 @@ avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b
   seul le job CI Linux pourra confirmer l'exécution.
 - Pas de firmware/RG40XX H testé : SDL système, manette, GPU, audio,
   performances et stockage restent à valider sur l'appareil.
-- Moteur de jeu, rendu BMX/MOD/FNX, VM CS, physique, MIDI/AVI et multijoueur
-  non reconstruits.
+- Jeu en réseau et fichier d'aide non reconstruits ; voir les différences connues
+  dans `README.md`.
 - REA 7.1.0 est bloqué par Node 24.14.0, Ghidra 12.1.4 et l'absence de `javac` ;
   Java 21 est accepté par ce Ghidra et l'architecture AMD64 est valide. Le CLI
   `run` refuse désormais toute exécution tant que le diagnostic global est bloqué.
@@ -105,8 +132,11 @@ avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b
 ```sh
 python tools/verify_release.py
 python -m unittest discover -s tests -v
-cmake --build build-final-clean --config Release
-ctest --test-dir build-final-clean -C Release --output-on-failure
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+python tools/bmx.py verify patched-game-1.1/MINIGOLF/DATA/*.RBX
+build/Release/minigolf-data.exe bmx-verify patched-game-1.1/MINIGOLF/DATA/*.RBX
+build/Release/minigolf-data.exe scene-verify patched-game-1.1/MINIGOLF
 python tools/linux/build.py
 python tools/portmaster/build.py
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped

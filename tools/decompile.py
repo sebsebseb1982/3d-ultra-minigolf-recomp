@@ -71,6 +71,11 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--memory", default="4G", help="Ghidra JVM heap, for example 4G")
     parser.add_argument("--processor", default="x86:LE:32:default")
     parser.add_argument("--cspec", default="windows")
+    parser.add_argument(
+        "--parameter-id",
+        action="store_true",
+        help="Recover register arguments at call sites (slower, far more readable)",
+    )
     parser.add_argument("--no-analysis", action="store_true", help="Script smoke test only")
     args = parser.parse_args(argv)
 
@@ -109,6 +114,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         str(args.analysis_timeout),
         "-scriptPath",
         str(ROOT / "tools" / "ghidra"),
+        *(["-preScript", "EnableParameterId.java"] if args.parameter_id else []),
         "-postScript",
         "DecompileAll.java",
         str(output),

@@ -483,7 +483,7 @@ class SyntheticResourceTests(unittest.TestCase):
             self.assertEqual(len(paths), 1)
             self.assertEqual(paths[0].name, "RT_STRING.id-7.1033.bin")
             self.assertEqual(paths[0].read_bytes(), b"\x00\xffraw")
-            self.assertEqual(list(root.iterdir()), paths)
+            self.assertEqual(list(root.resolve().iterdir()), paths)
 
     def test_extracts_dialog_string_and_bitmap_with_real_bmp_conversion(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -612,7 +612,7 @@ class SyntheticResourceTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 extract_resources(self.dlx, RT_STRING, temporary)
             self.assertEqual(paths[0].read_bytes(), before)
-            self.assertEqual(list(Path(temporary).iterdir()), paths)
+            self.assertEqual(list(Path(temporary).resolve().iterdir()), paths)
 
     def test_resource_name_cannot_escape_output_directory(self) -> None:
         data = build_dlx(

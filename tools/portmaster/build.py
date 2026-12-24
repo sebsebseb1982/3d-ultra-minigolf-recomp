@@ -138,6 +138,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "build-portmaster")
     parser.add_argument("--target", default="aarch64-linux-gnu.2.28")
     parser.add_argument("--build-type", default="Release")
+    parser.add_argument("--version", default="", help="Version reported by minigolf --version (default: project version)")
     parser.add_argument("--keep-symbols", action="store_true", help="Do not strip the linked executables")
     args = parser.parse_args()
     try:
@@ -170,6 +171,7 @@ def main() -> int:
             f"-DCMAKE_BUILD_TYPE={args.build_type}",
             f"-DCMAKE_TOOLCHAIN_FILE={HERE / 'zig-aarch64.cmake'}",
             f"-DZIG_TARGET={args.target}",
+            f"-DMINIGOLF_VERSION={args.version}",
             f"-DMINIGOLF_SDL2_STUB_LIB={stub}",
             f"-DMINIGOLF_SDL2_HEADERS={headers}",
             "-DMINIGOLF_BUILD_TESTS=OFF",

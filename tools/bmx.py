@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect a bounded BMX-like directory without decoding sprite payloads."""
+"""Inspect, verify and export BMX-like sprite resources."""
 
 from pathlib import Path
 import sys

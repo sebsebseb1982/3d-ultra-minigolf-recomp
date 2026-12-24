@@ -21,7 +21,7 @@ class PackagePathTests(unittest.TestCase):
 
     def test_rejects_project_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             binary = root / "binary"
             binary.write_bytes(b"prefix" + str(root).encode() + b"/src/main.cpp")
             with self.assertRaisesRegex(RuntimeError, "Build/source path"):

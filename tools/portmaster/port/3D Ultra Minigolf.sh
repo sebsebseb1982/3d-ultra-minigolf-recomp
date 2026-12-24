@@ -1,6 +1,6 @@
 #!/bin/bash
 # PORTMASTER WIP: 3d-ultra-minigolf.zip, 3D Ultra Minigolf.sh
-# This launcher runs an SDL2 smoke test, not gameplay.
+# Needs the files of the original game, version 1.1; not tested on a console yet.
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -28,13 +28,16 @@ export XDG_DATA_HOME="$CONFDIR"
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
 
-echo "3D Ultra Minigolf reconstruction WIP - SDL2 smoke test only, no gameplay"
 chmod +x "$GAMEDIR/minigolf.aarch64" "$GAMEDIR/minigolf-data.aarch64"
-"$GAMEDIR/minigolf-data.aarch64" check-data "$GAMEDIR/data" || \
-  echo "WARNING: original v1.1 data is missing or has an unexpected layout"
+if ! "$GAMEDIR/minigolf-data.aarch64" check-data "$GAMEDIR/data"; then
+  pm_message "Copy the files of 3D Ultra Minigolf 1.1 to ports/3d-ultra-minigolf/data. See log.txt."
+  sleep 8
+  pm_finish
+  exit 1
+fi
 
 pm_platform_helper "$GAMEDIR/minigolf.aarch64"
-./minigolf.aarch64 --smoke-test --frames 300
+./minigolf.aarch64 --play "$GAMEDIR/data" --user-directory "$CONFDIR" --fullscreen
 status=$?
 pm_finish
 exit $status

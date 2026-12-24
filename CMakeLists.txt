@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
-project(minigolf-reconstruction VERSION 0.1.0 LANGUAGES C CXX)
+project(minigolf-reconstruction VERSION 0.0.0 LANGUAGES C CXX)
 
-option(MINIGOLF_BUILD_SDL "Build the SDL2 platform smoke test" ON)
+option(MINIGOLF_BUILD_SDL "Build the game, which needs SDL2" ON)
 option(MINIGOLF_BUILD_TESTS "Build host-side tests" ON)
+set(MINIGOLF_VERSION "" CACHE STRING "Version reported by minigolf --version (default: project version)")
 set(MINIGOLF_SDL2_STUB_LIB "" CACHE FILEPATH "AArch64 SDL2 link-only stub (PortMaster)")
 set(MINIGOLF_SDL2_HEADERS "" CACHE PATH "SDL2 headers for the PortMaster stub")
 
@@ -11,26 +12,83 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(minigolf_core STATIC
+    src/core/bmx.cpp
+    src/core/lzo.cpp
+    src/core/palette.cpp
+    src/core/pe_resource.cpp
     src/core/rbx.cpp
+    src/core/win_resources.cpp
     src/core/data_locator.cpp
 )
 target_include_directories(minigolf_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 add_library(minigolf_engine STATIC
+    src/engine/course.cpp
+    src/engine/font.cpp
+    src/engine/midi.cpp
     src/engine/resource.cpp
+    src/engine/scene.cpp
+    src/engine/screen.cpp
+    src/engine/truetype.cpp
+    src/engine/video.cpp
+    src/engine/wax.cpp
 )
 target_link_libraries(minigolf_engine PUBLIC minigolf_core)
 
-add_executable(minigolf-data tools/native/minigolf_data.cpp)
-target_link_libraries(minigolf-data PRIVATE minigolf_engine)
+add_library(minigolf_game STATIC
+    src/game/ball.cpp
+    src/game/collision.cpp
+    src/game/configuration.cpp
+    src/game/course_data.cpp
+    src/game/course_renderer.cpp
+    src/game/course_state.cpp
+    src/game/course_view.cpp
+    src/game/extra_courses.cpp
+    src/game/geometry.cpp
+    src/game/input.cpp
+    src/game/leaderboard.cpp
+    src/game/match.cpp
+    src/game/putter.cpp
+    src/game/records.cpp
+    src/game/script.cpp
+    src/game/session.cpp
+    src/game/simulation.cpp
+    src/game/vector.cpp
+)
+target_link_libraries(minigolf_game PUBLIC minigolf_engine)
 
+add_library(minigolf_ui STATIC
+    src/ui/about.cpp
+    src/ui/assets.cpp
+    src/ui/canvas.cpp
+    src/ui/dialog.cpp
+    src/ui/menu_bar.cpp
+    src/ui/menus.cpp
+    src/ui/scorecard.cpp
+)
+target_link_libraries(minigolf_ui PUBLIC minigolf_game)
+
+add_executable(minigolf-data tools/native/minigolf_data.cpp tools/native/play_check.cpp)
+target_link_libraries(minigolf-data PRIVATE minigolf_game)
+
+if(NOT MSVC)
+    # Merged multiplications and additions, usual on ARM, round differently:
+    # the balls would not follow the same paths everywhere.
+    foreach(library minigolf_core minigolf_engine minigolf_game minigolf_ui)
+        target_compile_options(${library} PUBLIC -ffp-contract=off)
+    endforeach()
+endif()
 if(MSVC)
     target_compile_options(minigolf_core PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_engine PRIVATE /W4 /permissive-)
+    target_compile_options(minigolf_game PRIVATE /W4 /permissive-)
+    target_compile_options(minigolf_ui PRIVATE /W4 /permissive-)
     target_compile_options(minigolf-data PRIVATE /W4 /permissive-)
 else()
     target_compile_options(minigolf_core PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf_engine PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(minigolf_game PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(minigolf_ui PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf-data PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
@@ -72,9 +130,26 @@ if(MINIGOLF_BUILD_SDL)
         endif()
     endif()
 
-    add_executable(minigolf src/main.cpp src/platform/sdl_platform.cpp)
-    target_link_libraries(minigolf PRIVATE minigolf_engine ${MINIGOLF_SDL2_TARGET})
-    target_compile_definitions(minigolf PRIVATE MINIGOLF_VERSION="${PROJECT_VERSION}")
+    add_executable(minigolf
+        src/main.cpp
+        src/platform/application.cpp
+        src/platform/course_viewer.cpp
+        src/platform/game_window.cpp
+        src/platform/music.cpp
+        src/platform/sdl_audio.cpp
+        src/platform/sdl_display.cpp
+        src/platform/sdl_platform.cpp
+    )
+    target_link_libraries(minigolf PRIVATE minigolf_ui ${MINIGOLF_SDL2_TARGET})
+    if(WIN32)
+        target_link_libraries(minigolf PRIVATE winmm)
+    endif()
+    if(MINIGOLF_VERSION)
+        set(minigolf_reported_version "${MINIGOLF_VERSION}")
+    else()
+        set(minigolf_reported_version "${PROJECT_VERSION}")
+    endif()
+    target_compile_definitions(minigolf PRIVATE MINIGOLF_VERSION="${minigolf_reported_version}")
     if(TARGET SDL2::SDL2main)
         target_link_libraries(minigolf PRIVATE SDL2::SDL2main)
     endif()
@@ -107,9 +182,29 @@ if(MINIGOLF_BUILD_TESTS)
     target_link_libraries(minigolf-core-tests PRIVATE minigolf_core)
     add_test(NAME core COMMAND minigolf-core-tests)
 
+    add_executable(minigolf-bmx-tests tests/bmx_tests.cpp)
+    target_link_libraries(minigolf-bmx-tests PRIVATE minigolf_core)
+    add_test(NAME bmx COMMAND minigolf-bmx-tests)
+
     add_executable(minigolf-resource-tests tests/resource_tests.cpp)
     target_link_libraries(minigolf-resource-tests PRIVATE minigolf_engine)
     add_test(NAME resource COMMAND minigolf-resource-tests)
+
+    add_executable(minigolf-scene-tests tests/scene_tests.cpp)
+    target_link_libraries(minigolf-scene-tests PRIVATE minigolf_engine)
+    add_test(NAME scene COMMAND minigolf-scene-tests)
+
+    add_executable(minigolf-media-tests tests/media_tests.cpp)
+    target_link_libraries(minigolf-media-tests PRIVATE minigolf_engine)
+    add_test(NAME media COMMAND minigolf-media-tests)
+
+    add_executable(minigolf-game-tests tests/game_tests.cpp)
+    target_link_libraries(minigolf-game-tests PRIVATE minigolf_game)
+    add_test(NAME game COMMAND minigolf-game-tests)
+
+    add_executable(minigolf-ui-tests tests/ui_tests.cpp)
+    target_link_libraries(minigolf-ui-tests PRIVATE minigolf_ui)
+    add_test(NAME ui COMMAND minigolf-ui-tests)
 
     set(MINIGOLF_PYTHON_EXECUTABLE "" CACHE FILEPATH "Optional explicit Python for tool tests")
     if(MINIGOLF_PYTHON_EXECUTABLE)

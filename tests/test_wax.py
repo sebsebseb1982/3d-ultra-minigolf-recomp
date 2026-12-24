@@ -211,6 +211,7 @@ class AdpcmTests(unittest.TestCase):
             decode_adpcm(b"\x17", channels=3)
 
 
+@unittest.skipUnless(EXE_PATH.is_file(), "real v1.1 EXE is absent")
 class ExeReferenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -224,6 +225,7 @@ class ExeReferenceTests(unittest.TestCase):
             (41, 45),
         )
 
+    @unittest.skipUnless(REAL_WAX_DIRECTORY.is_dir(), "extracted main.rbx is absent")
     def test_all_45_real_wax_files_match_independent_exe_decoder(self) -> None:
         paths = sorted(REAL_WAX_DIRECTORY.glob("*.WAX"))
         self.assertEqual(len(paths), 45)

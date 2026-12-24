@@ -75,10 +75,50 @@ repeat N:
   uint16 compression
 ```
 
-La cible est `adresse_du_champ_offset + offset_relatif`. Les compressions
-observées sont 0, 6, 13 et 109. Seule la directory est comprise à ce stade ;
-les algorithmes 6/13/109 restent à reconstruire. Des cibles dupliquées ou égales
-à la fin existent pour des sprites vides.
+La cible est `adresse_du_champ_offset + offset_relatif`. Le champ inconnu vaut 0
+dans toutes les ressources v1.1. Les 258 entrées vides (0×0, placées en
+640,480 sauf six en 0,0) n'ont pas de payload : leur cible est celle de l'entrée
+suivante ou la fin du fichier.
+
+### Compression
+
+`FUN_004098d0` découpe le champ `compression` : si le quartet bas vaut `0xD`, les
+pixels sont en RLE et les bits restants donnent l'empaquetage externe ; sinon la
+valeur entière est cet empaquetage (0 = aucun, 6 = LZO1X).
+
+| Valeur | Contenu | Entrées |
+|---|---|---|
+| 0 | octets bruts | 260 : 258 vides, 2 cartes de profondeur |
+| 6 | LZO1X(octets bruts) | 2 146 |
+| 13 (`0x0D`) | RLE | 457 |
+| 109 (`0x6D`) | LZO1X(RLE) | 13 899 |
+
+**LZO1X** (`FUN_00425d80`, `FUN_00444270`) : `uint32 taille_compressée`,
+`uint32 taille_décompressée`, puis un flux LZO1X terminé par `11 00 00`. Seule
+différence avec les versions récentes de LZO : 1 à 3 littéraux initiaux (premier
+octet 18–20) sont traités comme une vraie suite de littéraux.
+
+**RLE** (`FUN_0040a5b0`), ligne par ligne :
+
+```text
+octet c, n = c & 0x7f
+  n == 0       fin de ligne ; le reste de la ligne est transparent
+  c & 0x80     répéter n fois l'octet suivant
+  sinon        copier les n octets suivants
+```
+
+Les pixels sont des index de palette ; l'index 0 est transparent.
+
+### Cartes de profondeur
+
+Certaines ressources contiennent, au lieu d'images, un `uint16` par pixel
+**opaque** du sprite de même index dans une ressource compagne : celle
+d'identifiant précédent pour 119 des 125 ressources concernées, une autre pour
+six ressources de `MOONCRAT.RBX`. `FUN_0040a310` ne lit que les dimensions de
+l'image ; `x` et `largeur` de la carte y sont doublés. Un pixel est dessiné si sa
+profondeur est inférieure ou égale à celle du tampon. Les fonds plein écran ont
+une carte de 1280×480 octets (`FUN_0040a6d0`). Rien dans l'entrée ne distingue
+une carte d'une image : c'est l'appelant qui le sait.
 
 ## DLX
 
@@ -100,26 +140,64 @@ uint32 magic   = 0xacacacac
 uint32 version = 0x11
 ```
 
-Le chargeur utilise des offsets relatifs à `cs + 0x18`. L'interpréteur lit des
-opcodes 16 bits ; la plage observée `0x13–0x71` contient 95 valeurs et une table
-les mappe vers huit handlers. La sémantique de chaque opcode reste à établir.
-Cinq scripts loose ajoutés par le patch diffèrent des copies dans les RBX ; la
-priorité loose/archive doit être confirmée avant de choisir les données.
+Le chargeur utilise des offsets relatifs à `cs + 0x18`. Les scripts sont faits de
+mots de 16 bits dont le dernier chiffre donne le nombre d'opérandes : `0x13` si,
+`0x22` choix multiple, `0x32` tant que, `0x40` sortie, `0x50` fin, `0x61` saut et
+`0x71` calcul. Les expressions sont en notation postfixée ; opérateurs et appels
+sont décrits par `src/game/script.cpp`, les tables par `src/game/course_data.cpp`.
+Cinq scripts loose ajoutés par le patch diffèrent des copies dans les RBX : ils
+ont priorité, car `FUN_00426d10` cherche d'abord dans les sources communes
+(`""`, `Data\`, `MAIN.RBX`) avant l'archive du parcours.
+
+### Scène
+
+Le CS contient aussi les tables qui relient images, profondeurs et caméras. Le
+header donne, à `cs + 0x18 + champ`, l'offset d'une table ou de son compteur
+(`FUN_00410f20`) :
+
+| Champ | Contenu |
+|---|---|
+| `0x0c`, compteur `0x30` | caméras, 108 octets : `+4` = vue du fond |
+| `0x18`, compteur `0x3c` | modèles, 52 octets |
+| `0x5c` | vues, 20 octets : caméra, image, profondeur, deux pointeurs |
+
+L'entrée 0 de chaque table est inutilisée. Une vue désigne les ressources
+`PARCOURS.nnn` par leur numéro, 0 signifiant « aucune » ; la caméra 0 vaut pour
+toutes. Un modèle commence par : première vue, nombre de vues, nombre d'états,
+priorité. L'état est à `+0x1c` : 0 et 1 sont invisibles, l'état *n* montre le
+sprite *n* − 2. Dans les 19 parcours, le nombre d'états vaut toujours celui des
+sprites plus un, et tous les modèles sont invisibles au chargement : seuls les
+scripts les affichent.
+
+Les modèles sont dessinés par priorité croissante. `FUN_00422390` les trie avec un
+tri à peigne (rapport 197/256) qui n'est pas stable ; les égalités étant
+fréquentes, il est reproduit tel quel. Un sprite sans carte de profondeur ignore
+le tampon de profondeur (`FUN_00431278`).
 
 ## INF / RMP / MOD / FNX
 
 - Les 19 INF de parcours font 52 octets : `char id[12]`, `char nom[32]`, deux
   uint32 dont la sémantique n'est pas encore prouvée. `HOLE.INF` = 19 × 52.
-- Les RMP font 2 304 octets, compatibles avec 256 triplets RVB, mais leur
-  organisation exacte reste à documenter.
-- Les MOD commencent empiriquement par `aa ba aa ba`.
-- Les FNX commencent par `FNX:` ; leur structure complète reste à décoder.
+- Les RMP font 2 304 octets : cinq tables de recoloration de 256 index
+  (`FUN_00426f60`), puis à `0x500` une palette de 256 `PALETTEENTRY` (R, V, B,
+  drapeaux). `FUN_004274c0` n'installe que les entrées 45 à 245. Le rôle de
+  chaque table reste à établir.
+- Les autres couleurs viennent des ressources `PALETTE` de l'EXE (13 fichiers
+  RIFF PAL ; `MINIGOLF` par défaut), dont `FUN_0041a550` installe les entrées
+  10 à 245. Les entrées 0–9 et 246–255 y sont noires : Windows y place ses
+  couleurs système.
+- Les MOD (`aa ba aa ba`, version 100) contiennent la géométrie des collisions :
+  objets, triangles, sommets et mouvements ; voir `src/game/geometry.cpp`.
+- Les FNX (`FNX:`) sont des polices d'images ; voir `src/engine/font.cpp`.
 
 ## Outils de validation
 
 - `tools/rbx.py` : list/verify/extract, mode `--strict` ;
 - `tools/wax.py` : inspection et conversion WAV explicite, jamais destructive ;
-- `tools/bmx.py` : métadonnées de directory, sans décodage des payloads ;
+- `tools/bmx.py` : métadonnées (`info`, `json`), décodage complet d'archives
+  (`verify`) et export PNG avec la palette du parcours (`export`) ;
+- `minigolf-data bmx-verify` : même contrôle avec le décodeur C++ ; sa sortie doit
+  être identique à celle de `tools/bmx.py verify` ;
 - `tools/dlx.py` : inspection PE et extraction uniquement sur `--extract` ;
 - `tools/scan_resources.py` : inventaire JSON en lecture seule de tous les RBX ;
 - `tools/extract_iso.py` : extraction atomique de `/MINIGOLF` avec manifeste.

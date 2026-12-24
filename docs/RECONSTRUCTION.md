@@ -104,6 +104,45 @@ python tools/map_source_modules.py \
   --output analysis/source-module-functions.json
 ```
 
+## Décodage des sprites
+
+`src/core/lzo.cpp` et `src/core/bmx.cpp` réécrivent `FUN_00425d80`,
+`FUN_00444270` et la lecture RLE de `FUN_0040a5b0` ; voir `docs/FORMATS.md`. Le
+code original ne vérifie aucune borne : la version C++ rejette les flux
+tronqués, les tailles incohérentes et les lignes trop longues.
+
+## Affichage d'une scène
+
+- `src/engine/scene.cpp` : tables de caméras, modèles et vues du CS ;
+- `src/engine/screen.cpp` : image 640×480 en 8 bits et profondeur 16 bits
+  (`FUN_00421dc0`, `FUN_00431278`, `FUN_0040a5b0`) ;
+- `src/engine/course.cpp` : ressources et palette d'un parcours, puis rendu
+  (`FUN_004224e0`, `FUN_00421ea0`) ;
+- `src/platform/course_viewer.cpp` : visionneuse `minigolf --view`.
+
+La visionneuse n'est pas le jeu. Sans les scripts, elle ne sait pas quels modèles sont
+visibles : elle montre tous ceux qui ont une vue pour la caméra courante et fait
+défiler leurs états à un rythme arbitraire (environ 10 par seconde). Les modèles
+communs à toutes les caméras sont masqués, leur position dépendant du jeu.
+
+## Le jeu
+
+Les commentaires du code citent les fonctions d'origine (`FUN_…`) dont chaque
+partie est tirée.
+
+- `src/game/course_data.cpp`, `script.cpp` : contenu d'un CS et ses scripts ;
+- `src/game/simulation.cpp`, `ball.cpp`, `collision.cpp`, `geometry.cpp`,
+  `putter.cpp`, `course_view.cpp` : balle, collisions, frappe et caméras ;
+- `src/game/match.cpp` : tours, règles et scores ;
+- `src/game/course_renderer.cpp` : image d'un parcours en cours de jeu ;
+- `src/ui/` : dialogues, tableaux, barre de menus et générique. Les textes,
+  images, menus et dédicaces cachées sont lus dans les fichiers du jeu ;
+- `src/platform/application.cpp` : enchaînement des écrans et boucle de jeu.
+
+L'original calcule sur la pile x87. Les arrondis au format `float` sont placés
+comme dans son code, et la fusion des multiplications et additions est interdite
+(`-ffp-contract=off`) pour que les trajectoires soient les mêmes partout.
+
 ## Format de pixel SDL
 
 Le framebuffer empaquette chaque entier comme `0xAABBGGRR` (A, B, G, R du bit de
