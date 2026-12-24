@@ -62,6 +62,7 @@ add_library(minigolf_ui STATIC
     src/ui/assets.cpp
     src/ui/canvas.cpp
     src/ui/dialog.cpp
+    src/ui/edition.cpp
     src/ui/menu_bar.cpp
     src/ui/menus.cpp
     src/ui/scorecard.cpp

@@ -52,9 +52,9 @@ void visitNumbers(Self& self, Visitor&& visit) {
 
 }  // namespace
 
-Configuration::Configuration() {
+Configuration::Configuration(std::string_view player) {
     for (std::size_t index = 0; index < names.size(); ++index) {
-        names[index] = "Player" + std::to_string(index + 1);
+        names[index] = std::string(player) + std::to_string(index + 1);
     }
 }
 
@@ -120,8 +120,8 @@ void Configuration::rename(std::size_t player, const std::string& name) {
     *spare = std::exchange(names[player], name);
 }
 
-Configuration loadConfiguration(const std::filesystem::path& path) {
-    Configuration configuration;
+Configuration loadConfiguration(const std::filesystem::path& path, std::string_view player) {
+    Configuration configuration(player);
     std::ifstream input(path, std::ios::binary);
     if (input) {
         configuration.read(std::string(std::istreambuf_iterator<char>(input), {}));

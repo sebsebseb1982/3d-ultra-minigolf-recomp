@@ -1,4 +1,4 @@
-"""Verify the exact ISO and patched-v1.1 inputs used by the reconstruction."""
+"""Verify the exact ISOs and patched-v1.1 inputs used by the reconstruction."""
 
 from __future__ import annotations
 
@@ -16,12 +16,22 @@ V10_EXE = "d287abcbaea97a4d425319c18c5e312fbbbb40cc5d38bd0c35813c22bb161bc2"
 V11_EXE = "d2a40f730ebe1b7b76d5dbbedd9cf10b5df52d22149451162ecd568421fc876c"
 V10_MAIN_RBX = "a0a0ee6c83a03d077a1706721ecf44961da9f1c4e01da23984a11bce1646083b"
 V11_MAIN_RBX = "66dc24937c410840887786452b9683f8e347688998dd5999716cd43b5f106755"
+FRENCH_V10_EXE = "611ecf32815818b7f46f2c0807f9abb840dfae3279ebdbfae3206ddb4b686666"
+FRENCH_V10_MAIN_RBX = (
+    "5a203992d2e99a76fd9bbdf3d74d8a1c00976f6ad0d5d271ddedbfe1b60104a4"
+)
 PATCH_EXE = "9ac281f75c949e108a9fd8258ee9bd60d9b2b10a604cc8962934cbc87bb745c0"
 
 ISO_FILES = {
     "MGPAT11.EXE": PATCH_EXE,
     "MINIGOLF/MINIGOLF.EXE": V10_EXE,
     "MINIGOLF/DATA/MAIN.RBX": V10_MAIN_RBX,
+}
+# The image itself is not pinned: programs do not all end the data track of this
+# CD, which has audio tracks too, at the same sector.
+FRENCH_ISO_FILES = {
+    "MINIGOLF/MINIGOLF.EXE": FRENCH_V10_EXE,
+    "MINIGOLF/DATA/MAIN.RBX": FRENCH_V10_MAIN_RBX,
 }
 PATCHED_FILES = {
     "MGPAT11.EXE": PATCH_EXE,
@@ -64,7 +74,9 @@ def _checks(
     return checks
 
 
-def verify_release(iso_path: Path, patched_path: Path) -> dict[str, object]:
+def verify_release(
+    iso_path: Path, patched_path: Path, french_iso_path: Path | None = None
+) -> dict[str, object]:
     iso = inventory_iso(iso_path, hash_contents=True)
     patched = inventory_directory(patched_path, hash_contents=True)
     checks = _checks("iso", iso, ISO_FILES) + _checks(
@@ -81,6 +93,9 @@ def verify_release(iso_path: Path, patched_path: Path) -> dict[str, object]:
             "actual_sha256": iso.get("iso_sha256"),
         },
     )
+    if french_iso_path is not None:
+        french = inventory_iso(french_iso_path, hash_contents=True)
+        checks += _checks("french", french, FRENCH_ISO_FILES)
     return {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "status": "ok" if all(c["status"] == "ok" for c in checks) else "failed",
@@ -100,11 +115,20 @@ def main(argv: Iterable[str] | None = None) -> int:
         "--patched", type=Path, default=project_root / "patched-game-1.1"
     )
     parser.add_argument(
+        "--french-iso",
+        type=Path,
+        help="French 1.0 CD; by default 'iso/3D Ultra MiniGolf (FR).iso' if it exists",
+    )
+    parser.add_argument(
         "--output", type=Path, default=project_root / "analysis" / "release-verification.json"
     )
     args = parser.parse_args(argv)
+    french_iso = args.french_iso
+    if french_iso is None:
+        default = project_root / "iso" / "3D Ultra MiniGolf (FR).iso"
+        french_iso = default if default.is_file() else None
     try:
-        report = verify_release(args.iso, args.patched)
+        report = verify_release(args.iso, args.patched, french_iso)
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(1, f"error: {error}\n")
     args.output.parent.mkdir(parents=True, exist_ok=True)

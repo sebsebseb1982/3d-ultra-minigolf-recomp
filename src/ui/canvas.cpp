@@ -59,13 +59,12 @@ void Canvas::tile(const IndexedImage& image) {
 }
 
 void Canvas::draw(const IndexedImage& image, const Rect& area, int column) {
-    const auto colors = toPixels(image.palette);
     const int width = std::min(area.width, image.width - column);
     const int height = std::min(area.height, image.height);
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             const auto source = static_cast<std::size_t>(y * image.width + column + x);
-            setPixel(area.x + x, area.y + y, colors[image.pixels[source]]);
+            setPixel(area.x + x, area.y + y, toPixel(image.color(source)));
         }
     }
 }
@@ -105,7 +104,7 @@ void Canvas::draw(const IconImage& icon, int x, int y) {
         for (int column = 0; column < image.width; ++column) {
             const auto index = static_cast<std::size_t>(row * image.width + column);
             if (icon.opaque[index]) {
-                fill({x + column, y + row, 1, 1}, image.palette[image.pixels[index]]);
+                fill({x + column, y + row, 1, 1}, image.color(index));
             }
         }
     }

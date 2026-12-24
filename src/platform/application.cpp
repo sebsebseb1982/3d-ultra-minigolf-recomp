@@ -9,7 +9,6 @@
 #include "ui/menu_bar.hpp"
 #include "ui/menus.hpp"
 
-#include <array>
 #include <deque>
 #include <iostream>
 #include <random>
@@ -58,14 +57,9 @@ enum Command : std::uint32_t {
 };
 constexpr std::uint32_t kLevels = 10;
 
-// Its entries named after the player, and their texts in the program.
+// Its entries named after the player, which follow each other.
 constexpr std::size_t kOptionsMenu = 2;
-struct NamedEntry {
-    std::size_t index;
-    std::uint32_t text;
-};
-constexpr std::array<NamedEntry, 3> kNamedEntries = {
-    {{4, 0x459b90}, {5, 0x459ba0}, {6, 0x459bb0}}};
+constexpr std::size_t kFirstNamedEntry = 4;
 
 // Buttons shown during a course.
 constexpr ui::Rect kOptionsButton{0x23f, 8, 0x3c, 0x33};
@@ -161,8 +155,8 @@ public:
         : gameDirectory_(options.gameDirectory),
           files_(options.gameDirectory),
           configurationPath_(options.userDirectory / "MINIGOLF.INI"),
-          configuration_(game::loadConfiguration(configurationPath_)),
-          assets_(options.gameDirectory),
+          assets_(options.gameDirectory, options.edition),
+          configuration_(game::loadConfiguration(configurationPath_, assets_.edition().player)),
           audio_(options.gameDirectory, options.synthesizer),
           window_({options.fullscreen, options.script}, audio_),
           menus_(assets_, window_, configuration_, options.userDirectory),
@@ -214,15 +208,16 @@ private:
         std::vector<MenuEntry> menus = assets_.menu();
         if (session_ != nullptr) {
             const game::PlayerTable& players = session_->match().players();
-            for (const NamedEntry& named : kNamedEntries) {
-                std::string text = assets_.programText(named.text);
+            std::size_t index = kFirstNamedEntry;
+            for (const std::uint32_t address : assets_.edition().namedEntries) {
+                std::string text = assets_.programText(address);
                 if (const std::size_t place = text.find("%s"); place != std::string::npos) {
                     text.replace(place, 2, players[players.current].name);
                 }
-                menus.at(kOptionsMenu).entries.at(named.index).text = text;
+                menus.at(kOptionsMenu).entries.at(index++).text = text;
             }
         } else {
-            menus.at(kOptionsMenu).entries.at(kNamedEntries.front().index).enabled = false;
+            menus.at(kOptionsMenu).entries.at(kFirstNamedEntry).enabled = false;
         }
         updateEntries(menus);
         return menus;
@@ -544,8 +539,8 @@ private:
     std::filesystem::path gameDirectory_;
     DataDirectory files_;
     std::filesystem::path configurationPath_;
-    game::Configuration configuration_;
     ui::Assets assets_;
+    game::Configuration configuration_;
     SdlAudio audio_;
     GameWindow window_;
     Menus menus_;

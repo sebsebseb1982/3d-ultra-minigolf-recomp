@@ -27,7 +27,7 @@ std::vector<game::HoleInfo> readHoles(const std::filesystem::path& gameDirectory
     return game::parseHoleList(engine::openGameResources(gameDirectory)->read("HOLE.INF"));
 }
 
-std::string today() {
+std::string today(const char* format) {
     const std::time_t now = std::time(nullptr);
     std::tm date{};
 #ifdef _WIN32
@@ -36,7 +36,7 @@ std::string today() {
     localtime_r(&now, &date);
 #endif
     std::array<char, 16> text{};
-    std::strftime(text.data(), text.size(), "%m/%d/%y", &date);
+    std::strftime(text.data(), text.size(), format, &date);
     return text.data();
 }
 
@@ -48,9 +48,10 @@ Menus::Menus(const Assets& assets, Host& host, game::Configuration& configuratio
       host_(host),
       configuration_(configuration),
       userDirectory_(std::move(userDirectory)),
-      holes_(readHoles(assets.gameDirectory())) {
+      holes_(readHoles(assets.gameDirectory())),
+      records_(assets.edition().firstDate) {
     try {
-        records_ = game::loadRecords(recordsPath());
+        records_ = game::loadRecords(recordsPath(), assets_.edition().firstDate);
     } catch (const std::runtime_error& error) {
         std::cerr << recordsPath().string() << ": " << error.what() << '\n';
     }
@@ -72,16 +73,9 @@ std::optional<GameRequest> Menus::chooseGame(Screen first) {
             case Screen::moreHoles: screen = showMoreHoles(); break;
             case Screen::preferences: screen = showPreferences(); break;
             case Screen::records: screen = showRecords(); break;
+            case Screen::game: return request_;
             case Screen::exit: return std::nullopt;
-            case Screen::signIn: {
-                const std::optional<Screen> next =
-                    request_.practice ? std::nullopt : showSignIn();
-                if (!next) {
-                    return request_;
-                }
-                screen = *next;
-                break;
-            }
+            case Screen::signIn: screen = showSignIn().value_or(Screen::game); break;
         }
     }
 }
@@ -101,7 +95,12 @@ Menus::Screen Menus::showMain() {
                  practice = 1121 };
     Dialog dialog(assets_, host_, 100, kWidth, kHeight);
     dialog.place(play, {201, 208, 176, 163});
-    dialog.place(multiplayer, {13, 233, 188, 68}).enabled = false;
+    constexpr Rect kFirstButton{13, 233, 188, 68};
+    if (assets_.edition().quickGame) {
+        dialog.place(quick, kFirstButton);
+    } else {
+        dialog.place(multiplayer, kFirstButton).enabled = false;
+    }
     dialog.place(practice, {379, 184, 216, 67});
     dialog.place(scores, {422, 297, 189, 89});
     dialog.place(website, {444, 407, 182, 65});
@@ -120,9 +119,14 @@ Menus::Screen Menus::showMain() {
                 request_.practice = true;
                 std::copy_if(holes_.begin(), holes_.end(), std::back_inserter(request_.holes),
                              [](const game::HoleInfo& hole) { return hole.practice; });
-                request_.players = {{"Player", 1}};
-                return Screen::signIn;
+                request_.players = {{assets_.edition().player, 1}};
+                return Screen::game;
             }
+            case quick:  // Never ranked (0x41b6a0 in the French program).
+                request_ = {};
+                request_.holes = game::fullGame(holes_);
+                request_.players = {{assets_.edition().player, 1}};
+                return Screen::game;
             case quit:
             case Dialog::kCancel:
                 if (confirm(348, &dialog)) {
@@ -141,11 +145,12 @@ Menus::Screen Menus::showNewGame() {
     dialog.place(front, {385, 216, 200, 78});
     dialog.place(back, {388, 299, 200, 78});
     dialog.place(select, {393, 383, 196, 72});
-    dialog.place(normal, {97, 332, 160, 36});
-    dialog.place(byHole, {96, 369, 124, 33});
-    dialog.place(race, {92, 406, 104, 27});
+    const auto& places = assets_.edition().newGame;
+    dialog.place(normal, places.normal);
+    dialog.place(byHole, places.byHole);
+    dialog.place(race, places.race);
     dialog.place(help, {7, 417, 56, 56});
-    dialog.place(mainMenu, {3, 4, 96, 75});
+    dialog.place(mainMenu, places.mainMenu);
     dialog.focus(whole);
     request_ = {};
     for (;;) {
@@ -203,8 +208,8 @@ Menus::Screen Menus::showHoles() {
                                                 {160, {523, 357, 84, 49}},
                                                 {161, {511, 412, 52, 44}}}};
     Dialog dialog(assets_, host_, 140, kWidth, kHeight);
-    dialog.place(cancel, {7, 3, 92, 73});
-    dialog.place(help, {4, 425, 52, 51});
+    dialog.place(cancel, assets_.edition().holes.cancel);
+    dialog.place(help, assets_.edition().holes.help);
     dialog.place(more, {202, 409, 124, 71});
     for (const Place& place : kPlaces) {
         dialog.place(place.id, place.area);
@@ -294,7 +299,7 @@ bool Menus::askPlayer(std::size_t player) {
     edit.longestText = game::Configuration::kLongestName;
     edit.text = configuration_.names.at(player);
     edit.choices.assign(configuration_.names.begin(), configuration_.names.end());
-    dialog.place(picture + static_cast<std::uint32_t>(player), {246, 14, 24, 24});
+    dialog.place(picture + static_cast<std::uint32_t>(player), assets_.edition().playerPicture);
     const std::array<Rect, 4> places = {
         {{92, 155, 80, 80}, {175, 155, 80, 80}, {257, 155, 80, 80}, {339, 155, 80, 80}}};
     int color = 0;
@@ -367,11 +372,11 @@ Menus::Screen Menus::showPreferences() {
                  brightness, announcer, voices, help };
     Dialog dialog(assets_, host_, 180, kWidth, kHeight);
     dialog.place(ok, {2, 6, 88, 66});
-    dialog.place(cancel, {15, 212, 92, 51});
+    dialog.place(cancel, assets_.edition().preferences.cancel);
     dialog.place(sound, {278, 374, 48, 39});
     dialog.place(music, {223, 375, 48, 39});
     dialog.place(ambient, {513, 152, 52, 48});
-    dialog.place(targeting, {412, 206, 104, 67});
+    dialog.place(targeting, assets_.edition().preferences.targeting);
     dialog.place(announcer, {397, 273, 140, 52});
     dialog.place(voices, {402, 333, 116, 52});
     dialog.place(help, {9, 404, 60, 62});
@@ -448,7 +453,7 @@ Menus::Screen Menus::showRecords() {
             case front:
             case back: recordsRound_ = static_cast<Round>(choice - whole); break;
             case reset:
-                records_.reset();
+                records_.reset(recordsMode_, recordsRound_, assets_.edition().resetDate);
                 game::saveRecords(recordsPath(), records_);
                 break;
             case normal:
@@ -473,18 +478,19 @@ Menus::Action Menus::showOptions(const game::Match& match, bool practice) {
                  powerBar, giveUp };
     Dialog dialog(assets_, host_, 200, 373, 230);
     const bool singleHole = match.holes().size() == 1;
-    dialog.place(resume, {37, 57, 224, 25});
-    dialog.place(mainMenu, {42, 82, 252, 29});
-    dialog.place(restart, {46, 112, 228, 23});
+    const auto& places = assets_.edition().options;
+    dialog.place(resume, places.resume);
+    dialog.place(mainMenu, places.mainMenu);
+    dialog.place(restart, places.restart);
     if (singleHole) {
-        dialog.place(otherHole, {51, 134, 188, 26}).enabled = !practice;
+        dialog.place(otherHole, places.otherHole).enabled = !practice;
     } else {
         dialog.place(giveUp, {52, 134, 196, 26});
     }
-    dialog.place(realPutting, {196, 175, 96, 17});
-    dialog.place(barPutting, {200, 158, 96, 17});
-    dialog.place(aimLine, {74, 159, 112, 16});
-    dialog.place(powerBar, {79, 175, 100, 17});
+    dialog.place(realPutting, places.realPutting);
+    dialog.place(barPutting, places.barPutting);
+    dialog.place(aimLine, places.aimLine);
+    dialog.place(powerBar, places.powerBar);
     dialog.focus(resume);
     auto& player =
         configuration_.settings.players.at(static_cast<std::size_t>(match.players().current));
@@ -540,7 +546,8 @@ void Menus::showScorecard(const game::Match& match, const GameRequest& request) 
 }
 
 Menus::Next Menus::showResults(const game::Match& match, const GameRequest& request) {
-    const bool record = request.ranked && records_.add(match, request.round, today());
+    const bool record =
+        request.ranked && records_.add(match, request.round, today(assets_.edition().date));
     if (record) {
         game::saveRecords(recordsPath(), records_);
         recordsMode_ = request.mode;

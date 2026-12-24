@@ -2,6 +2,7 @@
 
 #include "core/palette.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -9,12 +10,18 @@
 
 namespace minigolf {
 
-// An uncompressed 8-bit image, stored from top to bottom.
+// An uncompressed image, stored from top to bottom.
 struct IndexedImage {
     int width = 0;
     int height = 0;
     std::vector<std::uint8_t> pixels;
     Palette palette{};
+    // Of a 24-bit image, which has no indexes: only OPPICK in the French game.
+    std::vector<Color> colors{};
+
+    Color color(std::size_t pixel) const {
+        return colors.empty() ? palette[pixels[pixel]] : colors[pixel];
+    }
 };
 
 // Reads the contents of a BITMAP resource, which is a BMP file without its

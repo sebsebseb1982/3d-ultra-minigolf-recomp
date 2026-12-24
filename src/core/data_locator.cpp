@@ -1,9 +1,11 @@
 #include "core/data_locator.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <stdexcept>
 #include <system_error>
+#include <utility>
 
 namespace minigolf {
 namespace {
@@ -101,20 +103,40 @@ bool DataReport::ok() const noexcept {
     return std::all_of(files.begin(), files.end(), [](const DataFileStatus& file) { return file.ok(); });
 }
 
-DataReport inspectV11Data(const std::filesystem::path& root) {
-    const DataDirectory data(root);
-    const std::pair<const char*, std::uint64_t> required[] = {
-        {"MINIGOLF.EXE", 468992},
-        {"DATA/MAIN.RBX", 1890479},
-        {"MENGLISH.DLX", 50176},
-        {"MENGDIBS.DLX", 7350784},
-        {"MID/THEME.MID", 12160},
+const char* editionName(Edition edition) noexcept {
+    return edition == Edition::french10 ? "French 1.0" : "English 1.1";
+}
+
+DataReport inspectGameData(const std::filesystem::path& root) {
+    struct RequiredFile {
+        const char* name;
+        std::uint64_t size;
     };
-    const auto makeReport = [&](const std::string& prefix) {
-        DataReport report{root, prefix, {}};
-        for (const auto& [name, size] : required) {
-            DataFileStatus status{name, size};
-            const auto path = data.find(prefix + name);
+    struct Release {
+        Edition edition;
+        std::array<RequiredFile, 5> files;
+    };
+    // The first one is reported when nothing is recognized.
+    static constexpr std::array<Release, 2> kReleases = {
+        {{Edition::english11,
+          {{{"MINIGOLF.EXE", 468992},
+            {"DATA/MAIN.RBX", 1890479},
+            {"MENGLISH.DLX", 50176},
+            {"MENGDIBS.DLX", 7350784},
+            {"MID/THEME.MID", 12160}}}},
+         {Edition::french10,
+          {{{"MINIGOLF.EXE", 419328},
+            {"DATA/MAIN.RBX", 1851709},
+            {"MFRENCH.DLX", 44032},
+            {"MFREDIBS.DLX", 5769728},
+            {"MID/THEME.MID", 12160}}}}}};
+
+    const DataDirectory data(root);
+    const auto makeReport = [&](const Release& release, const std::string& prefix) {
+        DataReport report{release.edition, root, prefix, {}};
+        for (const RequiredFile& file : release.files) {
+            DataFileStatus status{file.name, file.size};
+            const auto path = data.find(prefix + file.name);
             status.found = path.has_value();
             if (path) {
                 std::error_code error;
@@ -127,14 +149,26 @@ DataReport inspectV11Data(const std::filesystem::path& root) {
         }
         return report;
     };
-    DataReport direct = makeReport("");
-    DataReport nested = makeReport("MINIGOLF/");
+    // Files of the right size first, then files that are only there.
     const auto score = [](const DataReport& report) {
-        return static_cast<std::size_t>(std::count_if(
-            report.files.begin(), report.files.end(),
-            [](const DataFileStatus& file) { return file.ok(); }));
+        std::size_t valid = 0;
+        std::size_t found = 0;
+        for (const DataFileStatus& file : report.files) {
+            valid += file.ok() ? 1U : 0U;
+            found += file.found ? 1U : 0U;
+        }
+        return std::pair(valid, found);
     };
-    return score(nested) > score(direct) ? nested : direct;
+    DataReport best = makeReport(kReleases.front(), "");
+    for (const Release& release : kReleases) {
+        for (const char* prefix : {"", "MINIGOLF/"}) {
+            DataReport report = makeReport(release, prefix);
+            if (score(report) > score(best)) {
+                best = std::move(report);
+            }
+        }
+    }
+    return best;
 }
 
 }  // namespace minigolf

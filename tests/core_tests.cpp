@@ -400,25 +400,46 @@ void testDataLocator() {
     check(rejected, "path traversal was accepted");
 }
 
-void testV11Report() {
-    TemporaryDirectory temporary;
-    const std::pair<const char*, std::uint64_t> files[] = {
-        {"MINIGOLF.EXE", 468992},
-        {"DATA/MAIN.RBX", 1890479},
-        {"MENGLISH.DLX", 50176},
-        {"MENGDIBS.DLX", 7350784},
-        {"MID/THEME.MID", 12160},
-    };
+void writeSizes(const fs::path& directory,
+                const std::vector<std::pair<const char*, std::uint64_t>>& files) {
     for (const auto& [name, size] : files) {
-        const auto path = temporary.path() / name;
+        const auto path = directory / name;
         fs::create_directories(path.parent_path());
-        std::ofstream stream(path, std::ios::binary);
-        stream.close();
+        std::ofstream(path, std::ios::binary).close();
         fs::resize_file(path, size);
     }
-    check(minigolf::inspectV11Data(temporary.path()).ok(), "valid v1.1 data report");
-    fs::resize_file(temporary.path() / "MINIGOLF.EXE", 1);
-    check(!minigolf::inspectV11Data(temporary.path()).ok(), "invalid v1.1 size was accepted");
+}
+
+void testGameDataReport() {
+    using minigolf::Edition;
+    using minigolf::inspectGameData;
+    TemporaryDirectory english;
+    check(!inspectGameData(english.path()).ok(), "an empty directory was accepted");
+    writeSizes(english.path(), {{"MINIGOLF.EXE", 468992},
+                                {"DATA/MAIN.RBX", 1890479},
+                                {"MENGLISH.DLX", 50176},
+                                {"MENGDIBS.DLX", 7350784},
+                                {"MID/THEME.MID", 12160}});
+    auto report = inspectGameData(english.path());
+    check(report.ok() && report.edition == Edition::english11 && report.prefix.empty(),
+          "valid English 1.1 data report");
+    fs::resize_file(english.path() / "MINIGOLF.EXE", 1);
+    check(!inspectGameData(english.path()).ok(), "invalid English 1.1 size was accepted");
+
+    // As on the CD, in a directory of its own.
+    TemporaryDirectory french;
+    writeSizes(french.path() / "Minigolf", {{"MINIGOLF.EXE", 419328},
+                                            {"DATA/MAIN.RBX", 1851709},
+                                            {"MFRENCH.DLX", 44032},
+                                            {"MFREDIBS.DLX", 5769728},
+                                            {"MID/THEME.MID", 12160}});
+    report = inspectGameData(french.path());
+    check(report.ok() && report.edition == Edition::french10 && report.prefix == "MINIGOLF/",
+          "valid French 1.0 data report");
+    // Neither edition: the English program with the French files.
+    fs::resize_file(french.path() / "Minigolf" / "MINIGOLF.EXE", 468992);
+    report = inspectGameData(french.path());
+    check(!report.ok() && report.edition == Edition::french10, "mixed editions were accepted");
 }
 
 }  // namespace
@@ -431,7 +452,7 @@ int main() {
         testRbxExtraction();
         testRbxNoReplacePublication();
         testDataLocator();
-        testV11Report();
+        testGameDataReport();
         std::cout << "All core tests passed\n";
         return 0;
     } catch (const std::exception& error) {

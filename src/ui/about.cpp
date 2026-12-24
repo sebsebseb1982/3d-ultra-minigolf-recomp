@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <span>
 #include <string>
 
 namespace minigolf::ui {
@@ -18,7 +19,7 @@ constexpr int kLineHeight = 18;
 constexpr int kLineSpacing = 5;
 
 // Lines of the credits that the program replaces by a hidden message, as
-// addresses in its memory (FUN_0042d780).
+// addresses in its memory in version 1.1 (FUN_0042d780).
 struct Dedication {
     std::uint32_t name;
     std::uint32_t message;
@@ -56,12 +57,16 @@ bool sameText(const std::string& a, const std::string& b) {
 
 std::string creditLine(const Assets& assets, const Host& host, const std::string& line,
                        int round) {
-    for (const Dedication& dedication : kDedications) {
+    const EditionDetails& edition = assets.edition();
+    const auto text = [&](std::uint32_t address) {
+        return assets.programText(address - edition.dedicationShift);
+    };
+    for (const Dedication& dedication : std::span(kDedications).first(edition.dedications)) {
         const bool shown = dedication.key != 0
                                ? host.keyHeld(dedication.key)
                                : round % 5 == 0 || host.keyHeld(kControl);
-        if (shown && sameText(line, assets.programText(dedication.name))) {
-            return assets.programText(dedication.message);
+        if (shown && sameText(line, text(dedication.name))) {
+            return text(dedication.message);
         }
     }
     return line;

@@ -286,7 +286,7 @@ def extract_minigolf(
             "file_count": len(manifest_files),
             "total_size": total_size,
             "files": sorted(manifest_files, key=lambda item: str(item["path"]).casefold()),
-            "notice": "ISO game files are version 1.0; this tool does not apply MGPAT11.EXE",
+            "notice": "Files copied as they are on the CD; this tool does not apply MGPAT11.EXE",
         }
         manifest_data = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode(
             "utf-8"
@@ -320,7 +320,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(1, f"error: {error}\n")
     print(f"Extracted {report['file_count']} files ({report['total_size']} bytes) to {args.output}")
-    print("Source ISO unchanged. Data is v1.0; the official patch is not applied by this tool.")
+    print("Source ISO unchanged. The official 1.1 patch, for English CDs, is not applied.")
     return 0
 
 

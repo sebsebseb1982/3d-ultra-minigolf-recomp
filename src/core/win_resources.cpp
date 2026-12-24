@@ -133,26 +133,40 @@ std::vector<MenuEntry> parseMenu(std::span<const std::uint8_t> data) {
 IndexedImage parseDib(std::span<const std::uint8_t> data) {
     Reader reader(data);
     const DibHeader header = readHeader(reader);
-    if (header.bits != 8 || header.compression != 0 || header.colors > 256) {
-        throw std::runtime_error("Not an uncompressed 8-bit bitmap");
+    if ((header.bits != 8 && header.bits != 24) || header.compression != 0 ||
+        header.colors > 256) {
+        throw std::runtime_error("Not an uncompressed 8-bit or 24-bit bitmap");
     }
     IndexedImage image;
     image.width = header.width;
     image.height = header.height;
-    const std::size_t colors = header.colors != 0 ? header.colors : 256;
+    const bool indexed = header.bits == 8;
+    const std::size_t colors = header.colors != 0 || !indexed ? header.colors : 256;
     for (std::size_t index = 0; index < colors; ++index) {
         const auto entry = reader.take(4);
         image.palette[index] = {entry[2], entry[1], entry[0]};
     }
     const auto width = static_cast<std::size_t>(header.width);
     const auto height = static_cast<std::size_t>(header.height);
-    const std::size_t stride = (width + 3) & ~std::size_t{3};
-    image.pixels.resize(width * height);
+    const std::size_t bytes = indexed ? 1 : 3;  // Of a pixel.
+    const std::size_t stride = (width * bytes + 3) & ~std::size_t{3};
+    if (indexed) {
+        image.pixels.resize(width * height);
+    } else {
+        image.colors.resize(width * height);
+    }
     for (std::size_t row = 0; row < height; ++row) {
-        const auto line = reader.take(stride).first(width);
-        const std::size_t target = header.topDown ? row : height - 1 - row;
-        std::copy(line.begin(), line.end(),
-                  image.pixels.begin() + static_cast<std::ptrdiff_t>(target * width));
+        const auto line = reader.take(stride).first(width * bytes);
+        const std::size_t target = (header.topDown ? row : height - 1 - row) * width;
+        if (indexed) {
+            std::copy(line.begin(), line.end(),
+                      image.pixels.begin() + static_cast<std::ptrdiff_t>(target));
+            continue;
+        }
+        for (std::size_t column = 0; column < width; ++column) {
+            const auto pixel = line.subspan(column * bytes, bytes);
+            image.colors[target + column] = {pixel[2], pixel[1], pixel[0]};
+        }
     }
     return image;
 }

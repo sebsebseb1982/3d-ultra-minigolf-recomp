@@ -31,7 +31,13 @@ struct DataFileStatus {
     bool ok() const noexcept { return found && actualSize == expectedSize; }
 };
 
+// The releases of the game whose files can be used.
+enum class Edition { english11, french10 };
+
+const char* editionName(Edition edition) noexcept;
+
 struct DataReport {
+    Edition edition;
     std::filesystem::path root;
     std::string prefix;
     std::vector<DataFileStatus> files;
@@ -39,6 +45,8 @@ struct DataReport {
     bool ok() const noexcept;
 };
 
-DataReport inspectV11Data(const std::filesystem::path& root);
+// Compares the files with those of the edition they look most like, in the
+// directory itself or in its MINIGOLF directory.
+DataReport inspectGameData(const std::filesystem::path& root);
 
 }  // namespace minigolf

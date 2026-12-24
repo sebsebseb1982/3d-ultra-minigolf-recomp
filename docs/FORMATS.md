@@ -1,5 +1,8 @@
 # Formats établis sur les fichiers v1.1
 
+Ceux de la version française 1.0 ont les mêmes formats, à une exception près :
+`OPPICK`, dans `MFREDIBS.DLX`, est un DIB de 24 bits par pixel, sans palette.
+
 ## RBX
 
 Entiers little-endian :

@@ -1,16 +1,18 @@
 # 3D Ultra Minigolf — PortMaster (experimental)
 
-A reconstruction of the engine of *3D Ultra Minigolf* 1.1 (1997). The whole game
+A reconstruction of the engine of *3D Ultra Minigolf* (1997). The whole game
 can be played alone or with up to four players sharing the console. **It has not
 been tested on a console yet.** No original code, image, sound or other game
-data is included: you need your own copy of the game, updated to version 1.1.
+data is included: you need your own copy of the game, either the English one
+updated to version 1.1 or the French one (version 1.0).
 
 ## Install on RG40XX H (manual)
 
 1. Copy `3D Ultra Minigolf.sh` to `ROMS/Ports/` and the whole
    `3d-ultra-minigolf/` directory to `ports/` on the same SD card. On muOS these
    are often on SD2. Restart the front-end if the entry does not appear.
-2. Copy the files of the installed game (`MINIGOLF.EXE`, `*.DLX`, `*.TTF`,
+2. Copy the files of the installed game, or of the `MINIGOLF` folder of the
+   French CD (`MINIGOLF.EXE`, `*.DLX`, `*.TTF`,
    `*.BMP`, `DATA/`, `MID/`) into `ports/3d-ultra-minigolf/data/`. Their parent
    directory containing `MINIGOLF/` works too.
 

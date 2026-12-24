@@ -29,7 +29,11 @@ struct GameRequest {
 // They only return once the player has chosen.
 class Menus {
 public:
-    enum class Screen { main, newGame, holes, moreHoles, signIn, preferences, records, exit };
+    enum class Screen {
+        main, newGame, holes, moreHoles, signIn, preferences, records,
+        game,  // Everything is known.
+        exit
+    };
 
     Menus(const Assets& assets, Host& host, game::Configuration& configuration,
           std::filesystem::path userDirectory);
