@@ -48,14 +48,14 @@ Course::Course(const std::filesystem::path& gameDirectory, const std::string& na
     : name_(name),
       resources_(openGameResources(gameDirectory)),
       archive_(DataDirectory(gameDirectory).require("Data\\" + name + ".RBX")),
-      scene_(readNamed(".CS")),
+      scene_(read(".CS")),
       palette_(readPalette(gameDirectory)) {
-    installCourseColors(palette_, readNamed(".RMP"));
+    installCourseColors(palette_, read(".RMP"));
 }
 
 // FUN_00426d10 tries the shared sources first, so the loose CS files added by
 // the 1.1 patch replace those of the archives.
-std::vector<std::uint8_t> Course::readNamed(const std::string& extension) const {
+std::vector<std::uint8_t> Course::read(const std::string& extension) const {
     try {
         return resources_->read(name_ + extension);
     } catch (const MissingResourceError&) {

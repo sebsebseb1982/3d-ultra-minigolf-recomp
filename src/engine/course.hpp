@@ -28,6 +28,9 @@ public:
     // name is a course file name without extension, such as "BIGSHOE".
     Course(const std::filesystem::path& gameDirectory, const std::string& name);
 
+    // The course file with the given extension, such as ".CS".
+    std::vector<std::uint8_t> read(const std::string& extension) const;
+
     const Scene& scene() const noexcept { return scene_; }
     const Palette& palette() const noexcept { return palette_; }
 
@@ -36,7 +39,6 @@ public:
     void render(Screen& screen, std::uint32_t camera, const std::vector<std::uint32_t>& states);
 
 private:
-    std::vector<std::uint8_t> readNamed(const std::string& extension) const;
     const BmxFile* sprites(std::uint32_t number);
 
     std::string name_;

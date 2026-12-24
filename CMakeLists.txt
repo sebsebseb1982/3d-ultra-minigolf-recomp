@@ -29,16 +29,33 @@ add_library(minigolf_engine STATIC
 )
 target_link_libraries(minigolf_engine PUBLIC minigolf_core)
 
-add_executable(minigolf-data tools/native/minigolf_data.cpp)
-target_link_libraries(minigolf-data PRIVATE minigolf_engine)
+add_library(minigolf_game STATIC
+    src/game/ball.cpp
+    src/game/collision.cpp
+    src/game/course_data.cpp
+    src/game/course_state.cpp
+    src/game/geometry.cpp
+    src/game/input.cpp
+    src/game/match.cpp
+    src/game/putter.cpp
+    src/game/script.cpp
+    src/game/simulation.cpp
+    src/game/vector.cpp
+)
+target_link_libraries(minigolf_game PUBLIC minigolf_engine)
+
+add_executable(minigolf-data tools/native/minigolf_data.cpp tools/native/play_check.cpp)
+target_link_libraries(minigolf-data PRIVATE minigolf_game)
 
 if(MSVC)
     target_compile_options(minigolf_core PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_engine PRIVATE /W4 /permissive-)
+    target_compile_options(minigolf_game PRIVATE /W4 /permissive-)
     target_compile_options(minigolf-data PRIVATE /W4 /permissive-)
 else()
     target_compile_options(minigolf_core PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf_engine PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(minigolf_game PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf-data PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
@@ -136,6 +153,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-scene-tests tests/scene_tests.cpp)
     target_link_libraries(minigolf-scene-tests PRIVATE minigolf_engine)
     add_test(NAME scene COMMAND minigolf-scene-tests)
+
+    add_executable(minigolf-game-tests tests/game_tests.cpp)
+    target_link_libraries(minigolf-game-tests PRIVATE minigolf_game)
+    add_test(NAME game COMMAND minigolf-game-tests)
 
     set(MINIGOLF_PYTHON_EXECUTABLE "" CACHE FILEPATH "Optional explicit Python for tool tests")
     if(MINIGOLF_PYTHON_EXECUTABLE)

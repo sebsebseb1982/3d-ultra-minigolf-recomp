@@ -3,6 +3,7 @@
 #include "core/rbx.hpp"
 #include "engine/course.hpp"
 #include "engine/resource.hpp"
+#include "play_check.hpp"
 
 #include <algorithm>
 #include <array>
@@ -28,6 +29,7 @@ void usage(const char* executable) {
               << "  " << executable << " extract ARCHIVE.RBX OUTPUT [--overwrite]\n"
               << "  " << executable << " bmx-verify ARCHIVE.RBX...\n"
               << "  " << executable << " scene-verify GAME_DIRECTORY [COURSE...]\n"
+              << "  " << executable << " play-verify GAME_DIRECTORY ROUNDS [COURSE...]\n"
               << "  " << executable << " check-data GAME_DIRECTORY\n"
               << "  " << executable << " resource-smoke GAME_DIRECTORY\n";
 }
@@ -251,6 +253,9 @@ int main(int argc, char** argv) {
         if (command == "scene-verify" && argc >= 3) {
             verifyScenes(argv[2], {argv + 3, argv + argc});
             return 0;
+        }
+        if (command == "play-verify" && argc >= 4) {
+            return playCourses(argv[2], {argv + 4, argv + argc}, std::stoi(argv[3])) ? 0 : 1;
         }
         if (command == "list" && argc == 3) {
             const minigolf::RbxArchive archive(argv[2]);
