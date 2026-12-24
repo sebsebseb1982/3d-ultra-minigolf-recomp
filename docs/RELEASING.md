@@ -6,8 +6,8 @@
 
 | Artifact | Contents |
 | --- | --- |
-| `package-windows-x64` | `.zip`: `minigolf.exe` and `minigolf-data.exe`, static SDL2 |
-| `package-linux-x64` | `.tar.gz`: `minigolf` and `minigolf-data`, system SDL2 |
+| `package-windows-x64` | `.zip`: `minigolf.exe`, `minigolf-data.exe` and `languages/`, static SDL2 |
+| `package-linux-x64` | `.tar.gz`: `minigolf`, `minigolf-data` and `languages/`, system SDL2 |
 | `package-portmaster-aarch64` | PortMaster `.zip`, WIP: not tried on a console |
 | `portmaster-elf-reports` | ELF inspection reports |
 
@@ -30,6 +30,8 @@ Releases are fully automated by [`release.yml`](../.github/workflows/release.yml
 | `docs:`, `chore:`, `ci:`, `test:`…, or a message without a type | none |
 
 When a release is due, `ci.yml` is run again with its number, then a GitHub release `vX.Y.Z` is created with generated notes, the three archives and `SHA256SUMS`.
+
+The game updates itself from these files: keep the ends of their names (`-windows-x64.zip`, `-linux-x64.tar.gz`), the folder of the same name inside them and `SHA256SUMS` (see `src/core/self_update.hpp`). An archive installs everything it holds except `data/`.
 
 There is nothing to do by hand: to publish a version, merge or push a `fix:` or `feat:` commit.
 

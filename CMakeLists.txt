@@ -79,6 +79,7 @@ add_library(minigolf_ui STATIC
     src/ui/edition.cpp
     src/ui/menu_bar.cpp
     src/ui/menus.cpp
+    src/ui/port_menus.cpp
     src/ui/scorecard.cpp
 )
 target_link_libraries(minigolf_ui PUBLIC minigolf_game)
@@ -154,15 +155,21 @@ if(MINIGOLF_BUILD_SDL)
         src/platform/application.cpp
         src/platform/course_viewer.cpp
         src/platform/game_window.cpp
+        src/platform/http_get.cpp
         src/platform/music.cpp
+        src/platform/process.cpp
         src/platform/sdl_audio.cpp
         src/platform/sdl_display.cpp
         src/platform/sdl_platform.cpp
     )
     target_link_libraries(minigolf PRIVATE minigolf_ui ${MINIGOLF_SDL2_TARGET})
     if(WIN32)
-        target_link_libraries(minigolf PRIVATE winmm)
+        target_link_libraries(minigolf PRIVATE winmm winhttp)
     endif()
+    # Next to the program, where it looks for them.
+    add_custom_command(TARGET minigolf POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/languages" "$<TARGET_FILE_DIR:minigolf>/languages")
     if(MINIGOLF_VERSION)
         set(minigolf_reported_version "${MINIGOLF_VERSION}")
     else()
@@ -193,6 +200,7 @@ include(GNUInstallDirs)
 install(TARGETS minigolf-data RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(TARGET minigolf)
     install(TARGETS minigolf RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(DIRECTORY languages DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
 if(MINIGOLF_BUILD_TESTS)

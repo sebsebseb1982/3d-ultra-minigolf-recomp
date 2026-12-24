@@ -84,6 +84,7 @@ jobs:
           cp "$BIN/minigolf$EXE" "$BIN/minigolf-data$EXE" "dist/$pkg/"
           cp README.md LICENSE THIRD_PARTY_NOTICES.md "dist/$pkg/"
           cp data/PUT_GAME_DATA_HERE.txt "dist/$pkg/data/"
+          cp -r languages "dist/$pkg/"
           "dist/$pkg/minigolf$EXE" --version | grep -F "$VERSION"
           cd dist
           if [ "$RUNNER_OS" = "Windows" ]; then

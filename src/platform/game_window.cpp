@@ -141,6 +141,13 @@ bool GameWindow::keyHeld(int key) const {
     return SDL_GetKeyboardState(nullptr)[SDL_GetScancodeFromKey(code)] != 0;
 }
 
+bool GameWindow::fasterHeld() const {
+    SDL_GameController* const controller = display_.controller();
+    return keyHeld(ui::kSpace) ||
+           (controller != nullptr && !script_ &&
+            SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_Y) != 0);
+}
+
 void GameWindow::setPointer(int x, int y) {
     x_ = std::clamp(x, 0, SdlDisplay::kWidth - 1);
     y_ = std::clamp(y, 0, SdlDisplay::kHeight - 1);

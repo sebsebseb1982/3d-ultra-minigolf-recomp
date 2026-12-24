@@ -27,7 +27,7 @@ public:
     const IndexedImage& background() const noexcept { return background_; }
     DialogTemplate dialog(std::uint32_t id) const;
     std::string text(std::uint32_t id) const;  // Empty if there is none.
-    const std::vector<MenuEntry>& menu() const noexcept { return menu_; }
+    std::vector<MenuEntry> menu() const;
     // A text of the program itself, given by its address in memory.
     std::string programText(std::uint32_t address) const;
     const IconImage& icon() const noexcept { return icon_; }

@@ -1,12 +1,16 @@
 #include "ui/menus.hpp"
 
 #include "core/data_locator.hpp"
+#include "core/release.hpp"
+#include "core/translation.hpp"
 #include "game/session.hpp"
 #include "engine/course.hpp"
+#include "ui/port_menus.hpp"
 #include "ui/scorecard.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <ctime>
 #include <iostream>
 #include <set>
@@ -43,11 +47,12 @@ std::string today(const char* format) {
 }  // namespace
 
 Menus::Menus(const Assets& assets, Host& host, game::Configuration& configuration,
-             std::filesystem::path userDirectory)
+             std::filesystem::path userDirectory, Port port)
     : assets_(assets),
       host_(host),
       configuration_(configuration),
       userDirectory_(std::move(userDirectory)),
+      port_(std::move(port)),
       holes_(readHoles(assets.gameDirectory())),
       records_(assets.edition().firstDate) {
     try {
@@ -73,10 +78,20 @@ std::optional<GameRequest> Menus::chooseGame(Screen first) {
             case Screen::moreHoles: screen = showMoreHoles(); break;
             case Screen::preferences: screen = showPreferences(); break;
             case Screen::records: screen = showRecords(); break;
-            case Screen::game: return request_;
+            case Screen::game: translateTitles(); return request_;
             case Screen::exit: return std::nullopt;
             case Screen::signIn: screen = showSignIn().value_or(Screen::game); break;
         }
+    }
+}
+
+void Menus::translateTitles() {
+    for (game::HoleInfo& hole : request_.holes) {
+        std::string file = hole.file;
+        std::transform(file.begin(), file.end(), file.begin(), [](unsigned char character) {
+            return static_cast<char>(std::tolower(character));
+        });
+        hole.title = translateGameText("@hole." + file, hole.title);
     }
 }
 
@@ -92,7 +107,7 @@ bool Menus::confirm(std::uint32_t id, const Dialog* below, const Canvas* backdro
 
 Menus::Screen Menus::showMain() {
     enum : int { play = 101, quick, website, scores, help, preferences, quit, multiplayer,
-                 practice = 1121 };
+                 practice = 1121, enhancements = 60000, update };
     Dialog dialog(assets_, host_, 100, kWidth, kHeight);
     dialog.place(play, {201, 208, 176, 163});
     constexpr Rect kFirstButton{13, 233, 188, 68};
@@ -103,13 +118,38 @@ Menus::Screen Menus::showMain() {
     }
     dialog.place(practice, {379, 184, 216, 67});
     dialog.place(scores, {422, 297, 189, 89});
+    // The site of Sierra is gone: the button opens that of the port instead.
     dialog.place(website, {444, 407, 182, 65});
     dialog.place(preferences, {203, 370, 172, 63});
     dialog.place(quit, {61, 357, 96, 111});
     dialog.place(help, {6, 417, 56, 56});
     dialog.focus(play);
+    dialog.addButton(enhancements, {226, 441, 130, 22}, {});
+    dialog.addButton(update, {4, 40, 230, 24}, {});
+    const auto shown = [&dialog] {
+        Canvas canvas;
+        dialog.draw(canvas);
+        return canvas;
+    };
+    dialog.everyFrame = [&] {
+        dialog[enhancements].visible = port_.enhancements.enhanced();
+        dialog[enhancements].text = tr("Enhancements");
+        dialog[update].text = port_.notice();
+        dialog[update].visible = !dialog[update].text.empty();
+        return 0;
+    };
+    dialog.everyFrame();
     for (;;) {
         switch (dialog.wait()) {
+            case enhancements: {
+                const std::string before = currentLanguage();
+                port_.showEnhancements(shown());
+                if (currentLanguage() != before) {
+                    return Screen::main;  // With its pictures.
+                }
+                break;
+            }
+            case update: port_.showUpdate(shown()); break;
             case play: return Screen::newGame;
             case scores: return Screen::records;
             case preferences: return Screen::preferences;
@@ -291,7 +331,7 @@ int Menus::askPlayerCount() {
 // Returns false to go back.
 bool Menus::askPlayer(std::size_t player) {
     enum : int { next = 1382, back = 1381, name = 1380, red = 1383, blue, yellow, white,
-                 picture = 1120 };
+                 picture = 1120, skill = 60000 };
     Dialog dialog(assets_, host_, 288, 537, 249);
     dialog.place(next, {445, 5, 88, 80});
     dialog.place(back, {2, 3, 88, 80});
@@ -314,7 +354,17 @@ bool Menus::askPlayer(std::size_t player) {
         color = free ? id : color;
     }
     dialog.focus(name);
+    int level = 0;
+    if (port_.enhancements.inUse().computers) {
+        dialog.addButton(skill, {430, 186, 100, 24}, {}).tip = tr("Human or computer");
+    }
+    const auto computerName = [player] {
+        return tr("Computer") + ' ' + std::to_string(player + 1);
+    };
     for (;;) {
+        if (port_.enhancements.inUse().computers) {
+            dialog[skill].text = skillName(static_cast<game::Skill>(level));
+        }
         for (int id = red; id <= white; ++id) {
             dialog[static_cast<std::uint32_t>(id)].checked = id == color;
         }
@@ -324,6 +374,13 @@ bool Menus::askPlayer(std::size_t player) {
         }
         if (choice >= red && choice <= white) {
             color = choice;
+        }
+        if (choice == skill) {
+            Control& typed = dialog[name];
+            if (level == 0 || (typed.text == computerName() && level == game::kSkills - 1)) {
+                typed.text = level == 0 ? computerName() : configuration_.names.at(player);
+            }
+            level = (level + 1) % game::kSkills;
         }
         const std::string& text = dialog[name].text;
         if ((choice == next || choice == Dialog::kOk) && !text.empty()) {
@@ -337,8 +394,10 @@ bool Menus::askPlayer(std::size_t player) {
                 dialog[name].replaceText = true;
                 continue;
             }
-            configuration_.rename(player, text);
-            request_.players.push_back({text, color - red + 1});
+            if (level == 0) {
+                configuration_.rename(player, text);
+            }
+            request_.players.push_back({text, color - red + 1, static_cast<game::Skill>(level)});
             return true;
         }
     }

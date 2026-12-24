@@ -1,13 +1,16 @@
 #include "platform/application.hpp"
 
 #include "core/data_locator.hpp"
+#include "core/translation.hpp"
 #include "engine/video.hpp"
 #include "game/session.hpp"
 #include "platform/game_window.hpp"
+#include "platform/http_get.hpp"
 #include "platform/sdl_audio.hpp"
 #include "ui/about.hpp"
 #include "ui/menu_bar.hpp"
 #include "ui/menus.hpp"
+#include "ui/port_menus.hpp"
 
 #include <deque>
 #include <iostream>
@@ -54,10 +57,12 @@ enum Command : std::uint32_t {
     kUndo = 40051,
     kIntroduction = 40052,
     kBallTrail = 40053,
+    kEnhancements = 60000,  // Port addition.
 };
 constexpr std::uint32_t kLevels = 10;
 
 // Its entries named after the player, which follow each other.
+constexpr std::size_t kPreferencesMenu = 1;
 constexpr std::size_t kOptionsMenu = 2;
 constexpr std::size_t kFirstNamedEntry = 4;
 
@@ -155,14 +160,32 @@ public:
         : gameDirectory_(options.gameDirectory),
           files_(options.gameDirectory),
           configurationPath_(options.userDirectory / "MINIGOLF.INI"),
+          enhancementsPath_(options.userDirectory / "ENHANCEMENTS.INI"),
+          enhancements_(game::loadEnhancements(enhancementsPath_)),
           assets_(options.gameDirectory, options.edition),
           configuration_(game::loadConfiguration(configurationPath_, assets_.edition().player)),
           audio_(options.gameDirectory, options.synthesizer),
           window_({options.fullscreen, options.script}, audio_),
-          menus_(assets_, window_, configuration_, options.userDirectory),
+          menus_(assets_, window_, configuration_, options.userDirectory,
+                 {enhancements_, [this] { return updateNotice(); },
+                  [this](const ui::Canvas& shown) {
+                      restartIf(ui::showUpdate(assets_, window_, updates_, shown));
+                  },
+                  [this](const ui::Canvas& shown) { showEnhancements(shown); }}),
           menuBar_(assets_, assets_.text(kGameTitle)),
           introduction_(options.introduction),
+          scripted_(!options.script.empty()),
           random_(options.seed ? *options.seed : std::random_device{}()) {
+        prepareUpdates(options);
+        askedEdition_ = options.playedEdition.has_value();
+        if (askedEdition_) {
+            enhancements_.edition = options.playedEdition;
+        }
+        gameLanguage_ = options.edition == Edition::french10 ? "fr" : "en";
+        // The option of the command line lasts for this run only.
+        fullscreenOption_ = options.fullscreen;
+        enhancements_.fullscreen = enhancements_.fullscreen || options.fullscreen;
+        applyEnhancements();
         window_.applyPreferences(configuration_);
         window_.setMenuBar(menuBar_, {[this] { return menuEntries(); },
                                       [this](std::uint32_t command, const ui::Canvas& shown) {
@@ -171,6 +194,7 @@ public:
     }
 
     void run() {
+        askQuestions();
         if (introduction_) {
             showLogo();
             playFilm("Data\\INTRO_2.AVI");
@@ -197,7 +221,129 @@ public:
         }
     }
 
+    // The window may have changed without the menus, with Alt+Enter.
+    void rememberWindow() {
+        if (!scripted_ && !fullscreenOption_ &&
+            window_.fullscreen() != enhancements_.fullscreen) {
+            enhancements_.fullscreen = window_.fullscreen();
+            game::saveEnhancements(enhancementsPath_, enhancements_);
+        }
+    }
+
+    bool restarts() const noexcept { return restarts_; }
+
 private:
+    // Everything that needs the network. Nothing is asked to it before the
+    // player agrees; a script never does.
+    void prepareUpdates(const ApplicationOptions& options) {
+        const char* const suffix = platformArchiveSuffix();
+        const bool known = !options.executable.empty();
+        if (known) {
+            const std::filesystem::path directory = options.executable.parent_path();
+            setLanguagesDirectory(directory / "languages");
+            if (cleanAfterUpdate(directory) != 0) {
+                std::cerr << "Files of the previous version are still in use\n";
+            }
+        }
+        if (options.offline || scripted_ || suffix == nullptr) {
+            return;  // PortMaster updates its own programs.
+        }
+        checker_.emplace([](const std::string& url) { return httpGet(url); }, options.version);
+        updates_.checker = &*checker_;
+        if (!known) {
+            return;
+        }
+        const std::filesystem::path directory = options.executable.parent_path();
+        const UpdateHooks hooks{
+            [](const std::string& url) { return httpGet(url); },
+            [](const std::string& url, const std::filesystem::path& file,
+               std::uint64_t expectedSize, const std::function<bool(std::uint64_t)>& progress) {
+                return httpDownload(url, file, expectedSize, progress);
+            }};
+        if (checker_->supported() && installDirWritable(directory)) {
+            updater_.emplace(hooks, directory, options.executable.filename().string(), suffix);
+            updates_.updater = &*updater_;
+        }
+    }
+
+    // Before the introduction: the version to play, then the right to go online.
+    void askQuestions() {
+        const bool unknown = !enhancements_.edition;
+        if (!askedEdition_ && (enhancements_.askEdition || (unknown && !scripted_))) {
+            ui::askEdition(assets_, window_, enhancements_);
+            applyEnhancements();
+            game::saveEnhancements(enhancementsPath_, enhancements_);
+        }
+        if (updates_.checker == nullptr || !updates_.checker->supported()) {
+            return;
+        }
+        if (!enhancements_.checkUpdates) {
+            ui::askUpdates(assets_, window_, enhancements_);
+            game::saveEnhancements(enhancementsPath_, enhancements_);
+        }
+        if (*enhancements_.checkUpdates) {
+            updates_.checker->start();
+        }
+    }
+
+    void applyEnhancements() {
+        useLanguage(enhancements_.language, gameLanguage_);
+        const game::Enhancements used = enhancements_.inUse();
+        window_.setSmoothing(used.smoothing);
+        if (!scripted_) {
+            window_.setFullscreen(enhancements_.fullscreen);
+        }
+        configuration_.settings.longAimLine = used.longAimLine;
+        if (session_ != nullptr) {
+            session_->settings().longAimLine = used.longAimLine;
+            session_->match().setQuickTransitions(used.quickTransitions);
+        }
+    }
+
+    void showEnhancements(const ui::Canvas& shown) {
+        enhancements_.fullscreen = window_.fullscreen();
+        const auto apply = [this] {
+            fullscreenOption_ = false;
+            applyEnhancements();
+            game::saveEnhancements(enhancementsPath_, enhancements_);
+        };
+        restartIf(ui::showEnhancements(assets_, window_, enhancements_, updates_, apply, shown));
+    }
+
+    std::string updateNotice() const {
+        const auto release = checker_ ? checker_->release() : std::nullopt;
+        std::string text;
+        if (release) {
+            text = tr("Version %s is available");
+            if (const std::size_t place = text.find("%s"); place != std::string::npos) {
+                text.replace(place, 2, release->version.text());
+            }
+        }
+        return text;
+    }
+
+    void restartIf(bool installed) {
+        if (installed) {
+            restarts_ = true;
+            throw ui::WindowClosed();
+        }
+    }
+
+    // How many times faster than usual the game goes.
+    int speed(const game::Session& session) const {
+        constexpr int kFast = 4;
+        const game::Enhancements used = enhancements_.inUse();
+        const game::Match& match = session.match();
+        if (match.stage() != game::Match::Stage::course) {
+            return 1;
+        }
+        const bool computer = match.players().current != 0 &&
+                              match.players().active().skill != game::Skill::human;
+        const bool aiming = match.players().state == game::TurnState::aiming && !computer;
+        const int usual = computer ? used.computerSpeed : 1;
+        return used.fastForward && !aiming && window_.fasterHeld() ? kFast : usual;
+    }
+
     game::Settings::PlayerSettings& currentPlayerSettings() {
         const int player = session_->match().players().current;
         return configuration_.settings.players.at(static_cast<std::size_t>(player));
@@ -210,7 +356,8 @@ private:
             const game::PlayerTable& players = session_->match().players();
             std::size_t index = kFirstNamedEntry;
             for (const std::uint32_t address : assets_.edition().namedEntries) {
-                std::string text = assets_.programText(address);
+                std::string text = translateGameText("@named." + std::to_string(index),
+                                                     assets_.programText(address));
                 if (const std::size_t place = text.find("%s"); place != std::string::npos) {
                     text.replace(place, 2, players[players.current].name);
                 }
@@ -219,6 +366,11 @@ private:
         } else {
             menus.at(kOptionsMenu).entries.at(kFirstNamedEntry).enabled = false;
         }
+        MenuEntry enhancements;
+        enhancements.id = kEnhancements;
+        enhancements.text = tr("Enhancements") + "...";
+        menus.at(kPreferencesMenu).entries.emplace_back();  // A line between them.
+        menus.at(kPreferencesMenu).entries.push_back(enhancements);
         updateEntries(menus);
         return menus;
     }
@@ -284,6 +436,7 @@ private:
                 }
                 return;
             case kAbout: ui::showAbout(assets_, window_, shown); return;
+            case kEnhancements: showEnhancements(shown); return;
             case kPuttingFilm: playFilm("Data\\PUTTING.AVI"); return;
             case kIntroduction: playFilm("Data\\INTRO_2.AVI"); return;
             case kManual: return;  // A help file of Windows, which cannot be shown.
@@ -383,6 +536,8 @@ private:
             audio_);
         game::Match& match = session.match();
         match.setPractice(request.practice);
+        match.setQuickTransitions(enhancements_.inUse().quickTransitions);
+        session.setPatient(scripted_);
         session.setBrightness(configuration_.brightness);
         session.settings() = configuration_.settings;
         window_.useDirectionsAsPointer(true);
@@ -395,7 +550,7 @@ private:
         std::optional<Menus::Screen> next;
         bool confined = false;
         while (!next) {
-            const PointerImage* const pointer = choosePointer(match);
+            const PointerImage* const pointer = choosePointer(session);
             const bool hidden = match.stage() == game::Match::Stage::course && pointer == nullptr;
             if (hidden != confined) {
                 confined = hidden;
@@ -450,8 +605,10 @@ private:
             if (next) {
                 break;
             }
-            session.update(input, clock.advance(window_.milliseconds()), menuUsed);
-            if (match.course() != nullptr && match.course()->takePointerReset()) {
+            session.update(input, clock.advance(window_.milliseconds()) * speed(session),
+                           menuUsed);
+            if (match.course() != nullptr && match.course()->takePointerReset() &&
+                !session.computerPlays()) {
                 window_.movePointer(ui::Canvas::kWidth / 2, ui::Canvas::kHeight / 2);
             }
             if (match.stage() == game::Match::Stage::finished) {
@@ -513,7 +670,8 @@ private:
         return std::nullopt;
     }
 
-    const PointerImage* choosePointer(const game::Match& match) const {
+    const PointerImage* choosePointer(const game::Session& session) const {
+        const game::Match& match = session.match();
         const ui::Assets::Pointers& pointers = assets_.pointers();
         switch (match.stage()) {
             case game::Match::Stage::course: {
@@ -521,7 +679,7 @@ private:
                 int y = kOutOfScreen;
                 window_.pointerPosition(x, y);
                 const game::Cursor cursor = match.course()->cursor();
-                if (cursor == game::Cursor::hidden) {
+                if (cursor == game::Cursor::hidden && !session.computerPlays()) {
                     return nullptr;
                 }
                 if (kOptionsButton.contains(x, y) || kScoreButton.contains(x, y) ||
@@ -539,6 +697,8 @@ private:
     std::filesystem::path gameDirectory_;
     DataDirectory files_;
     std::filesystem::path configurationPath_;
+    std::filesystem::path enhancementsPath_;
+    game::Enhancements enhancements_;
     ui::Assets assets_;
     game::Configuration configuration_;
     SdlAudio audio_;
@@ -548,19 +708,30 @@ private:
     game::Session* session_ = nullptr;  // Being played, unless a dialog covers it.
     std::uint32_t command_ = 0;         // Chosen in the menu bar for the session.
     bool introduction_;
+    bool scripted_;
     std::mt19937 random_;
+    // Port additions.
+    std::string gameLanguage_;
+    bool askedEdition_ = false;      // By the command line.
+    bool fullscreenOption_ = false;
+    bool restarts_ = false;
+    std::optional<UpdateChecker> checker_;
+    std::optional<SelfUpdater> updater_;
+    ui::Updates updates_;
 };
 
 }  // namespace
 
-int runApplication(const ApplicationOptions& options) {
+bool runApplication(const ApplicationOptions& options) {
     std::filesystem::create_directories(options.userDirectory);
+    Application application(options);
     try {
-        Application(options).run();
+        application.run();
     } catch (const ui::WindowClosed&) {
         // The usual way to leave.
     }
-    return 0;
+    application.rememberWindow();
+    return application.restarts();
 }
 
 }  // namespace minigolf

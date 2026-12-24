@@ -4,6 +4,8 @@ A C++20/SDL2 reimplementation of the engine of *3D Ultra Minigolf* (Dynamix / Si
 
 The whole game can be played on Windows: the 18 holes, practice, one to four players, the three sets of rules (*Normal*, *Hole-by-Hole*, *Race*), *Easy Putt* and *True Putt*, menus, best scores, sounds, music and films. It has been checked mostly with scripted games so far, so playing it by hand may still turn up bugs: please report them (see [Contribution](#contribution)).
 
+At its first start, the game asks whether to play the **original** version or the **enhanced** one, with [computer players and other additions](#enhancements).
+
 | Platform | State |
 | --- | --- |
 | Windows x64 | Playable from start to finish |
@@ -85,18 +87,37 @@ To check them (names and sizes only):
 | `--synthesizer` | Built-in synthesizer instead of the MIDI music of Windows |
 | `--user-directory DIRECTORY` | Where the settings and best scores are kept |
 | `--seed N` | Same random draws in every game |
+| `--original`, `--enhanced` | Chooses the version without asking, for this time only |
+| `--offline` | Never looks for updates |
 | `--version` | Version of the port |
 
-Settings (`MINIGOLF.INI`) and best scores (`SCORES.BST`) are kept in `%APPDATA%\3d-ultra-minigolf` on Windows and `~/.local/share/3d-ultra-minigolf` on Linux. The English and French versions share them; use `--user-directory` to keep them apart.
+Settings (`MINIGOLF.INI`, and `ENHANCEMENTS.INI` for the additions) and best scores (`SCORES.BST`) are kept in `%APPDATA%\3d-ultra-minigolf` on Windows and `~/.local/share/3d-ultra-minigolf` on Linux. The English and French versions share them; use `--user-directory` to keep them apart.
 
 ### Controls
 
 - **Mouse:** as in the original. Keep the pointer at the top of the screen for a second to show the menu bar.
-- **Controller:** sticks to move the pointer, directional pad for the buttons of the menus or fine moves, **A** to click, **X** for the right click, **B** or **Start** for the options.
+- **Controller:** sticks to move the pointer, directional pad for the buttons of the menus or fine moves, **A** to click, **X** for the right click, **B** or **Start** for the options, **Y** held to go faster (enhanced version).
+
+## Enhancements
+
+*Preferences > Enhancements* in the menu bar, also a button of the main menu in the enhanced version. Each one can be turned off, and the original version has none of them.
+
+- **Computer players**, in four levels: *Beginner*, *Amateur*, *Professional*, *Champion*. When a player signs in, click the *Human* button to change it. They play every course with the same physics as you, and never enter the best scores. A champion needs about 46 strokes for the 19 courses (par 55), a professional 57, a beginner 140.
+- **Faster game**: hold the space bar while the balls roll or a computer plays; their speed can also be set.
+- **Short waits** between the holes.
+- **Longer aiming line**, with its bounces. The aiming line itself is turned on in the options of the game.
+- **Smoother picture** when the window is larger than 640×480.
+
+In both versions:
+
+- **Languages**: English, French, German, Spanish and Italian, whatever the version of the game files. Most words of the original menus are drawn in its pictures and keep their language, like the voices. See [docs/TRANSLATING.md](docs/TRANSLATING.md) to correct a language or add one.
+- **Updates**: if you agree, the game asks GitHub for the latest release when it starts, and can install it. It sends nothing about you, checks the SHA-256 of the file, and never touches the `data` folder. PortMaster updates its own games.
+- **Full screen** is remembered.
 
 ## Known differences from the original
 
 - **Network games** (SIGS, DirectPlay) of the English version: missing, the button is greyed out. The French version 1.0 has a quick game there instead, which works.
+- **Web Site**: the site of Sierra no longer exists; the button opens this repository.
 - **Help** (`MGHELP.HLP`, "On-Line Manual"): not shown; the help buttons do nothing.
 - **Music:** on Linux and handhelds, a simple synthesizer replaces the sound card. Any music on the CD itself is not played.
 - **Text:** same fonts, but the letters are drawn and smoothed by the project, not by Windows. The menu bar and the "About" box use the game's font instead of the system's.
@@ -135,6 +156,7 @@ More documentation, in French:
 - [docs/RECONSTRUCTION.md](docs/RECONSTRUCTION.md): how the original is studied
 - [docs/FORMATS.md](docs/FORMATS.md): the file formats of the game
 - [docs/VALIDATION.md](docs/VALIDATION.md): the test report
+- [docs/TRANSLATING.md](docs/TRANSLATING.md): the languages (in English)
 
 ## Versioning
 

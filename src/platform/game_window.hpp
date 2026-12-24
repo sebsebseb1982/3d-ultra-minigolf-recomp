@@ -67,6 +67,16 @@ public:
     };
     void setMenuBar(ui::MenuBar& bar, MenuCommands commands);
 
+    bool fullscreen() const { return display_.fullscreen(); }
+    void setFullscreen(bool fullscreen) {
+        if (fullscreen != display_.fullscreen()) {
+            display_.toggleFullscreen();
+        }
+    }
+    void setSmoothing(bool smooth) { display_.setSmoothing(smooth); }
+    // The space bar, or a button of the controller, is held to go faster.
+    bool fasterHeld() const;
+
     // Keeps the mouse inside the window.
     void confinePointer(bool confined);
     // The direction pad moves the pointer slowly instead of sending keys.

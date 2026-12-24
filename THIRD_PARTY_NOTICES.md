@@ -16,6 +16,12 @@ local inputs/analysis products and are excluded by `.gitignore`.
   copyright mj.Jernigan. Reference for Sierra RBX/WAX facts and ADPCM
   behavior. The current Python implementation was written independently;
   no RBXIT asset, patch executable, or `pickle` file is used.
+- **crusader-no-remorse-decomp**, https://github.com/sebsebseb1982/crusader-no-remorse-decomp
+  — GPL-3.0-or-later, by the same author. Source of the update code
+  (`src/core/{archive,json,self_update,sha256}`, `src/platform/{http_get,process}`)
+  and of its tests.
+- **libcurl** — not included. On Linux, the copy of the system is loaded when the
+  player agrees to look for updates.
 - **SDL2**, https://github.com/libsdl-org/SDL — zlib license. Desktop builds
   may compile SDL 2.32.10 statically. PortMaster builds use SDL 2.0.12 headers
   and the firmware's own SDL2 runtime; the link-only stub is not packaged.

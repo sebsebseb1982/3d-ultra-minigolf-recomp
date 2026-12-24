@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/configuration.hpp"
+#include "game/enhancements.hpp"
 #include "game/extra_courses.hpp"
 #include "game/match.hpp"
 #include "game/records.hpp"
@@ -9,6 +10,7 @@
 #include "ui/host.hpp"
 
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -35,8 +37,17 @@ public:
         exit
     };
 
+    // What the port adds to them.
+    struct Port {
+        const game::Enhancements& enhancements;
+        std::function<std::string()> notice;  // Of an update; empty if there is none.
+        // These get what is shown, to put their windows over it.
+        std::function<void(const Canvas& shown)> showUpdate;
+        std::function<void(const Canvas& shown)> showEnhancements;
+    };
+
     Menus(const Assets& assets, Host& host, game::Configuration& configuration,
-          std::filesystem::path userDirectory);
+          std::filesystem::path userDirectory, Port port);
 
     // Goes through the menus until a game starts; nothing if the player quits.
     std::optional<GameRequest> chooseGame(Screen first);
@@ -59,6 +70,7 @@ private:
     std::optional<Screen> showSignIn();  // Nothing once the players are known.
     int askPlayerCount();
     bool askPlayer(std::size_t player);
+    void translateTitles();
     Screen showPreferences();
     Screen showRecords();
     bool confirm(std::uint32_t id, const Dialog* below, const Canvas* backdrop = nullptr);
@@ -69,6 +81,7 @@ private:
     Host& host_;
     game::Configuration& configuration_;
     std::filesystem::path userDirectory_;
+    Port port_;
     std::vector<game::HoleInfo> holes_;
     game::Records records_;
     GameRequest request_;

@@ -1,0 +1,210 @@
+# Français. docs/TRANSLATING.md explains this file; tools/update_languages.py checks it.
+@name = Français
+
+# The port
+Which version do you want to play? = À quelle version voulez-vous jouer ?
+Original = Originale
+Enhanced = Améliorée
+The game as it was in 1997. = Le jeu tel qu'il était en 1997.
+With computer players of four levels, a smoother picture and shorter waits. Each of them can be turned off. = Avec des adversaires de quatre niveaux joués par l'ordinateur, une image plus douce et des attentes plus courtes. Chaque ajout peut être désactivé.
+Ask at each start = Demander à chaque démarrage
+You can change it later: Preferences menu, at the top of the screen. = Vous pourrez en changer : menu Préférences, en haut de l'écran.
+Updates = Mises à jour
+May the game look for a new version when it starts?\nIt only asks GitHub for the latest release and sends nothing about you. Nothing is installed without your agreement. = Le jeu peut-il chercher une nouvelle version au démarrage ?\nIl demande seulement à GitHub la dernière version publiée et n'envoie rien sur vous. Rien n'est installé sans votre accord.
+Yes = Oui
+No = Non
+Update = Mise à jour
+Downloading version %s... = Téléchargement de la version %s...
+Cancel = Annuler
+Close = Fermer
+Web page = Page web
+Install = Installer
+Later = Plus tard
+OK = OK
+Version %s = Version %s
+Version %s is available = Version %s disponible
+Version %s is available. = La version %s est disponible.
+The game will start again once it is installed. = Le jeu redémarrera une fois installée.
+It has to be installed from its web page. = Elle s'installe depuis sa page web.
+This release has no file for this system. = Cette version n'a pas de fichier pour ce système.
+The download failed. = Le téléchargement a échoué.
+The downloaded file is damaged. = Le fichier téléchargé est abîmé.
+The files of the game could not be replaced. = Les fichiers du jeu n'ont pas pu être remplacés.
+The installed version was not changed. = La version installée n'a pas changé.
+Enhancements = Améliorations
+Enhanced version = Version améliorée
+Computer players = Joueurs de l'ordinateur
+Space bar speeds up the game = La barre d'espace accélère le jeu
+Short waits between the holes = Attentes courtes entre les trous
+Longer aiming line = Ligne de visée plus longue
+Smoother picture when enlarged = Image adoucie quand elle est agrandie
+Speed of the computers = Vitesse des joueurs de l'ordinateur
+Normal = Normale
+Full screen = Plein écran
+Ask original or enhanced at each start = Demander la version à chaque démarrage
+Look for updates at each start = Chercher les mises à jour au démarrage
+Look now = Chercher
+Looking... = Recherche...
+Up to date = À jour
+No answer = Pas de réponse
+Language = Langue
+That of the game = Celle du jeu
+Human or computer = Humain ou ordinateur
+Human = Humain
+Computer = Ordinateur
+Beginner = Débutant
+Amateur = Amateur
+Professional = Professionnel
+Champion = Champion
+
+# The original game, when its files are in another language
+
+# Tips of the main menu
+@text.8101 = Commencer une partie
+@text.8102 = Commencer une partie rapide
+@text.8104 = Voir les meilleurs scores
+@text.8105 = Ouvrir le manuel
+@text.8106 = Modifier les préférences
+@text.8107 = Quitter le jeu
+@text.9121 = S'entraîner au putt
+
+# Tips of the new game
+@text.8121 = Jouer les 18 trous
+@text.8122 = Jouer les neuf premiers trous
+@text.8123 = Jouer les neuf derniers trous
+@text.8124 = Choisir un seul trou
+@text.8125 = Règle habituelle : le moins de coups gagne
+@text.8126 = Chaque trou se gagne séparément
+@text.8127 = Course contre la montre
+@text.8128 = Ouvrir le manuel
+@text.8130 = Retour au menu principal
+
+# Tips of the holes
+@text.8142 = Ouvrir le manuel
+@text.8143 = Moulin à vent - par 2
+@text.8144 = Fusée - par 2
+@text.8145 = Phare - par 3
+@text.8146 = Royaume de Neptune - par 2
+@text.8147 = Grande chaussure - par 2
+@text.8148 = Scierie - par 3
+@text.8149 = Château des fées - par 3
+@text.8151 = Mine perdue - par 3
+@text.8152 = Fort - par 2
+@text.8153 = Maison hantée - par 3
+@text.8154 = Insectes - par 3
+@text.8155 = Abominable homme des neiges - par 3
+@text.8156 = Volcan - par 3
+@text.8157 = Cratères - par 3
+@text.8158 = Ruines de la jungle - par 5
+@text.8159 = Dinosaures - par 4
+@text.8160 = Base lunaire - par 3
+@text.8161 = Incroyable machine - par 4
+
+# Titles of the holes, on the leaderboard and the scorecard: 14 letters at most fit well
+@hole.windmill = Moulin à vent
+@hole.rocket = Fusée
+@hole.litehous = Phare
+@hole.neptunes = Neptune
+@hole.sawmill = Scierie
+@hole.fairylnd = Château fées
+@hole.bigshoe = Chaussure
+@hole.fort = Fort
+@hole.lostmine = Mine perdue
+@hole.hauntedh = Maison hantée
+@hole.volcano = Volcan
+@hole.jungle = Jungle
+@hole.mooncrat = Cratères
+@hole.bugs = Insectes
+@hole.snowman = Yéti
+@hole.dinosaur = Dinosaures
+@hole.moonbase = Base lunaire
+@hole.wackytim = Machine
+@hole.practice = Entraînement
+
+# Tips of the options
+@text.8201 = Continuer à jouer
+@text.8202 = Quitter cette partie pour le menu principal
+@text.8203 = Rejouer ce trou
+@text.8204 = Choisir un autre trou
+@text.8205 = Putter en bougeant la souris
+@text.8206 = Putter avec la barre de puissance
+@text.8207 = Afficher la ligne de visée
+@text.8208 = Afficher la barre de puissance
+
+# Tips of the players
+@text.9080 = Retour
+@text.9085 = Un joueur
+@text.9086 = Deux joueurs
+@text.9087 = Trois joueurs
+@text.9088 = Quatre joueurs
+@text.9380 = Tapez votre nom
+@text.9381 = Retour
+@text.9382 = Continuer
+@text.9383 = Balle rouge
+@text.9384 = Balle bleue
+@text.9385 = Balle jaune
+@text.9386 = Balle blanche
+
+# Tips of the results
+@text.9400 = Retour au menu principal
+@text.9401 = Rejouer
+@text.9402 = Ouvrir le manuel
+@text.9403 = Retour à la partie
+
+# Tips of the preferences
+@text.9430 = Garder ces réglages
+@text.9431 = Oublier les changements
+@text.9432 = Effets sonores
+@text.9433 = Musique
+@text.9434 = Animations autour des trous
+@text.9435 = Viseur
+@text.9436 = Volume de la musique
+@text.9437 = Volume des sons
+@text.9438 = Luminosité
+@text.9439 = Commentateur
+@text.9440 = Voix
+@text.9441 = Ouvrir le manuel
+
+# Drawn over a course and on the leaderboard
+@text.penalty = Coup de pénalité
+@text.par = Par
+
+# Menu bar: & stands before the underlined letter
+@menu/0 = &Fichier
+@menu.208 = &Quitter
+@menu/1 = &Préférences
+@menu/1/0 = &Musique
+@menu.40002 = Avec musique
+@menu/1/0/1 = Volume
+@menu/1/1 = &Effets sonores
+@menu.40015 = Avec sons
+@menu/1/1/1 = Volume
+@menu/1/2 = &Luminosité
+@menu.40041 = 5 (habituel)
+@menu.40026 = &Viseur
+@menu.40027 = &Animations
+@menu.40048 = &Commentateur
+@menu.40049 = V&oix
+@menu.40053 = Traînée de la balle
+@menu/2 = &Options
+@menu.40029 = &Autre trou
+@menu.40035 = &Recommencer le trou
+@menu.207 = Menu principal...
+@menu/2/4 = Putt
+@menu.40034 = Putt facile
+@menu.40032 = Vrai putt
+@menu.40047 = Barre de puissance
+@menu.40050 = Ligne de visée
+@menu.40051 = Rejouer le dernier coup
+@menu/3 = F&enêtres
+@menu.303 = &Carte des scores
+@menu/4 = &Aide
+@menu.501 = &Manuel
+@menu.40036 = &Leçon de putt
+@menu.40052 = Introduction
+@menu.502 = À &propos de MiniGolf...
+
+# The same entries during a game, with the name of the player
+@named.4 = Putt de %s
+@named.5 = Barre de puissance de %s
+@named.6 = Ligne de visée de %s
