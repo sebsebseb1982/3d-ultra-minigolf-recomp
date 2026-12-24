@@ -448,7 +448,7 @@ Menus::Screen Menus::showRecords() {
             case front:
             case back: recordsRound_ = static_cast<Round>(choice - whole); break;
             case reset:
-                records_.reset();
+                records_.reset(recordsMode_, recordsRound_);
                 game::saveRecords(recordsPath(), records_);
                 break;
             case normal:

@@ -227,6 +227,13 @@ void testRecords() {
     check(copy.write() == file && copy.entry(GameMode::skins, Round::front, 1).name == "Name",
           "best scores written then read");
     checkRejected([&] { copy.read(Bytes(100)); }, "invalid best scores accepted");
+
+    records.reset(GameMode::skins, Round::front);
+    check(records.entry(GameMode::skins, Round::front, 0).score == 0 &&
+              records.entry(GameMode::skins, Round::front, 1).name.empty(),
+          "a list of best scores is reset");
+    check(records.entry(GameMode::strokes, Round::front, 0).score == 10,
+          "the other lists are kept");
 }
 
 // A frame of 4x4 pixels: one block, from one codebook entry or from four.

@@ -92,6 +92,12 @@ bool Records::add(const Match& match, Round round, const std::string& date) {
     return changed;
 }
 
+void Records::reset(GameMode mode, Round round) {
+    for (std::size_t rank = 0; rank < kRanks; ++rank) {
+        entries_[index(mode, round, rank)] = {};
+    }
+}
+
 Records loadRecords(const std::filesystem::path& path) {
     Records records;
     std::ifstream input(path, std::ios::binary);

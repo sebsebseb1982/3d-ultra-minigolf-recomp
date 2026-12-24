@@ -37,7 +37,8 @@ public:
     bool add(GameMode mode, Round round, const Entry& entry);
     // Adds the results of a finished game (FUN_00430540).
     bool add(const Match& match, Round round, const std::string& date);
-    void reset() { entries_ = {}; }
+    // Frees the ranks of one list (FUN_004301c0).
+    void reset(GameMode mode, Round round);
 
 private:
     static std::size_t index(GameMode mode, Round round, std::size_t rank) noexcept {
