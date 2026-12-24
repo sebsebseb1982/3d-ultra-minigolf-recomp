@@ -52,6 +52,26 @@ constante du jeu ne diffère. Ce n'est pas une preuve pour le reste du programme
 Non vérifié : partie jouée par une personne, voix et musiques à l'oreille, Linux et
 console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
 
+## Ajouts du portage
+
+- Version « originale » : sur une même partie écrite dans un script, les huit
+  captures de chaque édition (menus, tableau, visée, coups) sont identiques, au
+  pixel près, à celles du programme d'avant ces ajouts.
+- Joueurs de l'ordinateur, 3 parties par niveau sur les 19 parcours (par 55) : 140
+  coups pour le débutant, 83 pour l'amateur, 57 pour le professionnel et 46 pour le
+  champion en anglais ; 145, 83, 57 et 45 avec l'édition française. Sur un parcours
+  pris seul, 3 parties ne suffisent pas toujours à départager deux niveaux voisins.
+  Point faible connu : les Cratères, où même le champion a besoin de 7 à 8 coups
+  pour un par 3.
+- Linux x64 et ARM64 (PortMaster) : compilés sans avertissement depuis Windows, mais
+  pas exécutés.
+- Mise à jour : essayée contre le vrai GitHub, de « 0.1.0 » vers 0.2.0, dans un
+  dossier jetable : téléchargement, somme de contrôle, remplacement, ancien programme
+  gardé en `.old`, `data/` intact ; de même par ses fenêtres, avec un faux affichage. Le
+  redémarrage du jeu et Linux n'ont pas encore été essayés.
+- Langues : menus relus en français et en allemand sur des captures. L'allemand,
+  l'espagnol et l'italien n'ont pas été relus par des personnes dont c'est la langue.
+
 ## Sources et décompilation
 
 - `tools/verify_release.py` : tous les contrôles ISO/EXE/RBX 1.0 et 1.1 sont `ok`.
