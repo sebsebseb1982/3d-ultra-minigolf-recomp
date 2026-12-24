@@ -3,6 +3,10 @@ name: Release
 # Every push to master is analysed with Conventional Commits (.releaserc.json).
 # When a release is due, ci.yml tests and builds the deliverables, which are
 # then attached to a new vX.Y.Z GitHub release. See docs/RELEASING.md.
+#
+# Versions are counted from the v0.0.0 tag, pushed by hand on the first commit.
+# It cannot be created here: GITHUB_TOKEN may not push a tag on a commit whose
+# workflow files differ from those of master.
 
 on:
   push:
@@ -29,12 +33,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Without an earlier tag, semantic-release would start at 1.0.0.
-      - name: Start from v0.0.0
-        run: |
-          if [ -z "$(git tag --merged HEAD --list 'v[0-9]*')" ]; then
-            git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD | tail -n 1)"
-          fi
       - id: semrel
         uses: cycjimmy/semantic-release-action@v4
         with:
@@ -63,12 +61,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Without an earlier tag, semantic-release would start at 1.0.0.
-      - name: Start from v0.0.0
-        run: |
-          if [ -z "$(git tag --merged HEAD --list 'v[0-9]*')" ]; then
-            git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD | tail -n 1)"
-          fi
       - uses: actions/download-artifact@v7
         with:
           pattern: package-*

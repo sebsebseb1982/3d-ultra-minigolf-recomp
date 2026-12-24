@@ -38,8 +38,11 @@ GitHub `vX.Y.Z` est créée avec les trois archives et `SHA256SUMS`.
 
 ## Numérotation
 
-Sans tag `vX.Y.Z`, le calcul part de `v0.0.0` : le premier `feat:` publie `v0.1.0`,
-le premier `fix:` publie `v0.0.1`. Aucun commit ne fait passer automatiquement à la
+Le calcul part du tag `v0.0.0`, posé à la main sur le premier commit : le premier
+`feat:` publie `v0.1.0`, le premier `fix:` publie `v0.0.1`. Ce tag doit rester sur
+GitHub : sans lui, semantic-release commencerait à `1.0.0`, et le workflow ne peut pas
+le créer, car `GITHUB_TOKEN` n'a pas le droit de pousser un tag sur un commit dont les
+workflows diffèrent de ceux de `master`. Aucun commit ne fait passer automatiquement à la
 `1.0.0`, réservée à la première version jouable.
 
 Pour franchir ce cap, pousser le tag `v1.0.0` et créer sa release à la main ; les
