@@ -1,52 +1,108 @@
 name: CI
 
+# Tests the project and builds every deliverable. No original game data is
+# available here: the tests that need it skip themselves.
+# release.yml calls this workflow with the version to publish.
+
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Version of the deliverables, without the leading "v"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  INPUT_VERSION: ${{ inputs.version }}
 
 jobs:
   python-tools:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m pip install -r tools/requirements-analysis.txt
       - run: python tools/check_python_deps.py
       - run: python -m unittest discover -s tests -v
 
-  windows-x64:
-    runs-on: windows-2022
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-2022
+            # SDL2 is compiled from the pinned sources and linked statically.
+            cmake_args: -G "Visual Studio 17 2022" -A x64 -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=TRUE
+            bin: build/Release
+            exe: .exe
+          - name: linux-x64
+            os: ubuntu-22.04
+            cmake_args: -G Ninja
+            bin: build
+            exe: ""
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Set version
+        run: echo "VERSION=${INPUT_VERSION:-dev-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
+      - name: Install SDL2 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y cmake ninja-build g++ libsdl2-dev
       - run: python -m pip install -r tools/requirements-analysis.txt
-      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=TRUE
-      - run: cmake --build build --config Release
-      - run: ctest --test-dir build -C Release --output-on-failure
-
-  linux-x64:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release -DMINIGOLF_VERSION="$VERSION"
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        env:
+          BIN: ${{ matrix.bin }}
+          EXE: ${{ matrix.exe }}
+        run: |
+          pkg="3d-ultra-minigolf-${VERSION}-${{ matrix.name }}"
+          mkdir -p "dist/$pkg/data"
+          cp "$BIN/minigolf$EXE" "$BIN/minigolf-data$EXE" "dist/$pkg/"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md "dist/$pkg/"
+          cp data/PUT_GAME_DATA_HERE.txt "dist/$pkg/data/"
+          "dist/$pkg/minigolf$EXE" --version | grep -F "$VERSION"
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a -tzip "$pkg.zip" "$pkg" > /dev/null
+          else
+            tar czf "$pkg.tar.gz" "$pkg"
+          fi
+          rm -rf "$pkg"
+      - uses: actions/upload-artifact@v6
         with:
-          python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ libsdl2-dev
-      - run: python -m pip install -r tools/requirements-analysis.txt
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build
-      - run: ctest --test-dir build --output-on-failure
+          name: package-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
 
   linux-x64-cross:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m pip install -r tools/requirements-portmaster.txt
@@ -59,22 +115,31 @@ jobs:
   portmaster-aarch64:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Set version
+        run: echo "VERSION=${INPUT_VERSION:-dev-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
       - run: python -m pip install -r tools/requirements-portmaster.txt
-      - run: python tools/portmaster/build.py
+      - run: python tools/portmaster/build.py --version "$VERSION"
       - run: python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped --output minigolf-elf.json
       - run: python tools/portmaster/inspect_elf.py build-portmaster/minigolf-data --require-stripped --output minigolf-data-elf.json
       - run: bash -n "tools/portmaster/port/3D Ultra Minigolf.sh"
       - run: python -m json.tool tools/portmaster/port/port.json > /dev/null
-      - run: python tools/portmaster/package.py --allow-wip
-      - uses: actions/upload-artifact@v4
+      - name: Package
+        run: |
+          python tools/portmaster/package.py --allow-wip
+          mv dist/3d-ultra-minigolf-wip.zip "dist/3d-ultra-minigolf-${VERSION}-portmaster-aarch64-wip.zip"
+      - uses: actions/upload-artifact@v6
         with:
-          name: minigolf-portmaster-wip-smoke
+          name: package-portmaster-aarch64
+          path: dist/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: portmaster-elf-reports
           path: |
-            dist/3d-ultra-minigolf-wip.zip
-            dist/3d-ultra-minigolf-wip.zip.sha256
             minigolf-elf.json
             minigolf-data-elf.json
+          if-no-files-found: error
