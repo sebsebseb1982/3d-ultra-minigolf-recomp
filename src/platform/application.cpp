@@ -383,7 +383,9 @@ private:
     // Returns the menu to show next, or nothing to play the same game again.
     std::optional<Menus::Screen> play(const ui::GameRequest& request) {
         game::Session session(
-            {gameDirectory_, request.holes, request.players, request.mode, random_()}, audio_);
+            {gameDirectory_, request.holes, request.players, request.mode,
+             static_cast<std::uint32_t>(random_())},
+            audio_);
         game::Match& match = session.match();
         match.setPractice(request.practice);
         session.setBrightness(configuration_.brightness);

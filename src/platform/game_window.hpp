@@ -100,7 +100,7 @@ private:
     float controllerY_ = 0;
     bool shift_ = false;
     bool directionsMovePointer_ = false;
-    std::uint64_t frameEnd_ = 0;
+    std::uint32_t frameEnd_ = 0;
     std::uint32_t lastFrame_ = 0;
 };
 

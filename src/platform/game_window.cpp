@@ -172,9 +172,15 @@ void GameWindow::applyPreferences(const game::Configuration& configuration) {
 }
 
 void GameWindow::openAddress(const std::string& address) {
-    if (!script_ && SDL_OpenURL(address.c_str()) != 0) {
-        std::cerr << address << ": " << SDL_GetError() << '\n';
+    if (script_) {
+        return;
     }
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    if (SDL_OpenURL(address.c_str()) == 0) {
+        return;
+    }
+#endif
+    std::cerr << "Cannot open " << address << '\n';
 }
 
 void GameWindow::add(Event::Type type, int key) {
@@ -263,11 +269,15 @@ void GameWindow::showFrame(const ui::Canvas& canvas, const PointerImage* pointer
 }
 
 void GameWindow::waitForNextFrame() {
-    const std::uint64_t now = SDL_GetTicks64();
-    if (now < frameEnd_) {
-        SDL_Delay(static_cast<std::uint32_t>(frameEnd_ - now));
+    // The time restarts from 0 after 49 days.
+    const std::uint32_t now = SDL_GetTicks();
+    const std::uint32_t left = frameEnd_ - now;
+    if (left <= kFrameDuration) {
+        SDL_Delay(left);
+        frameEnd_ += kFrameDuration;
+    } else {
+        frameEnd_ = now + kFrameDuration;
     }
-    frameEnd_ = std::max(frameEnd_, now) + kFrameDuration;
 }
 
 void GameWindow::replay(const InputScript::Action& action) {

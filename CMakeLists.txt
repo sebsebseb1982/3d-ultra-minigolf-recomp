@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 project(minigolf-reconstruction VERSION 0.0.0 LANGUAGES C CXX)
 
-option(MINIGOLF_BUILD_SDL "Build the SDL2 platform smoke test" ON)
+option(MINIGOLF_BUILD_SDL "Build the game, which needs SDL2" ON)
 option(MINIGOLF_BUILD_TESTS "Build host-side tests" ON)
 set(MINIGOLF_VERSION "" CACHE STRING "Version reported by minigolf --version (default: project version)")
 set(MINIGOLF_SDL2_STUB_LIB "" CACHE FILEPATH "AArch64 SDL2 link-only stub (PortMaster)")
@@ -71,6 +71,13 @@ target_link_libraries(minigolf_ui PUBLIC minigolf_game)
 add_executable(minigolf-data tools/native/minigolf_data.cpp tools/native/play_check.cpp)
 target_link_libraries(minigolf-data PRIVATE minigolf_game)
 
+if(NOT MSVC)
+    # Merged multiplications and additions, usual on ARM, round differently:
+    # the balls would not follow the same paths everywhere.
+    foreach(library minigolf_core minigolf_engine minigolf_game minigolf_ui)
+        target_compile_options(${library} PUBLIC -ffp-contract=off)
+    endforeach()
+endif()
 if(MSVC)
     target_compile_options(minigolf_core PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_engine PRIVATE /W4 /permissive-)

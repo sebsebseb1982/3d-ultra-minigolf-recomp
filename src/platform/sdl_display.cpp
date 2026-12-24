@@ -2,6 +2,7 @@
 
 #include "platform/pixel.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 
@@ -18,6 +19,29 @@ void requireFrame(const std::vector<std::uint32_t>& pixels) {
     if (pixels.size() != static_cast<std::size_t>(SdlDisplay::kWidth) * SdlDisplay::kHeight) {
         throw std::invalid_argument("A frame has 640x480 pixels");
     }
+}
+
+// Where a frame is in the window: centered, with its proportions. SDL can only
+// convert coordinates itself since version 2.0.18.
+struct Placement {
+    float scale = 1;
+    float left = 0;
+    float top = 0;
+};
+
+Placement placeFrame(SDL_Window* window) {
+    int width = 0;
+    int height = 0;
+    SDL_GetWindowSize(window, &width, &height);
+    Placement place;
+    place.scale = std::min(static_cast<float>(width) / SdlDisplay::kWidth,
+                           static_cast<float>(height) / SdlDisplay::kHeight);
+    if (place.scale <= 0) {  // The window is minimized.
+        return {};
+    }
+    place.left = (static_cast<float>(width) - SdlDisplay::kWidth * place.scale) / 2;
+    place.top = (static_cast<float>(height) - SdlDisplay::kHeight * place.scale) / 2;
+    return place;
 }
 
 }  // namespace
@@ -86,23 +110,22 @@ void SdlDisplay::mousePosition(int& x, int& y) const {
     int windowX = 0;
     int windowY = 0;
     SDL_GetMouseState(&windowX, &windowY);
-    float frameX = 0;
-    float frameY = 0;
-    SDL_RenderWindowToLogical(renderer_.get(), windowX, windowY, &frameX, &frameY);
-    x = static_cast<int>(frameX);
-    y = static_cast<int>(frameY);
+    const Placement place = placeFrame(window_.get());
+    x = static_cast<int>((static_cast<float>(windowX) - place.left) / place.scale);
+    y = static_cast<int>((static_cast<float>(windowY) - place.top) / place.scale);
 }
 
 void SdlDisplay::moveMouse(int x, int y) {
-    int windowX = 0;
-    int windowY = 0;
-    SDL_RenderLogicalToWindow(renderer_.get(), static_cast<float>(x), static_cast<float>(y),
-                              &windowX, &windowY);
-    SDL_WarpMouseInWindow(window_.get(), windowX, windowY);
+    // To the middle of the pixel.
+    const Placement place = placeFrame(window_.get());
+    SDL_WarpMouseInWindow(
+        window_.get(),
+        static_cast<int>(place.left + (static_cast<float>(x) + 0.5F) * place.scale),
+        static_cast<int>(place.top + (static_cast<float>(y) + 0.5F) * place.scale));
 }
 
 void SdlDisplay::confineMouse(bool confined) {
-    SDL_SetWindowMouseGrab(window_.get(), confined ? SDL_TRUE : SDL_FALSE);
+    SDL_SetWindowGrab(window_.get(), confined ? SDL_TRUE : SDL_FALSE);
 }
 
 void SdlDisplay::toggleFullscreen() {
