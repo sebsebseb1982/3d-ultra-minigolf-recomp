@@ -11,6 +11,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(minigolf_core STATIC
+    src/core/bmx.cpp
+    src/core/lzo.cpp
     src/core/rbx.cpp
     src/core/data_locator.cpp
 )
@@ -106,6 +108,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-core-tests tests/core_tests.cpp)
     target_link_libraries(minigolf-core-tests PRIVATE minigolf_core)
     add_test(NAME core COMMAND minigolf-core-tests)
+
+    add_executable(minigolf-bmx-tests tests/bmx_tests.cpp)
+    target_link_libraries(minigolf-bmx-tests PRIVATE minigolf_core)
+    add_test(NAME bmx COMMAND minigolf-bmx-tests)
 
     add_executable(minigolf-resource-tests tests/resource_tests.cpp)
     target_link_libraries(minigolf-resource-tests PRIVATE minigolf_engine)

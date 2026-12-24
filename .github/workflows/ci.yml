@@ -53,6 +53,7 @@ jobs:
       - run: python tools/linux/build.py
       - run: python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-data --expected-machine x86_64
       - run: python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-core-tests --expected-machine x86_64
+      - run: python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-bmx-tests --expected-machine x86_64
       - run: python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-resource-tests --expected-machine x86_64
 
   portmaster-aarch64:

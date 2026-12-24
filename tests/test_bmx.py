@@ -8,14 +8,19 @@ import struct
 import sys
 import tempfile
 import unittest
+import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from minigolf.bmx import (
     BmxError,
+    decode_depth,
+    decode_image,
+    export_png,
     main as bmx_main,
     parse_bmx,
     read_bmx,
+    verify_resources,
 )
 from minigolf.rbx import MAGIC as RBX_MAGIC
 from minigolf.resources import classify_resource, scan_directory
@@ -134,7 +139,7 @@ class BmxParserTests(unittest.TestCase):
         self.assertEqual(parsed.entries[1].x, 0x8000)
         self.assertEqual(parsed.entries[1].y, 0x7FFF)
         self.assertEqual(parsed.entries[1].height, 65535)
-        self.assertFalse(parsed.as_dict()["decoding_implemented"])
+        self.assertTrue(parsed.as_dict()["decoding_implemented"])
 
     def test_duplicate_targets_and_targets_at_eof_are_allowed(self) -> None:
         raw = make_bmx(
@@ -187,13 +192,14 @@ class BmxParserTests(unittest.TestCase):
                 parsed = parse_bmx(make_bmx([sprite(20, compression=compression)]))
                 self.assertEqual(parsed.entries[0].compression, compression)
                 self.assertEqual(parsed.warnings, ())
-                self.assertFalse(parsed.as_dict()["decoding_implemented"])
+                self.assertTrue(parsed.as_dict()["decoding_implemented"])
 
         unknown = parse_bmx(make_bmx([sprite(20, compression=65535)]))
         self.assertEqual(unknown.entries[0].compression, 65535)
         self.assertEqual(unknown.compression_values, (65535,))
         self.assertEqual(unknown.as_dict()["entries"][0]["compression"], 65535)
         self.assertTrue(any("Unknown compression" in item for item in unknown.warnings))
+        self.assertFalse(unknown.as_dict()["decoding_implemented"])
 
     def test_input_and_entry_limits_are_enforced(self) -> None:
         raw = make_bmx([sprite(20)])
@@ -305,7 +311,7 @@ class BmxCommandLineTests(unittest.TestCase):
             status, output = self.run_cli(["info", str(path)])
             self.assertEqual(status, 0)
             self.assertIn("Entries: 1", output)
-            self.assertIn("Payload decoding: not implemented", output)
+            self.assertIn("Payloads: not decoded by this command", output)
             self.assertIn("x=65534", output)
 
             for arguments in (["json", str(path)], ["info", str(path), "--json"]):
@@ -316,6 +322,116 @@ class BmxCommandLineTests(unittest.TestCase):
                     self.assertEqual(record["count"], 1)
                     self.assertEqual(record["entries"][0]["target_offset"], 20)
                     self.assertEqual(record["entries"][0]["compression"], 109)
+
+
+def packed(content: bytes) -> bytes:
+    """Wrap up to 238 bytes in an LZO1X stream made of literals only."""
+    stream = bytes([17 + len(content)]) + content + b"\x11\0\0"
+    return struct.pack("<II", len(stream), len(content)) + stream
+
+
+def single(width: int, height: int, compression: int, payload: bytes) -> bytes:
+    entry = sprite(20, width=width, height=height, compression=compression)
+    return make_bmx([entry], payload=payload)
+
+
+class BmxPayloadTests(unittest.TestCase):
+    # Row 1: skip 2, literals 7 8.  Row 2: stops early.  Row 3: four 9s.
+    RUNS = bytes([0x82, 0, 0x02, 7, 8, 0, 0x01, 5, 0, 0x84, 9, 0x80])
+    PIXELS = bytes([0, 0, 7, 8, 5, 0, 0, 0, 9, 9, 9, 9])
+
+    def decode(self, data: bytes) -> bytes:
+        return decode_image(data, parse_bmx(data).entries[0])
+
+    def test_every_compression_decodes_to_the_same_image(self) -> None:
+        for compression, payload in (
+            (0, self.PIXELS),
+            (6, packed(self.PIXELS)),
+            (13, self.RUNS + b"next sprite"),
+            (109, packed(self.RUNS)),
+        ):
+            with self.subTest(compression=compression):
+                self.assertEqual(
+                    self.decode(single(4, 3, compression, payload)), self.PIXELS
+                )
+        self.assertEqual(self.decode(single(0, 0, 0, b"")), b"")
+
+    def test_malformed_payloads_are_rejected(self) -> None:
+        for name, message, data in (
+            ("raw", "Truncated", single(4, 4, 0, self.PIXELS)),
+            ("lzo size", "instead of", single(4, 4, 6, packed(self.PIXELS))),
+            ("lzo header", "Truncated", single(4, 3, 6, b"\1\0\0\0")),
+            ("lzo payload", "Truncated", single(4, 3, 6, packed(self.PIXELS)[:-1])),
+            ("row width", "exceeds", single(3, 3, 13, self.RUNS)),
+            ("row count", "Truncated", single(4, 4, 13, self.RUNS)),
+            ("literals", "Truncated", single(4, 1, 13, b"\x03\x01\x02")),
+            ("extra", "after its rows", single(4, 3, 109, packed(self.RUNS + b"\0"))),
+            ("unknown", "Unsupported", single(4, 3, 7, self.PIXELS)),
+            ("huge", "too large", single(0xFFFF, 0xFFFF, 13, self.RUNS)),
+            (
+                "declared size",
+                "limit",
+                single(4, 3, 6, struct.pack("<II", 0, 0xFFFFFFFF)),
+            ),
+        ):
+            with self.subTest(name), self.assertRaisesRegex(BmxError, message):
+                self.decode(data)
+
+    def test_depth_maps_follow_the_opaque_pixels_of_their_companion(self) -> None:
+        values = struct.pack("<2H", 0x1234, 0xFFFF)
+        for compression, payload in ((0, values), (6, packed(values))):
+            with self.subTest(compression=compression):
+                data = single(6, 2, compression, payload)
+                entry = parse_bmx(data).entries[0]
+                self.assertEqual(decode_depth(data, entry, 2), (0x1234, 0xFFFF))
+                with self.assertRaises(BmxError):
+                    decode_depth(data, entry, 3)
+
+                image = single(3, 1, 13, b"\x03\x05\x00\x06\x00")
+                report = verify_resources({"A.002": data, "A.001": image})
+                self.assertEqual((report.images, report.depth_maps), (1, 1))
+                with self.assertRaisesRegex(BmxError, "No image resource"):
+                    verify_resources({"A.002": data})
+
+    def test_png_export_never_replaces_a_file(self) -> None:
+        data = single(4, 3, 13, self.RUNS)
+        palette = bytes(range(256)) * 3
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "png"
+            self.assertEqual(export_png(data, palette, output, "A.001"), 1)
+            png = (output / "A.001-000.png").read_bytes()
+            self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(struct.unpack_from(">II", png, 16), (4, 3))
+            self.assertIn(b"PLTE" + palette, png)
+            start = png.index(b"IDAT")
+            size = struct.unpack_from(">I", png, start - 4)[0]
+            rows = zlib.decompress(png[start + 4 : start + 4 + size])
+            self.assertEqual(
+                rows, b"".join(b"\0" + self.PIXELS[i : i + 4] for i in (0, 4, 8))
+            )
+            with self.assertRaises(FileExistsError):
+                export_png(data, palette, output, "A.001")
+
+
+DATA = Path(__file__).resolve().parents[1] / "patched-game-1.1" / "MINIGOLF" / "DATA"
+
+
+@unittest.skipUnless((DATA / "main.rbx").is_file(), "real RBX fixtures are absent")
+class RealBmxTests(unittest.TestCase):
+    def test_archives_decode_completely(self) -> None:
+        # minigolf-data bmx-verify computes the same checksums independently.
+        status = io.StringIO()
+        with redirect_stdout(status):
+            bmx_main(["verify", str(DATA / "main.rbx"), str(DATA / "LITEHOUS.RBX")])
+        self.assertEqual(
+            status.getvalue().splitlines(),
+            [
+                "main.rbx: 1 resources, 57 images, 3 empty, 0 depth maps, "
+                "crc32 d085ed59",
+                "LITEHOUS.RBX: 73 resources, 356 images, 12 empty, 7 depth maps, "
+                "crc32 9b3a88e8",
+            ],
+        )
 
 
 if __name__ == "__main__":

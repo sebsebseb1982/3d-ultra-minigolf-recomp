@@ -104,6 +104,15 @@ python tools/map_source_modules.py \
   --output analysis/source-module-functions.json
 ```
 
+## Décodage des sprites
+
+`src/core/lzo.cpp` et `src/core/bmx.cpp` réécrivent `FUN_00425d80`,
+`FUN_00444270` et la lecture RLE de `FUN_0040a5b0` ; voir `docs/FORMATS.md`. Le
+code original ne vérifie aucune borne : la version C++ rejette les flux
+tronqués, les tailles incohérentes et les lignes trop longues. Le mélange à
+l'écran (`FUN_0040a4f0`, `FUN_0040a5b0`), la mise à l'échelle (`FUN_00409b30`,
+`FUN_00409e50`, `FUN_0040a110`) et les régions sales restent à reconstruire.
+
 ## Format de pixel SDL
 
 Le framebuffer empaquette chaque entier comme `0xAABBGGRR` (A, B, G, R du bit de

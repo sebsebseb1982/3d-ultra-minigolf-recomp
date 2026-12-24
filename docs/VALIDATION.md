@@ -31,15 +31,23 @@ les formats, le premier module moteur et les smoke tests de plateforme.
 - DLX : 31 dialogues, 30 blocs de strings, 147 DIB. Lecture `fstat` par blocs,
   détection de croissance et budget cumulatif de 256 Mio. Les 147 BMP produits
   ont été rouverts avec Pillow sans erreur, dont six images 640×480.
-- BMX : directory seule, coordonnées x/y conservées comme uint16 non signés ;
-  compressions 0/6/13/109 toujours à décoder.
+- BMX : les 16 762 entrées sont décodées, soit 15 446 images, 252 sprites vides
+  et 1 064 entrées de profondeur (dont six vides). Les 545 « images » de 1280×480
+  sont en fait les cartes de profondeur des fonds, que `verify` ne distingue pas.
+  Chaque flux LZO produit exactement sa taille déclarée, chaque RLE compressé est consommé jusqu'au dernier octet et chaque
+  carte de profondeur a la taille imposée par les pixels opaques de sa compagne.
+  Les décodeurs Python et C++ donnent les mêmes CRC32 sur les 20 archives. Ils
+  suivent la même lecture du désassemblage : ce n'est pas une comparaison avec
+  l'exécutable original.
+- Palettes : fond de *Big Shoe* et sprites de *Dinosaur* exportés en PNG et
+  contrôlés visuellement ; aucune comparaison avec une capture du jeu.
 
 ## Builds et tests
 
 | Cible | Résultat | Limite |
 |---|---|---|
-| Windows x64, `build-final-clean` from scratch | Compilation SDL2/core/engine réussie ; **6/6 CTest** | Pas de gameplay |
-| Python | **174 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
+| Windows x64, `build` | Compilation SDL2/core/engine réussie ; **7/7 CTest** | Pas de gameplay |
+| Python | **185 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
 | Linux x86_64, Zig | `minigolf-data`, `minigolf-core-tests`, `minigolf-resource-tests` compilés ; ELF x86-64, PT_INTERP et tous les namespaces lus, GLIBC 2.17 max | **Aucun binaire Linux exécuté** |
 | Linux AArch64, Zig | `minigolf` et `minigolf-data` compilés et strippés (432 472 / 497 552 octets) ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.17 max | **Aucun test sur RG40XX H** |
 
@@ -81,6 +89,10 @@ Deux builds strippés indépendants (`build-portmaster/` et
 `build-portmaster-review-2/`) ont produit des binaires strictement identiques :
 `minigolf` SHA-256 `e33c5c020231b06627ec071bc46c1ea87d964c510d4450dc962cbada455ca3d5`
 et `minigolf-data` SHA-256 `4af5eced224c7237753349b65d6bd2c00c879af5a02fb9135e1f5e325cf7f4e4`.
+Ces builds précèdent l'ajout de `bmx-verify` : le code actuel redonne le même
+`minigolf`, mais `minigolf-data` vaut désormais
+`3db189ca3150bb012069d771a9d16f08910f5caa2aa58ceedca79085762b01c3`, et le package
+n'a pas été régénéré.
 Les ZIP produits depuis ces deux builds indépendants sont également identiques,
 avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b7`.
 
@@ -90,7 +102,7 @@ avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b
   seul le job CI Linux pourra confirmer l'exécution.
 - Pas de firmware/RG40XX H testé : SDL système, manette, GPU, audio,
   performances et stockage restent à valider sur l'appareil.
-- Moteur de jeu, rendu BMX/MOD/FNX, VM CS, physique, MIDI/AVI et multijoueur
+- Moteur de jeu, rendu à l'écran, formats MOD/FNX, VM CS, physique, MIDI/AVI et multijoueur
   non reconstruits.
 - REA 7.1.0 est bloqué par Node 24.14.0, Ghidra 12.1.4 et l'absence de `javac` ;
   Java 21 est accepté par ce Ghidra et l'architecture AMD64 est valide. Le CLI
@@ -105,8 +117,10 @@ avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b
 ```sh
 python tools/verify_release.py
 python -m unittest discover -s tests -v
-cmake --build build-final-clean --config Release
-ctest --test-dir build-final-clean -C Release --output-on-failure
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+python tools/bmx.py verify patched-game-1.1/MINIGOLF/DATA/*.RBX
+build/Release/minigolf-data.exe bmx-verify patched-game-1.1/MINIGOLF/DATA/*.RBX
 python tools/linux/build.py
 python tools/portmaster/build.py
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped

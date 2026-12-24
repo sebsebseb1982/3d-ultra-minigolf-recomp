@@ -47,15 +47,17 @@ EXE 1.0.
   correspondent à l'EXE et les 45 WAX de `main.rbx` correspondent à un décodeur
   indépendant sur 2 886 894 échantillons ; SoX externe et multicanal restent à valider.
 - Inspection DLX et conversion DIB→BMP : 31 dialogues, 30 blocs de strings et
-  147 bitmaps validés et rouverts avec Pillow sans erreur. Directory BMX-like et inventaire de **16 762 sprites** ;
-  les algorithmes de compression restent à décoder.
+  147 bitmaps validés et rouverts avec Pillow sans erreur.
+- Sprites BMX : les **16 762 entrées** des 20 archives se décodent en Python et
+  en C++ avec des CRC32 identiques (LZO1X, RLE, sprites vides et cartes de
+  profondeur). Export PNG avec la palette de chaque parcours : `tools/bmx.py`.
 - Bibliothèque native `minigolf_core`, premier module `minigolf_engine`
   (`ResourceManager`) et outil `minigolf-data`. L'ordre original `""`, `Data\`,
   `MAIN.RBX` est reproduit (3 sources), avec initialisation transactionnelle,
   refus des collisions de casse et lecture des vrais `PUTTERS.TXT`/`BALLS.RAW`.
 - Couche SDL2 et smoke test framebuffer 640×480, avec format `ABGR8888` validé
-  par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi, y compris
-  from scratch dans `build-final-clean/` ; **6/6 CTest** et **174 tests Python**
+  par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi ;
+  **7/7 CTest** et **185 tests Python**
   passent (deux skips symlink).
 - Cross-build Linux x86_64 des cibles non graphiques réussi avec
   `tools/linux/build.py` ; ELF x86-64 et GLIBC 2.17 maximum, mais **aucun
@@ -118,6 +120,16 @@ ctest --test-dir build -C Release --output-on-failure
 .\build\Release\minigolf-data.exe resource-smoke .\patched-game-1.1\MINIGOLF
 .\build\Release\minigolf.exe --smoke-test --frames 60
 ```
+
+### Exporter des sprites en PNG
+
+```powershell
+$jeu = ".\patched-game-1.1\MINIGOLF"
+.venv\Scripts\python tools/bmx.py export $jeu\DATA\BIGSHOE.RBX analysis\bigshoe --resource BIGSHOE.062 --exe $jeu\MINIGOLF.exe
+```
+
+La palette du parcours est lue dans le RMP de l'archive. Aucun fichier existant
+n'est remplacé. Ces images restent des assets du jeu : ne pas les committer.
 
 ### Compiler et tester sur Linux
 
@@ -194,8 +206,9 @@ formats déjà établis et `docs/VALIDATION.md` pour le rapport de tests complet
 
 ## Limites et suite prioritaire
 
-1. Décoder les payloads BMX (compressions 0/6/13/109), MOD et FNX, et donner
-   un sens aux dialogues/strings DLX extraits en octets bruts ;
+1. Afficher un fond de parcours et ses sprites dans SDL2 avec palette et tampon
+   de profondeur, puis décoder MOD et FNX et donner un sens aux dialogues/strings
+   DLX extraits en octets bruts ;
 2. Étendre `ResourceManager` à `Resblock`/`Unpack`, puis reconstruire `App`,
    `Bmp` et `Dirty` avec tests différentiels bornés ;
 3. Reconstituer la VM CS (95 opcodes dans la plage observée), les scripts et la
