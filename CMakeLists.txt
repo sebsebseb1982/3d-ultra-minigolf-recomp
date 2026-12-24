@@ -23,9 +23,12 @@ target_include_directories(minigolf_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src
 
 add_library(minigolf_engine STATIC
     src/engine/course.cpp
+    src/engine/font.cpp
+    src/engine/midi.cpp
     src/engine/resource.cpp
     src/engine/scene.cpp
     src/engine/screen.cpp
+    src/engine/wax.cpp
 )
 target_link_libraries(minigolf_engine PUBLIC minigolf_core)
 
@@ -33,12 +36,16 @@ add_library(minigolf_game STATIC
     src/game/ball.cpp
     src/game/collision.cpp
     src/game/course_data.cpp
+    src/game/course_renderer.cpp
     src/game/course_state.cpp
+    src/game/course_view.cpp
     src/game/geometry.cpp
     src/game/input.cpp
+    src/game/leaderboard.cpp
     src/game/match.cpp
     src/game/putter.cpp
     src/game/script.cpp
+    src/game/session.cpp
     src/game/simulation.cpp
     src/game/vector.cpp
 )
@@ -153,6 +160,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-scene-tests tests/scene_tests.cpp)
     target_link_libraries(minigolf-scene-tests PRIVATE minigolf_engine)
     add_test(NAME scene COMMAND minigolf-scene-tests)
+
+    add_executable(minigolf-media-tests tests/media_tests.cpp)
+    target_link_libraries(minigolf-media-tests PRIVATE minigolf_engine)
+    add_test(NAME media COMMAND minigolf-media-tests)
 
     add_executable(minigolf-game-tests tests/game_tests.cpp)
     target_link_libraries(minigolf-game-tests PRIVATE minigolf_game)

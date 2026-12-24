@@ -3,7 +3,9 @@
 #include "game/byte_reader.hpp"
 
 #include <algorithm>
+#include <array>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 namespace minigolf::game {
@@ -17,12 +19,25 @@ constexpr std::uint32_t kSecondsOnGivingUp = 99;
 constexpr std::uint32_t kHoleEndDuration = 120;  // Ticks.
 constexpr int kFadeInFrames = 100;
 constexpr int kFadeOutFrames = 200;
+constexpr int kLoadingFrames = 120;
 constexpr int kWaitingMusic = 0x2b;
 constexpr int kLeaderboardSound = 10;
 constexpr int kPromptFrames = 0x13;       // Frames of its first appearance.
 constexpr std::uint32_t kPromptDelay = 100;      // Milliseconds.
 constexpr std::uint32_t kPromptBlinkDelay = 500;
 constexpr std::uint32_t kTeeCamera = 2;
+
+// The table at 0x459870.
+constexpr std::array<std::string_view, 18> kCourseOrder = {
+    "windmill", "rocket", "litehous", "neptunes", "sawmill", "fairylnd",
+    "bigshoe", "fort", "lostmine", "hauntedh", "volcano", "jungle",
+    "mooncrat", "bugs", "snowman", "dinosaur", "moonbase", "wackytim"};
+
+bool sameName(std::string_view a, std::string_view b) {
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(),
+                      [&](char x, char y) { return lower(x) == lower(y); });
+}
 
 }  // namespace
 
@@ -37,8 +52,14 @@ std::vector<HoleInfo> parseHoleList(std::span<const std::uint8_t> holeInf) {
     };
     std::vector<HoleInfo> holes;
     for (std::size_t offset = 0; offset < holeInf.size(); offset += kHoleRecordSize) {
-        holes.push_back({text(offset, kFileSize), text(offset + kFileSize, kTitleSize),
-                         reader.u32(offset + 0x2c), reader.u32(offset + 0x30)});
+        const std::string file = text(offset, kFileSize);
+        const auto place = std::find_if(kCourseOrder.begin(), kCourseOrder.end(),
+                                        [&](std::string_view name) { return sameName(name, file); });
+        const int number = place != kCourseOrder.end()
+                               ? static_cast<int>(place - kCourseOrder.begin())
+                               : static_cast<int>(holes.size());
+        holes.push_back({file, text(offset + kFileSize, kTitleSize), reader.u32(offset + 0x2c),
+                         reader.u32(offset + 0x30), number + 1, sameName(file, "practice")});
     }
     return holes;
 }
@@ -90,30 +111,42 @@ void Match::showLeaderboard() {
 // FUN_00426e40.
 void Match::loadHole() {
     course_.reset();
-    sound_.playMusic(players_.hole + 1);
+    sound_.playMusic(hole().file);
     course_ = loader_(hole(), players_);
 }
 
-// States 4 to 13 of FUN_00426f70 and FUN_004274c0. The original also copies
-// the course from the CD while it shows the leaderboard.
+float Match::loadingProgress() const noexcept {
+    return static_cast<float>(loading_) / kLoadingFrames;
+}
+
+// States 4 to 13 of FUN_00426f70 and FUN_004274c0. The original copies the
+// course from the CD while it shows the leaderboard. Here the progress only
+// lasts long enough to read the name of the course.
 void Match::updateTransition(const Input& input) {
     switch (stage_) {
         case Stage::fadeIn:
             if (fade_ == 0) {
-                sound_.playMusic(0);
+                sound_.playMusic({});
                 sound_.play(kWaitingMusic, {true, 0, 1});
             }
             if (++fade_ > kFadeInFrames) {
-                sound_.play(kLeaderboardSound, {});
                 stage_ = Stage::leaderboard;
-                prompt_ = 0;
-                promptStep_ = 0;
-                promptTime_ = input.milliseconds;
+                loading_ = 0;
+                prompt_ = -1;
             } else {
                 sound_.setVolume(kWaitingMusic, fade_);
             }
             break;
         case Stage::leaderboard: {  // FUN_00427f70
+            if (loading_ < kLoadingFrames) {
+                if (++loading_ == kLoadingFrames) {
+                    sound_.play(kLeaderboardSound, {});
+                    prompt_ = 0;
+                    promptStep_ = 0;
+                    promptTime_ = input.milliseconds;
+                }
+                break;
+            }
             const std::uint32_t delay =
                 promptStep_ < kPromptFrames ? kPromptDelay : kPromptBlinkDelay;
             if (input.milliseconds - promptTime_ >= delay) {

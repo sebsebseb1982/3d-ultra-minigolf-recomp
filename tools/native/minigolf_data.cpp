@@ -3,6 +3,7 @@
 #include "core/rbx.hpp"
 #include "engine/course.hpp"
 #include "engine/resource.hpp"
+#include "engine/wax.hpp"
 #include "play_check.hpp"
 
 #include <algorithm>
@@ -28,6 +29,7 @@ void usage(const char* executable) {
               << "  " << executable << " verify ARCHIVE.RBX\n"
               << "  " << executable << " extract ARCHIVE.RBX OUTPUT [--overwrite]\n"
               << "  " << executable << " bmx-verify ARCHIVE.RBX...\n"
+              << "  " << executable << " wax-verify ARCHIVE.RBX...\n"
               << "  " << executable << " scene-verify GAME_DIRECTORY [COURSE...]\n"
               << "  " << executable << " play-verify GAME_DIRECTORY ROUNDS [COURSE...]\n"
               << "  " << executable << " check-data GAME_DIRECTORY\n"
@@ -229,6 +231,28 @@ void verifyScenes(const std::filesystem::path& gameDirectory, std::vector<std::s
     }
 }
 
+// Decodes every sound.
+void verifySounds(const std::filesystem::path& path) {
+    const minigolf::RbxArchive archive(path);
+    std::size_t count = 0;
+    Crc32 crc;
+    for (const auto& entry : archive.entries()) {
+        const auto data = archive.readEntry(entry);
+        constexpr std::array<std::uint8_t, 4> magic{'W', 'A', 'X', ':'};
+        if (data.size() < magic.size() || !std::equal(magic.begin(), magic.end(), data.begin())) {
+            continue;
+        }
+        for (const std::int16_t sample : minigolf::engine::decodeWax(data).samples) {
+            crc.update(static_cast<std::uint8_t>(sample));
+            crc.update(static_cast<std::uint8_t>(sample >> 8));
+        }
+        ++count;
+    }
+    std::cout << path.filename().string() << ": " << count << " sounds, crc32 " << std::hex
+              << std::setw(8) << std::setfill('0') << crc.value() << std::dec << std::setfill(' ')
+              << '\n';
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -247,6 +271,12 @@ int main(int argc, char** argv) {
         if (command == "bmx-verify" && argc >= 3) {
             for (const char* path : std::span(argv + 2, static_cast<std::size_t>(argc - 2))) {
                 verifySprites(path);
+            }
+            return 0;
+        }
+        if (command == "wax-verify" && argc >= 3) {
+            for (const char* path : std::span(argv + 2, static_cast<std::size_t>(argc - 2))) {
+                verifySounds(path);
             }
             return 0;
         }

@@ -18,6 +18,9 @@ struct HoleInfo {
     std::string title;
     std::uint32_t par = 0;
     std::uint32_t parSeconds = 0;
+    // Place in the game's own order, from 1 (FUN_00428370).
+    int number = 0;
+    bool practice = false;  // Not part of the 18 courses.
 };
 
 std::vector<HoleInfo> parseHoleList(std::span<const std::uint8_t> holeInf);
@@ -60,8 +63,11 @@ public:
     const HoleInfo& hole() const { return holes_[static_cast<std::size_t>(players_.hole)]; }
     // Par of a course, in strokes or in seconds.
     std::uint32_t par(std::size_t hole) const;
-    // The current leaderboard blinks its "continue" picture.
-    int leaderboardFrame() const noexcept { return prompt_; }
+    // The leaderboard first shows the progress of the loading, from 0 to 1,
+    // then an invitation to click whose pictures are numbered from 0; -1 when
+    // it blinks.
+    float loadingProgress() const noexcept;
+    int promptPicture() const noexcept { return prompt_; }
 
     // Result of a player: strokes, seconds or skins according to the mode.
     std::uint32_t score(int player, std::size_t hole) const;
@@ -100,6 +106,7 @@ private:
     Stage stage_ = Stage::fadeIn;
     bool practice_ = false;
     int fade_ = 0;
+    int loading_ = 0;
     int prompt_ = -1;
     int promptStep_ = 0;
     std::uint32_t promptTime_ = 0;

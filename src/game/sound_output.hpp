@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 namespace minigolf::game {
 
@@ -20,8 +21,9 @@ public:
     virtual bool play(int sound, const SoundParameters& parameters) = 0;
     virtual void stop(int sound) = 0;
     virtual void setVolume(int sound, int volume) = 0;
-    // Starts the music of a course, numbered from 1; 0 stops the music.
-    virtual void playMusic(int course) = 0;
+    // Loops the music of a course, given by the name of its files, or the
+    // theme if it has none. An empty name stops the music.
+    virtual void playMusic(const std::string& course) = 0;
     // Length in ticks, rounded up.
     virtual std::uint32_t duration(int sound) = 0;
 };
@@ -32,7 +34,7 @@ public:
     bool play(int, const SoundParameters&) override { return true; }
     void stop(int) override {}
     void setVolume(int, int) override {}
-    void playMusic(int) override {}
+    void playMusic(const std::string&) override {}
     std::uint32_t duration(int) override { return 60; }
 };
 

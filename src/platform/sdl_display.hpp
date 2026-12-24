@@ -25,6 +25,10 @@ public:
     void setTitle(const std::string& title);
     void present(const std::vector<std::uint32_t>& pixels);
 
+    // Place of the mouse in the frame, which can be outside of it.
+    void mousePosition(int& x, int& y) const;
+    void moveMouse(int x, int y);
+
 private:
     // Declared first so that SDL_Quit runs after everything else is destroyed.
     struct Session {

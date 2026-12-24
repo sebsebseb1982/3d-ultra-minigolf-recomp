@@ -45,7 +45,7 @@ public:
     const std::vector<Object>& objects() const noexcept { return objects_; }
     const std::vector<Triangle>& triangles() const noexcept { return triangles_; }
     const std::vector<Vec3>& vertices() const noexcept { return vertices_; }
-    // One word per triangle, for models with their own shading; else empty.
+    // Kind of material of each triangle, for shaded models; else empty.
     const std::vector<std::uint16_t>& shading() const noexcept { return shading_; }
 
     // Last animation frame of an object (FUN_004140b0).

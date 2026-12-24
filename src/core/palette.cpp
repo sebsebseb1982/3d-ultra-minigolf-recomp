@@ -1,6 +1,7 @@
 #include "core/palette.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace minigolf {
@@ -41,6 +42,44 @@ void installCourseColors(Palette& palette, std::span<const std::uint8_t> rmp) {
     for (std::size_t index = kFirstCourseColor; index <= kLastGameColor; ++index) {
         palette[index] = readColor(rmp.subspan(kRmpPaletteOffset), index);
     }
+}
+
+std::span<const std::uint8_t> remapTable(std::span<const std::uint8_t> rmp, std::size_t table) {
+    if (rmp.size() != kRmpSize || table >= kRemapTables) {
+        throw std::runtime_error("Unexpected RMP table");
+    }
+    return rmp.subspan(table * 256, 256);
+}
+
+void applyGamma(Palette& palette, double gamma) {
+    if (!(gamma > 0) || gamma == 1) {
+        return;
+    }
+    const auto correct = [exponent = 1 / gamma](std::uint8_t value) {
+        const double corrected = std::pow(value / 255.0, exponent) * 255.0 + 0.5;
+        return static_cast<std::uint8_t>(std::clamp(corrected, 0.0, 255.0));
+    };
+    for (std::size_t index = kFirstCourseColor; index <= kLastGameColor; ++index) {
+        Color& color = palette[index];
+        color = {correct(color.red), correct(color.green), correct(color.blue)};
+    }
+}
+
+std::uint8_t nearestColor(const Palette& palette, const Color& color) {
+    const auto square = [](int a, int b) { return (a - b) * (a - b); };
+    std::size_t best = kFirstGameColor;
+    int bestDistance = 0x30000;
+    // The last color is left out, as in the original.
+    for (std::size_t index = kFirstGameColor; index < kLastGameColor; ++index) {
+        const Color& entry = palette[index];
+        const int distance = square(color.red, entry.red) + square(color.green, entry.green) +
+                             square(color.blue, entry.blue);
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = index;
+        }
+    }
+    return static_cast<std::uint8_t>(best);
 }
 
 }  // namespace minigolf

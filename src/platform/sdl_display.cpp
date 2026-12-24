@@ -82,6 +82,25 @@ void SdlDisplay::present(const std::vector<std::uint32_t>& pixels) {
     SDL_RenderPresent(renderer_.get());
 }
 
+void SdlDisplay::mousePosition(int& x, int& y) const {
+    int windowX = 0;
+    int windowY = 0;
+    SDL_GetMouseState(&windowX, &windowY);
+    float frameX = 0;
+    float frameY = 0;
+    SDL_RenderWindowToLogical(renderer_.get(), windowX, windowY, &frameX, &frameY);
+    x = static_cast<int>(frameX);
+    y = static_cast<int>(frameY);
+}
+
+void SdlDisplay::moveMouse(int x, int y) {
+    int windowX = 0;
+    int windowY = 0;
+    SDL_RenderLogicalToWindow(renderer_.get(), static_cast<float>(x), static_cast<float>(y),
+                              &windowX, &windowY);
+    SDL_WarpMouseInWindow(window_.get(), windowX, windowY);
+}
+
 void saveFrame(const std::filesystem::path& path, const std::vector<std::uint32_t>& pixels) {
     requireFrame(pixels);
     if (std::filesystem::exists(path)) {

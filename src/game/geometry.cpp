@@ -14,6 +14,7 @@ constexpr std::uint64_t kBase = 0x2c;  // Every offset is relative to it.
 constexpr std::size_t kObjectSize = 0x4c;
 constexpr std::size_t kTriangleSize = 0x18;
 constexpr std::size_t kVertexSize = 0x0c;
+constexpr std::size_t kShadingSize = 8;
 constexpr std::size_t kTranslationSize = 0x10;
 constexpr std::size_t kRotationSize = 0x3c;
 
@@ -107,7 +108,7 @@ Geometry::Geometry(std::span<const std::uint8_t> mod) {
 
     if (reader.u32(0x20) != 0) {
         for (std::uint32_t index = 0; index < triangleCount; ++index) {
-            shading_.push_back(reader.u16(section(0x20) + std::uint64_t{index} * 2));
+            shading_.push_back(reader.u16(section(0x20) + std::uint64_t{index} * kShadingSize));
         }
     }
 

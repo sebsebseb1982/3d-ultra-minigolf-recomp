@@ -15,15 +15,15 @@ namespace {
 constexpr std::size_t kHoleRecordSize = 52;
 constexpr std::size_t kHoleNameSize = 12;
 
-Palette readPalette(const std::filesystem::path& gameDirectory) {
+}  // namespace
+
+Palette readBasePalette(const std::filesystem::path& gameDirectory) {
     const auto path = DataDirectory(gameDirectory).require("MINIGOLF.EXE");
     std::ifstream stream(path, std::ios::binary);
     const std::vector<std::uint8_t> file{std::istreambuf_iterator<char>(stream), {}};
     // All 13 PALETTE resources agree on the entries that courses do not replace.
     return parseRiffPalette(findPeResource(file, "PALETTE", "MINIGOLF"));
 }
-
-}  // namespace
 
 std::unique_ptr<ResourceManager> openGameResources(const std::filesystem::path& gameDirectory) {
     auto manager = std::make_unique<ResourceManager>(gameDirectory);
@@ -49,8 +49,9 @@ Course::Course(const std::filesystem::path& gameDirectory, const std::string& na
       resources_(openGameResources(gameDirectory)),
       archive_(DataDirectory(gameDirectory).require("Data\\" + name + ".RBX")),
       scene_(read(".CS")),
-      palette_(readPalette(gameDirectory)) {
-    installCourseColors(palette_, read(".RMP"));
+      colorTables_(read(".RMP")),
+      palette_(readBasePalette(gameDirectory)) {
+    installCourseColors(palette_, colorTables_);
 }
 
 // FUN_00426d10 tries the shared sources first, so the loose CS files added by
@@ -84,11 +85,7 @@ const BmxFile* Course::sprites(std::uint32_t number) {
     return &sprites_.emplace(number, BmxFile(archive_.readEntry(*entry))).first->second;
 }
 
-void Course::render(Screen& screen, std::uint32_t camera,
-                    const std::vector<std::uint32_t>& states) {
-    if (states.size() != scene_.models().size()) {
-        throw std::invalid_argument("One state per model is required");
-    }
+void Course::drawBackground(Screen& screen, std::uint32_t camera) {
     if (backgroundCamera_ != camera) {
         const SceneView& view = scene_.background(camera);
         backgroundCamera_ = 0;
@@ -98,6 +95,14 @@ void Course::render(Screen& screen, std::uint32_t camera,
         backgroundCamera_ = camera;
     }
     screen = background_;
+}
+
+void Course::render(Screen& screen, std::uint32_t camera,
+                    const std::vector<std::uint32_t>& states) {
+    if (states.size() != scene_.models().size()) {
+        throw std::invalid_argument("One state per model is required");
+    }
+    drawBackground(screen, camera);
     for (const std::size_t index : scene_.drawOrder()) {
         const SceneModel& model = scene_.models()[index];
         if (states[index] < 2) {

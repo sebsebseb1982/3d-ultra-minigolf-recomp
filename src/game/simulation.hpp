@@ -202,6 +202,12 @@ public:
     bool unproject(int x, int y, std::uint16_t depth, Vec3& result) const;
     Vec3 objectCenter(std::uint32_t object) const;  // FUN_0041c4f0
 
+    // The path of the ball if it were hit now, bounces included; empty when
+    // it is not to be drawn (FUN_0042f4d0 and FUN_00430fc0).
+    std::vector<ScreenPoint> aimLine();
+    // The center, then the edge of the shadow of a ball (FUN_00419020).
+    std::optional<std::array<ScreenPoint, 9>> ballShadow(const Ball& ball);
+
     // Actions of the game's menu.
     bool undoShot(Ball& ball);     // FUN_0041ad70
     void restBall(Ball& ball);     // FUN_0041ab20

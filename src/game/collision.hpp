@@ -46,13 +46,19 @@ public:
     // Moves the point of a contact back until the ball overlaps nothing.
     void backOff(const Vec3& from, const Vec3& to, Contact& contact);
 
-private:
+    // A triangle where its object is now.
     struct ActiveTriangle {
         std::uint32_t index = 0;
         std::uint32_t object = 0;
         Vec3 vertices[3];
         Plane plane;
     };
+    // Null if the object is disabled. Valid until the next call to any method.
+    const ActiveTriangle* triangle(std::uint32_t index) {
+        return selectTriangle(index) ? &triangle_ : nullptr;
+    }
+
+private:
 
     void setMovement(const Vec3& from, const Vec3& to);
     bool selectTriangle(std::uint32_t index);
