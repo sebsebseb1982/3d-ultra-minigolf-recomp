@@ -47,8 +47,12 @@ void Canvas::frame(const Rect& area, const Color& topLeft, const Color& bottomRi
 }
 
 void Canvas::tile(const IndexedImage& image) {
+    int left = (kWidth - image.width) / 2;
+    while (left > 0) {
+        left -= image.width;
+    }
     for (int y = 0; y < kHeight; y += image.height) {
-        for (int x = 0; x < kWidth; x += image.width) {
+        for (int x = left; x < kWidth; x += image.width) {
             draw(image, {x, y, image.width, image.height});
         }
     }

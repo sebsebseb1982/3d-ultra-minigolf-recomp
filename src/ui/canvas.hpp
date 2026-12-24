@@ -36,6 +36,7 @@ public:
 
     void fill(const Rect& area, const Color& color);
     void frame(const Rect& area, const Color& topLeft, const Color& bottomRight);
+    // Repeats an image from the middle of the first row (FUN_0042a500).
     void tile(const IndexedImage& image);
     // Draws the part of the image that starts at the given column at the top
     // left corner of the area, and clips it by the area.

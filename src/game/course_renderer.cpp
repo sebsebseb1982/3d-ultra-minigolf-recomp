@@ -242,7 +242,7 @@ void CourseRenderer::drawPutter(Screen& screen) {
         }
         const double diffuse = dot(normal, light);
         const double shade =
-            shape.shading()[index] == 1 ? diffuse * 16.0 + 16.0 : diffuse * 64.0 + 128.0;
+            shape.shading()[index] == 1 ? diffuse * 64.0 + 128.0 : diffuse * 16.0 + 16.0;
         screen.fillTriangle(corners, colors[static_cast<std::uint8_t>(truncate(shade))],
                             Screen::Pattern::showThrough);
     }

@@ -241,7 +241,12 @@ int Dialog::wait() {
         if (tipShown_) {
             drawTip(canvas);
         }
-        for (const Event& event : host_.nextFrame(canvas, &assets_.pointers().arrow)) {
+        const bool overButton = hovered != nullptr && openEdit_ == 0 &&
+                                (hovered->type == Control::Type::button ||
+                                 hovered->type == Control::Type::check);
+        const auto& pointers = assets_.pointers();
+        for (const Event& event :
+             host_.nextFrame(canvas, overButton ? &pointers.hand : &pointers.arrow)) {
             if (const std::optional<int> result = handle(event)) {
                 tipShown_ = false;
                 return *result;
@@ -488,6 +493,15 @@ void Dialog::draw(Canvas& canvas) const {
         below_->draw(canvas);
     } else {
         canvas.tile(assets_.background());
+    }
+    if (area_.width < Canvas::kWidth) {  // The frame that Windows adds.
+        const auto around = [this](int margin) {
+            return Rect{area_.x - margin, area_.y - margin, area_.width + 2 * margin,
+                        area_.height + 2 * margin};
+        };
+        canvas.frame(around(3), kFace, kBlack);
+        canvas.frame(around(2), kWhite, kShadow);
+        canvas.frame(around(1), kFace, kFace);
     }
     for (const Slot& slot : slots_) {
         if (slot.shown && slot.control.visible) {
