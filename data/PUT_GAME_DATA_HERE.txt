@@ -9,5 +9,5 @@ Expected layout:
   *.BMP
 
 The original game files are not included in this project and must not be
-committed or redistributed. The runtime will use a case-insensitive lookup so
-that the original Windows filenames also work on Linux and PortMaster.
+committed or redistributed. The case of the file names does not matter, even on
+Linux and PortMaster.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create an explicitly marked WIP PortMaster ZIP without original game data."""
+"""Create a PortMaster ZIP, marked WIP until tested on a console, without original game data."""
 
 from __future__ import annotations
 
@@ -98,11 +98,11 @@ def main() -> int:
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build-portmaster")
     parser.add_argument("--allow-symbols", action="store_true", help="Allow unstripped binaries (not recommended)")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
-    parser.add_argument("--allow-wip", action="store_true", help="Required: package smoke test only")
+    parser.add_argument("--allow-wip", action="store_true", help="Required: the port has not been tested on a console")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
     if not args.allow_wip:
-        parser.error("refusing to package a non-playable engine; use --allow-wip for a smoke-test package")
+        parser.error("the port has not been tested on a console; use --allow-wip to package it anyway")
     archive = args.output / "3d-ultra-minigolf-wip.zip"
     if archive.exists() and not args.overwrite:
         parser.error(f"{archive} exists; pass --overwrite to replace it")
@@ -181,9 +181,9 @@ def main() -> int:
         partial.unlink(missing_ok=True)
         print(f"error: {error}", file=sys.stderr)
         return 1
-    print(f"WIP smoke-test package: {archive}")
+    print(f"WIP package: {archive}")
     print(f"SHA-256: {digest}")
-    print("No gameplay or original game data is included. Hardware testing is still required.")
+    print("No original game data is included. Hardware testing is still required.")
     return 0
 
 
