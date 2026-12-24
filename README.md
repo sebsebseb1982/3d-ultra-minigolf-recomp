@@ -1,281 +1,135 @@
-# 3D Ultra Minigolf — reconstruction native SDL2
+# 3D Ultra Minigolf — RECOMP
 
-**État : jouable du début à la fin sous Windows.** Le projet réécrit en
-C++20/SDL2 le moteur de la version **1.1**, à partir de l'étude de l'exécutable
-d'origine, qui n'est jamais lancé. Il compile aussi pour Linux et pour la
-console RG40XX H (PortMaster), où il **n'a pas encore été essayé**. Les fichiers
-du jeu ne sont pas fournis.
+A C++20/SDL2 reimplementation of the engine of *3D Ultra Minigolf* (Dynamix / Sierra, 1997), version **1.1**, for Windows, Linux and PortMaster handhelds. It is written from a study of the original executable, which is never run.
 
-## Jouer
+The whole game can be played on Windows: the 18 holes, practice, one to four players, the three sets of rules (*Normal*, *Hole-by-Hole*, *Race*), *Easy Putt* and *True Putt*, menus, best scores, sounds, music and films. It has been checked mostly with scripted games so far, so playing it by hand may still turn up bugs: please report them (see [Contribution](#contribution)).
 
-```powershell
-.\build\Release\minigolf.exe --play .\patched-game-1.1\MINIGOLF
-```
+| Platform | State |
+| --- | --- |
+| Windows x64 | Playable from start to finish |
+| Linux x64 | Built and passes the automated tests, **not played yet** |
+| PortMaster aarch64 (RG40XX H…) | Built, **not tried on a console yet** |
 
-Sans `--play`, le jeu est cherché dans le dossier courant puis dans celui du
-programme. Les réglages (`MINIGOLF.INI`) et les meilleurs scores (`SCORES.BST`)
-sont gardés dans le dossier de l'utilisateur, ou dans celui donné par
-`--user-directory`.
+This repository contains **no game files**: you need your own copy of the original game, updated to version 1.1.
 
-| Option | Effet |
-|---|---|
-| `--fullscreen` | Plein écran ; Alt+Entrée pour changer en cours de jeu |
-| `--no-intro` | Ni logo, ni films |
-| `--synthesizer` | Synthétiseur intégré au lieu de la musique MIDI de Windows |
-| `--seed N` | Mêmes tirages au hasard à chaque partie |
-| `--script FICHIER` | Rejoue des actions pour les tests (voir `game_window.hpp`) |
+## Supported version
 
-Souris : comme l'original. En laissant le pointeur une seconde en haut de
-l'écran, la barre de menus apparaît. Manette : sticks pour le pointeur, croix
-pour les boutons des menus ou un réglage fin, A pour cliquer, X pour le clic
-droit, B ou Start pour les options.
+Only the **English version 1.1** is supported, that is the 1.0 CD updated with the official patch `MGPAT11.EXE`:
 
-## Sources vérifiées
-
-Les empreintes sont épinglées dans `tools/minigolf/release.py` :
-
-| Entrée | SHA-256 |
-|---|---|
-| ISO 1.0 | `6ed424c875f35761c50e58b2f187626d328b19d6054e8e302c9345d20a21d1df` |
-| EXE 1.0 | `d287abcbaea97a4d425319c18c5e312fbbbb40cc5d38bd0c35813c22bb161bc2` |
-| EXE 1.1 | `d2a40f730ebe1b7b76d5dbbedd9cf10b5df52d22149451162ecd568421fc876c` |
-| `MAIN.RBX` 1.0 | `a0a0ee6c83a03d077a1706721ecf44961da9f1c4e01da23984a11bce1646083b` |
-| `MAIN.RBX` 1.1 | `66dc24937c410840887786452b9683f8e347688998dd5999716cd43b5f106755` |
+| File | SHA-256 |
+| --- | --- |
+| 1.0 CD image (`.iso`) | `6ed424c875f35761c50e58b2f187626d328b19d6054e8e302c9345d20a21d1df` |
 | `MGPAT11.EXE` | `9ac281f75c949e108a9fd8258ee9bd60d9b2b10a604cc8962934cbc87bb745c0` |
+| `MINIGOLF.EXE` 1.1 | `d2a40f730ebe1b7b76d5dbbedd9cf10b5df52d22149451162ecd568421fc876c` |
+| `DATA\MAIN.RBX` 1.1 | `66dc24937c410840887786452b9683f8e347688998dd5999716cd43b5f106755` |
 
-L'EXE patché à analyser est `patched-game-1.1/MINIGOLF/MINIGOLF.exe` (ou la
-copie `MINIGOLF-v1.1.EXE`). Celui à la racine du dossier patché est encore un
-EXE 1.0.
+## Running the game
 
-## Ce qui est déjà implémenté et testé
+### 1. Download
 
-- Inventaire et hash d'un dossier ou d'une ISO9660 sans montage :
-  `tools/inventory.py` ; vérification des versions : `tools/verify_release.py`.
-- Extraction atomique no-replace de `/MINIGOLF` depuis l'ISO avec manifeste
-  SHA-256 : `tools/extract_iso.py`. Collision de manifeste, liens cassés,
-  collisions de noms et suffixe Joliet `;1` sont couverts par les tests. Les
-  54 fichiers extraits correspondent à la v1.0 ; le patch n'est jamais exécuté.
-- Inventaire PE/COFF statique et extraction de strings avec offsets :
-  `tools/pe_info.py`, `tools/strings.py`.
-- Export Ghidra headless reproductible : `tools/decompile.py` et
-  `tools/ghidra/DecompileAll.java`. **1 622 fonctions ont été exportées sans
-  échec** dans `analysis/decompilation/minigolf-v1.1-full/`. Ce pseudocode est
-  local, ignoré par Git, et **n'est pas du C recompilable**. Un second export et
-  le projet annotable sont conservés dans `analysis/ghidra-minigolf-v1.1/`.
-- Index `tools/map_source_modules.py` : **47 fonctions / 54 références / 19
-  sources**, avec lignes d'assertion dans `analysis/source-module-functions.json`.
-- Lecteur/extracteur RBX borné, CP1252, anti-traversal, anti-chevauchement,
-  hashes streaming et mode strict. Les **20 archives / 3 725 ressources**
-  passent le mode strict.
-- Parseur WAX et décodeur ADPCM Sierra vers WAV PCM16. Les 89 valeurs de la table
-  correspondent à l'EXE et les 45 WAX de `main.rbx` correspondent à un décodeur
-  indépendant sur 2 886 894 échantillons ; SoX externe et multicanal restent à valider.
-- Inspection DLX et conversion DIB→BMP : 31 dialogues, 30 blocs de strings et
-  147 bitmaps validés et rouverts avec Pillow sans erreur.
-- Sprites BMX : les **16 762 entrées** des 20 archives se décodent en Python et
-  en C++ avec des CRC32 identiques (LZO1X, RLE, sprites vides et cartes de
-  profondeur). Export PNG avec la palette de chaque parcours : `tools/bmx.py`.
-- Bibliothèque native `minigolf_core`, premier module `minigolf_engine`
-  (`ResourceManager`) et outil `minigolf-data`. L'ordre original `""`, `Data\`,
-  `MAIN.RBX` est reproduit (3 sources), avec initialisation transactionnelle,
-  refus des collisions de casse et lecture des vrais `PUTTERS.TXT`/`BALLS.RAW`.
-- **Le jeu** : 18 trous, entraînement et parcours supplémentaires, physique de la
-  balle, interpréteur des scripts, caméras, *Easy Putt* et *True Putt*, un à
-  quatre joueurs, les trois règles (*Normal*, *Hole-by-Hole*, *Race*), tous les
-  menus, tableaux de scores, meilleurs scores, réglages, barre de menus,
-  « À propos » et générique, sons, musique et films.
-- Visionneuse `minigolf --view`, qui montre un parcours sans en jouer les scripts.
-- Couche SDL2 et smoke test framebuffer 640×480, avec format `ABGR8888` validé
-  par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi ; **11/11 CTest**.
-- Cross-build Linux x86_64 des cibles non graphiques réussi avec
-  `tools/linux/build.py` ; ELF x86-64 et GLIBC 2.17 maximum, mais **aucun
-  exécutable Linux n'a été lancé sur cette machine Windows**.
-- Cross-build Zig `aarch64-linux-gnu.2.28` du jeu complet réussi : SDL2 du
-  système (2.0.12 ou plus), GLIBC 2.27 au maximum, binaires strippés sans chemin
-  de build. **Aucun test sur RG40XX H n'a encore été effectué.**
-- Générateur de package PortMaster marqué **WIP** (`rtr: false`,
-  `exp: true`) tant qu'il n'a pas été essayé sur une console ; il lance le jeu et
-  ne contient aucun fichier original.
-- Diagnostic des prérequis REA avec `tools/rea.py doctor` ; le provider REA
-  7.1.0 est bloqué par Node/Ghidra et l'absence de `javac`. `run` refuse toute
-  commande tant que le diagnostic global n'est pas vert, sans affecter l'export
-  Ghidra direct.
+Download the latest release from the [Releases](https://github.com/sebsebseb1982/3d-ultra-minigolf-recomp/releases) page:
 
-## Commandes
+- Windows: `3d-ultra-minigolf-X.Y.Z-windows-x64.zip` — SDL2 is built into the executable; requires the *Visual C++ Redistributable* 2015-2022 x64
+- Linux: `3d-ultra-minigolf-X.Y.Z-linux-x64.tar.gz` — requires SDL2: `sudo apt install libsdl2-2.0-0` (or your distribution's equivalent)
+- aarch64 handhelds (PortMaster): `3d-ultra-minigolf-X.Y.Z-portmaster-aarch64-wip.zip` — experimental, see [`tools/portmaster/port/README.md`](tools/portmaster/port/README.md)
 
-### Préparer Python et vérifier les sources
+Checksums are in `SHA256SUMS`.
 
-Windows PowerShell :
+### 2. Provide the game data
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r tools/requirements-analysis.txt -r tools/requirements-portmaster.txt
-.venv\Scripts\python tools/verify_release.py
-.venv\Scripts\python -m unittest discover -s tests -v
+Copy the files of the installed game, version 1.1, into the `data` folder of the archive. The case of the file names does not matter.
+
+```
+minigolf(.exe)
+data/
+├── MINIGOLF.EXE        read, never run
+├── MENGLISH.DLX, MENGDIBS.DLX
+├── *.TTF, *.BMP
+├── DATA/               *.RBX, *.AVI, *.CS
+└── MID/                *.MID
 ```
 
-Linux/macOS :
+To check them (names and sizes only):
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r tools/requirements-analysis.txt -r tools/requirements-portmaster.txt
-python tools/verify_release.py
-python -m unittest discover -s tests -v
+./minigolf --check-data data
 ```
 
-CMake respecte `Python3_EXECUTABLE` et utilise le `.venv` seulement si aucun
-interpréteur n'est trouvé. Pour imposer celui du projet sous PowerShell, quoter
-l'argument complet :
+### 3. Launch
 
-```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DMINIGOLF_PYTHON_EXECUTABLE=$PWD\.venv\Scripts\python.exe"
+```sh
+./minigolf --play data        # Windows: .\minigolf.exe --play data
 ```
 
-Le test `python-deps` échoue si les versions épinglées sont absentes ; les tests
-ne sont plus silencieusement ignorés. Sous Linux, le chemin équivalent est
-`-DMINIGOLF_PYTHON_EXECUTABLE=$PWD/.venv/bin/python`.
+`--play` takes any folder that holds the game. Without it, the game is looked for in the current folder, then in that of the program, but **not** in `data`.
 
-### Compiler et tester sur Windows
+| Option | Effect |
+| --- | --- |
+| `--fullscreen` | Full screen; Alt+Enter switches at any time |
+| `--no-intro` | No logo and no films |
+| `--synthesizer` | Built-in synthesizer instead of the MIDI music of Windows |
+| `--user-directory DIRECTORY` | Where the settings and best scores are kept |
+| `--seed N` | Same random draws in every game |
+| `--version` | Version of the port |
 
-```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+Settings (`MINIGOLF.INI`) and best scores (`SCORES.BST`) are kept in `%APPDATA%\3d-ultra-minigolf` on Windows and `~/.local/share/3d-ultra-minigolf` on Linux.
+
+### Controls
+
+- **Mouse:** as in the original. Keep the pointer at the top of the screen for a second to show the menu bar.
+- **Controller:** sticks to move the pointer, directional pad for the buttons of the menus or fine moves, **A** to click, **X** for the right click, **B** or **Start** for the options.
+
+## Known differences from the original
+
+- **Network games** (SIGS, DirectPlay): missing, the button is greyed out.
+- **Help** (`MGHELP.HLP`, "On-Line Manual"): not shown; the help buttons do nothing.
+- **Music:** on Linux and handhelds, a simple synthesizer replaces the sound card. Any music on the CD itself is not played.
+- **Text:** same fonts, but the letters are drawn and smoothed by the project, not by Windows. The menu bar and the "About" box use the game's font instead of the system's.
+- **Loading:** the progress bar of the scoreboard is simulated, as loading is almost instant.
+- **The Incredible Machine:** in our simulations, the ball may get stuck on a conveyor belt. The original code seems to do the same, without proof.
+
+As the original is never run, faithfulness relies on reading its code and on comparisons with `PUTTING.AVI`, a film of the real game. See [docs/VALIDATION.md](docs/VALIDATION.md) (in French) for what was checked and how.
+
+## Still to do
+
+- Try the game on an RG40XX H: controller, sound, speed, saved settings.
+- Play it on Linux.
+- Listen closely to the music and sounds.
+
+If you can help with any of these, please [open an issue](https://github.com/sebsebseb1982/3d-ultra-minigolf-recomp/issues/new/choose). To support the project, see [SPONSORING.md](SPONSORING.md).
+
+## Building from source
+
+Requirements: CMake 3.21 or later, a C++20 compiler (Visual Studio 2022 or GCC 11+) and, for the tests, Python 3.12.
+
+```sh
+python -m pip install -r tools/requirements-analysis.txt
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release     # Windows: -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
-.\build\Release\minigolf-data.exe check-data .\patched-game-1.1
-.\build\Release\minigolf-data.exe resource-smoke .\patched-game-1.1\MINIGOLF
-.\build\Release\minigolf.exe --smoke-test --frames 60
 ```
 
-### Voir un parcours
+If SDL2 is installed on your system, the build uses it (`libsdl2-dev` on Linux). Otherwise, SDL2 is downloaded and built automatically.
 
-```powershell
-.\build\Release\minigolf.exe --view .\patched-game-1.1 BIGSHOE
-```
+The tests do not require game data; the few that use it are skipped when it is absent. In addition to the game (`minigolf`), the build produces `minigolf-data`, which checks and reads the original files.
 
-Flèches gauche/droite : caméra ; M : modèles ; Espace : pause ; Échap : quitter.
-À la manette : croix directionnelle, A, B et Start. Autres parcours : `BUGS`,
-`DINOSAUR`, `FAIRYLND`, `FORT`, `HAUNTEDH`, `JUNGLE`, `LITEHOUS`, `LOSTMINE`,
-`MOONBASE`, `MOONCRAT`, `NEPTUNES`, `PRACTICE`, `ROCKET`, `SAWMILL`, `SNOWMAN`,
-`VOLCANO`, `WACKYTIM`, `WINDMILL`. `--screenshot` écrit la dernière image dans un
-nouveau fichier BMP.
+More documentation, in French:
 
-### Exporter des sprites en PNG
+- [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md): progress, all the commands (course viewer, sprite export, Ghidra, cross-builds) and the layout of the code
+- [docs/RECONSTRUCTION.md](docs/RECONSTRUCTION.md): how the original is studied
+- [docs/FORMATS.md](docs/FORMATS.md): the file formats of the game
+- [docs/VALIDATION.md](docs/VALIDATION.md): the test report
 
-```powershell
-$jeu = ".\patched-game-1.1\MINIGOLF"
-.venv\Scripts\python tools/bmx.py export $jeu\DATA\BIGSHOE.RBX analysis\bigshoe --resource BIGSHOE.062 --exe $jeu\MINIGOLF.exe
-```
+## Versioning
 
-La palette du parcours est lue dans le RMP de l'archive. Aucun fichier existant
-n'est remplacé. Ces images restent des assets du jeu : ne pas les committer.
+Versions are calculated automatically from [Conventional Commits](https://www.conventionalcommits.org): `fix:` increments the patch version; `feat:` and breaking changes increment the minor version. Every release is built and tested on Windows and Linux, and cross-compiled for PortMaster. See [docs/RELEASING.md](docs/RELEASING.md) for details.
 
-### Compiler et tester sur Linux
+## Contribution
 
-Installer un compilateur C++20, CMake, Ninja et, si possible, `libsdl2-dev`.
-À défaut, CMake télécharge et compile SDL 2.32.10 avec un hash épinglé.
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. For substantial changes, please open an issue first to discuss the proposed approach. When reporting a bug, include the port version, operating system, screenshot or video, steps to reproduce it, and any relevant error messages or logs.
 
-```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
-./build/minigolf-data check-data ./patched-game-1.1
-./build/minigolf-data resource-smoke ./patched-game-1.1/MINIGOLF
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/minigolf --smoke-test --frames 2
-```
+## License and rights
 
-### Vérification cross Linux x86_64 (compilation seule)
+The project's code and documentation are released under the [GNU GPL v3](LICENSE) or, at your option, any later version. You may use, study, modify, and redistribute them, provided that every redistributed version, modified or not, remains under the same license and includes its source code. Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-```sh
-python tools/linux/build.py
-python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-data --expected-machine x86_64
-```
-
-Cette commande ne lance pas les binaires produits. Pour les tests d'exécution,
-utiliser un vrai host Linux ou le job `linux-x64` de `.github/workflows/ci.yml`.
-
-### Relancer l'export Ghidra
-
-Le répertoire de sortie doit être nouveau :
-
-```sh
-python tools/decompile.py --output analysis/decompilation/run2
-# Ou conserver un projet annotable dans l'interface Ghidra :
-python tools/decompile.py --output analysis/decompilation/run3 --keep-project analysis/ghidra-run3
-```
-
-Ajouter `--parameter-id` pour retrouver les arguments passés dans les registres
-(`__fastcall`, `__thiscall`) : l'export est plus lent, mais les appels deviennent
-lisibles.
-
-`GHIDRA_INSTALL_DIR` ou `--ghidra` permet de sélectionner l'installation. Le
-script vérifie le SHA-256 avant/après et ne lance jamais le jeu. Les deux
-répertoires de sortie doivent être nouveaux.
-
-### Cross-compiler et packager pour PortMaster
-
-```sh
-python tools/portmaster/build.py
-python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped
-python tools/portmaster/inspect_elf.py build-portmaster/minigolf-data --require-stripped
-python tools/portmaster/package.py --allow-wip
-```
-
-Le packaging exige le `build-info.json` généré par `build.py` et vérifie ses
-hashes, le strip, les chemins et les licences du runtime statique. Le ZIP produit
-dans `dist/` lance le jeu avec les fichiers copiés dans
-`ports/3d-ultra-minigolf/data/`. Ne pas le soumettre à PortMaster avant un essai
-sur console. Le stub SDL utilisé
-pour l'édition de liens n'est jamais inclus. Les entrées sont triées, datées à
-l'epoch ZIP et dotées de permissions explicites : deux packages des mêmes
-binaires sont identiques. Les builds PortMaster strippent
-les exécutables au link, partagent le cache global uniquement dans `.tools/` et
-garder un cache local par build ; `--keep-symbols` et `--allow-symbols` sont
-réservés à un usage debug explicite.
-
-## Organisation
-
-- `src/core/` : formats et données, sans SDL ;
-- `src/engine/` : moteur indépendant de la plateforme, ressources, scènes et rendu ;
-- `src/game/` : règles, physique, scripts, scores et réglages ;
-- `src/ui/` : menus, dialogues et tableaux, sans SDL ;
-- `src/platform/` : SDL2, présentation, entrées et audio ;
-- `tools/` : inventaire, analyse, extracteurs et builds ;
-- `tools/portmaster/` : toolchain Zig, inspection ELF, lanceur et package ;
-- `tests/` : tests synthétiques, plus des tests réels optionnels ignorés si les assets sont absents ;
-- `analysis/`, `decompilation/`, `iso/`, `patched-game-1.1/` : locaux et exclus
-  de Git.
-
-Voir `docs/RECONSTRUCTION.md` pour la méthode, `docs/FORMATS.md` pour les
-formats déjà établis et `docs/VALIDATION.md` pour le rapport de tests complet.
-
-## Différences connues avec l'original
-
-- **Jeu en réseau** (SIGS, DirectPlay) : absent, le bouton est grisé.
-- **Aide** (`MGHELP.HLP`, « On-Line Manual ») : le format n'est pas affiché ; les
-  boutons d'aide ne font rien.
-- **Musique** : sous Linux et sur console, un synthétiseur simple remplace la
-  carte son. La musique éventuelle du CD n'est pas lue.
-- **Texte** : mêmes polices, mais les lettres sont dessinées et lissées par le
-  projet et non par Windows. La barre de menus et « À propos » utilisent la police
-  du jeu au lieu de celle du système.
-- **Chargement** : la barre de progression du tableau est simulée, le chargement
-  étant presque instantané.
-- **The Incredible Machine** : dans nos simulations, la balle peut rester bloquée
-  sur un tapis roulant. Le code relu semble faire de même, sans preuve.
-
-L'original n'a jamais été exécuté pour ce projet. La fidélité repose sur la
-lecture de son code et sur la comparaison avec le film `PUTTING.AVI`, qui montre
-le vrai jeu : panneau d'options, putters, barre de puissance, ligne de visée, barre
-de menus, *Lighthouse* et *Sawmill*. Le reste n'a pas de référence visuelle.
-
-À faire : essai sur RG40XX H (manette, son, vitesse, sauvegardes), essai sous
-Linux, écoute attentive de la musique.
-
-## Licence et données
-
-Le code et la documentation du projet sont sous GPL-3.0-or-later ; voir
-`LICENSE` et `THIRD_PARTY_NOTICES.md`. Cette licence ne couvre ni ne relativise
-les droits de Sierra/Dynamix sur le jeu. Vous devez fournir vos propres fichiers.
-Ne commitez ni ne redistribuez l'ISO, les exécutables originaux, les RBX/DLX,
-les assets extraits ou le pseudocode généré.
+This license applies only to this repository. *3D Ultra Minigolf* remains the property of its rights holders. This project does not distribute the game's code or data. You must own a copy of the game to play it.

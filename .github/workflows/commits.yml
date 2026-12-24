@@ -1,0 +1,27 @@
+name: Commits
+
+# Versions are computed from the commit messages (see docs/RELEASING.md), so
+# they must follow Conventional Commits. This is not a job of ci.yml because
+# release.yml calls that workflow without access to pull requests.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  commits:
+    name: Conventional commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: wagoid/commitlint-github-action@v6
+        with:
+          # Not found by default: the action only looks for commitlint.config.mjs.
+          configFile: .commitlintrc.json

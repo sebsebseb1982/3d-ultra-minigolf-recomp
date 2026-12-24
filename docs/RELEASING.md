@@ -1,50 +1,40 @@
-# CI et publication
+# CI and releases
 
-## Intégration continue
+## Continuous integration
 
-[`ci.yml`](../.github/workflows/ci.yml) s'exécute à chaque push de branche et sur
-chaque pull request. Il lance les tests et construit les livrables, à télécharger
-dans la section *Artifacts* de l'exécution :
+[`ci.yml`](../.github/workflows/ci.yml) runs on every branch push and pull request. It runs the tests and builds the deliverables, which can be downloaded from the *Artifacts* section of the run:
 
-| Artifact | Contenu |
-|---|---|
-| `package-windows-x64` | `.zip` : `minigolf.exe` et `minigolf-data.exe`, SDL2 statique |
-| `package-linux-x64` | `.tar.gz` : `minigolf` et `minigolf-data`, SDL2 du système |
-| `package-portmaster-aarch64` | `.zip` PortMaster, WIP : non essayé sur console |
-| `portmaster-elf-reports` | rapports d'inspection ELF |
+| Artifact | Contents |
+| --- | --- |
+| `package-windows-x64` | `.zip`: `minigolf.exe` and `minigolf-data.exe`, static SDL2 |
+| `package-linux-x64` | `.tar.gz`: `minigolf` and `minigolf-data`, system SDL2 |
+| `package-portmaster-aarch64` | PortMaster `.zip`, WIP: not tried on a console |
+| `portmaster-elf-reports` | ELF inspection reports |
 
-Hors publication, la version est `dev-<commit>`. Le binaire Windows nécessite le
-*Visual C++ Redistributable* 2015-2022 x64. Le binaire Linux est compilé sur
-Ubuntu 22.04 et nécessite `libsdl2-2.0-0`.
+Outside releases, the version is `dev-<commit>`. The Windows binary requires the *Visual C++ Redistributable* 2015-2022 x64. The Linux binary is built on Ubuntu 22.04 and requires `libsdl2-2.0-0`.
 
-Les données originales du jeu sont absentes de la CI : les tests qui en dépendent
-doivent être ignorés quand elles manquent (`unittest.skipUnless`).
+The original game data is not available in CI: the tests that need it must be skipped when it is missing (`unittest.skipUnless`).
 
-## Publication
+[`commits.yml`](../.github/workflows/commits.yml) checks the commit messages of pull requests and of pushes to `master` with commitlint ([`.commitlintrc.json`](../.commitlintrc.json)). It does not block a release: a badly named commit is only left out of the version calculation.
 
-[`release.yml`](../.github/workflows/release.yml) analyse chaque push sur `master`
-avec [semantic-release](https://semantic-release.gitbook.io)
-([`.releaserc.json`](../.releaserc.json)), à partir des
-[Conventional Commits](https://www.conventionalcommits.org) :
+[`stale.yml`](../.github/workflows/stale.yml) closes issues left without activity: a warning after 30 days, closed 7 days later. The labels `pinned` and `keep-open` prevent it.
 
-| Type de commit | Version |
-|---|---|
+## Releases
+
+Releases are fully automated by [`release.yml`](../.github/workflows/release.yml) with [semantic-release](https://semantic-release.gitbook.io) (configuration in [`.releaserc.json`](../.releaserc.json)). On every push to `master`, the commits since the last `vX.Y.Z` tag are analysed:
+
+| Commit type | Release |
+| --- | --- |
 | `fix:`, `perf:`, `revert:` | patch |
-| `feat:`, ou rupture (`!`, `BREAKING CHANGE`) | mineure |
-| `docs:`, `chore:`, `ci:`, `test:`…, ou message sans type | aucune |
+| `feat:`, or a breaking change (`!`, `BREAKING CHANGE`) | minor |
+| `docs:`, `chore:`, `ci:`, `test:`…, or a message without a type | none |
 
-Quand une version est due, `ci.yml` est relancé avec son numéro, puis une release
-GitHub `vX.Y.Z` est créée avec les trois archives et `SHA256SUMS`.
+When a release is due, `ci.yml` is run again with its number, then a GitHub release `vX.Y.Z` is created with generated notes, the three archives and `SHA256SUMS`.
 
-## Numérotation
+There is nothing to do by hand: to publish a version, merge or push a `fix:` or `feat:` commit.
 
-Le calcul part du tag `v0.0.0`, posé à la main sur le premier commit : le premier
-`feat:` publie `v0.1.0`, le premier `fix:` publie `v0.0.1`. Ce tag doit rester sur
-GitHub : sans lui, semantic-release commencerait à `1.0.0`, et le workflow ne peut pas
-le créer, car `GITHUB_TOKEN` n'a pas le droit de pousser un tag sur un commit dont les
-workflows diffèrent de ceux de `master`. Aucun commit ne fait passer automatiquement à la
-`1.0.0`, réservée à la première version jouable.
+## Numbering
 
-Pour franchir ce cap, pousser le tag `v1.0.0` et créer sa release à la main ; les
-versions suivantes repartent de là. Remplacer aussi `"release": "minor"` par
-`"major"` pour les ruptures dans `.releaserc.json`.
+Versions are counted from the `v0.0.0` tag, pushed by hand on the first commit. This tag must stay on GitHub: it was the starting point of `v0.1.0`, and without any tag semantic-release would start at `1.0.0`. The workflow cannot create it, because `GITHUB_TOKEN` may not push a tag on a commit whose workflow files differ from those of `master`.
+
+No commit moves the version to `1.0.0` automatically. To do so, push the `v1.0.0` tag and create its release by hand; later versions continue from there. Also replace `"release": "minor"` with `"major"` for breaking changes in `.releaserc.json`.

@@ -1,0 +1,117 @@
+name: Bug report
+description: Something does not work, or differs from the original game
+title: "[Bug] "
+labels: ["bug"]
+assignees: ["sebsebseb1982"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. The more precise the report, the easier it is to reproduce and fix.
+        This repository contains **no game files**: never attach the game's executables, data or ISO.
+        The [known differences](https://github.com/sebsebseb1982/3d-ultra-minigolf-recomp#known-differences-from-the-original) with the original do not need a report.
+
+  - type: input
+    id: version
+    attributes:
+      label: Port version
+      description: Output of `minigolf --version` (for example `0.1.0`), or the release tag you downloaded. For a build from source, give the commit hash.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: What happens, and what you expected instead (or what the original game does).
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Where in the game (hole, menu, practice), with which rules, number of players and putting mode (Easy Putt or True Putt), and what to do to trigger the bug.
+      placeholder: |
+        1. Start a new game, one player, Normal rules, Easy Putt
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: data-source
+    attributes:
+      label: Game data source
+      description: Which copy of the game the data comes from. Only version 1.1 is supported.
+      options:
+        - English 1.0 CD, updated to 1.1 with the official patch (MGPAT11.EXE)
+        - English 1.1, from another source (please explain below)
+        - Other (please explain below)
+    validations:
+      required: true
+
+  - type: textarea
+    id: data-details
+    attributes:
+      label: Game data details
+      description: Output of `minigolf --check-data` followed by your game folder, and anything else that helps identify your copy. Leave empty if unsure.
+      render: text
+    validations:
+      required: false
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - PortMaster (handheld)
+        - Other (please explain below)
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment details
+      description: OS version, graphics card, controller used, device and firmware for a handheld, and any command-line options.
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional. Drag and drop an image into this field.
+    validations:
+      required: false
+
+  - type: textarea
+    id: video
+    attributes:
+      label: Video
+      description: Optional, but very useful for the path of a ball. Drag and drop a short video (GitHub accepts `.mp4` and `.mov` up to 10 MB), or paste a link.
+    validations:
+      required: false
+
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings and best scores
+      description: |
+        Optional. Zip `MINIGOLF.INI` (settings) and, if the bug is about scores, `SCORES.BST`, then drag the `.zip` into this field, because GitHub refuses files without a known extension. These files contain the names of the players.
+        They are in `%APPDATA%\3d-ultra-minigolf` on Windows, `~/.local/share/3d-ultra-minigolf` on Linux and `ports/3d-ultra-minigolf/conf` with PortMaster.
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Optional. Console output or error messages; with PortMaster, the contents of `ports/3d-ultra-minigolf/log.txt`.
+      render: text
+    validations:
+      required: false
