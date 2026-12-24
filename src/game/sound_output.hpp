@@ -3,6 +3,10 @@
 #include <cstdint>
 #include <string>
 
+namespace minigolf::engine {
+class Course;
+}
+
 namespace minigolf::game {
 
 struct SoundParameters {
@@ -17,6 +21,9 @@ class SoundOutput {
 public:
     virtual ~SoundOutput() = default;
 
+    // The course that holds the sounds of negative numbers; it must stay valid
+    // until the next call. Sounds already playing are not affected.
+    virtual void setCourse(const engine::Course* course) = 0;
     // False if the sound was not started, for example when already playing.
     virtual bool play(int sound, const SoundParameters& parameters) = 0;
     virtual void stop(int sound) = 0;
@@ -31,6 +38,7 @@ public:
 // For tests and data checks: every sound plays, and lasts one second.
 class SilentOutput final : public SoundOutput {
 public:
+    void setCourse(const engine::Course*) override {}
     bool play(int, const SoundParameters&) override { return true; }
     void stop(int) override {}
     void setVolume(int, int) override {}

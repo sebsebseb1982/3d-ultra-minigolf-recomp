@@ -35,8 +35,8 @@ constexpr int kStatusBallSize = 20;
 constexpr int kStatusBallFrame = 7;
 constexpr int kCameraNameBottom = 0x1d6;
 
-constexpr std::size_t kMetalColors = 0;
-constexpr std::size_t kPlasticColors = 4;
+constexpr std::size_t kRealPutter = 0;
+constexpr std::size_t kBarPutter = 4;
 
 Screen::Point toPoint(const ScreenPoint& point) { return {point.x, point.y, point.depth}; }
 
@@ -223,7 +223,7 @@ void CourseRenderer::drawPutter(Screen& screen) {
     const Vec3 light = withLength({1, -1, -1}, 1.0);
     const Vec3& eye = course_.data().cameras[course_.camera()].position;
     const auto colors =
-        remapTable(files_.colorTables(), metalPutter_ ? kMetalColors : kPlasticColors);
+        remapTable(files_.colorTables(), putter.realPutting ? kRealPutter : kBarPutter);
     for (std::size_t index = 0; index < shape.triangles().size(); ++index) {
         const Geometry::Triangle& triangle = shape.triangles()[index];
         const Vec3 normal = transform(triangle.plane.normal, putter.orientation);

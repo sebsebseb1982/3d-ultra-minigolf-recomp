@@ -17,6 +17,7 @@ add_library(minigolf_core STATIC
     src/core/palette.cpp
     src/core/pe_resource.cpp
     src/core/rbx.cpp
+    src/core/win_resources.cpp
     src/core/data_locator.cpp
 )
 target_include_directories(minigolf_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -28,6 +29,8 @@ add_library(minigolf_engine STATIC
     src/engine/resource.cpp
     src/engine/scene.cpp
     src/engine/screen.cpp
+    src/engine/truetype.cpp
+    src/engine/video.cpp
     src/engine/wax.cpp
 )
 target_link_libraries(minigolf_engine PUBLIC minigolf_core)
@@ -35,21 +38,33 @@ target_link_libraries(minigolf_engine PUBLIC minigolf_core)
 add_library(minigolf_game STATIC
     src/game/ball.cpp
     src/game/collision.cpp
+    src/game/configuration.cpp
     src/game/course_data.cpp
     src/game/course_renderer.cpp
     src/game/course_state.cpp
     src/game/course_view.cpp
+    src/game/extra_courses.cpp
     src/game/geometry.cpp
     src/game/input.cpp
     src/game/leaderboard.cpp
     src/game/match.cpp
     src/game/putter.cpp
+    src/game/records.cpp
     src/game/script.cpp
     src/game/session.cpp
     src/game/simulation.cpp
     src/game/vector.cpp
 )
 target_link_libraries(minigolf_game PUBLIC minigolf_engine)
+
+add_library(minigolf_ui STATIC
+    src/ui/assets.cpp
+    src/ui/canvas.cpp
+    src/ui/dialog.cpp
+    src/ui/menus.cpp
+    src/ui/scorecard.cpp
+)
+target_link_libraries(minigolf_ui PUBLIC minigolf_game)
 
 add_executable(minigolf-data tools/native/minigolf_data.cpp tools/native/play_check.cpp)
 target_link_libraries(minigolf-data PRIVATE minigolf_game)
@@ -58,11 +73,13 @@ if(MSVC)
     target_compile_options(minigolf_core PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_engine PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_game PRIVATE /W4 /permissive-)
+    target_compile_options(minigolf_ui PRIVATE /W4 /permissive-)
     target_compile_options(minigolf-data PRIVATE /W4 /permissive-)
 else()
     target_compile_options(minigolf_core PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf_engine PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf_game PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(minigolf_ui PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf-data PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
@@ -106,11 +123,18 @@ if(MINIGOLF_BUILD_SDL)
 
     add_executable(minigolf
         src/main.cpp
+        src/platform/application.cpp
         src/platform/course_viewer.cpp
+        src/platform/game_window.cpp
+        src/platform/music.cpp
+        src/platform/sdl_audio.cpp
         src/platform/sdl_display.cpp
         src/platform/sdl_platform.cpp
     )
-    target_link_libraries(minigolf PRIVATE minigolf_engine ${MINIGOLF_SDL2_TARGET})
+    target_link_libraries(minigolf PRIVATE minigolf_ui ${MINIGOLF_SDL2_TARGET})
+    if(WIN32)
+        target_link_libraries(minigolf PRIVATE winmm)
+    endif()
     if(MINIGOLF_VERSION)
         set(minigolf_reported_version "${MINIGOLF_VERSION}")
     else()
@@ -168,6 +192,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-game-tests tests/game_tests.cpp)
     target_link_libraries(minigolf-game-tests PRIVATE minigolf_game)
     add_test(NAME game COMMAND minigolf-game-tests)
+
+    add_executable(minigolf-ui-tests tests/ui_tests.cpp)
+    target_link_libraries(minigolf-ui-tests PRIVATE minigolf_ui)
+    add_test(NAME ui COMMAND minigolf-ui-tests)
 
     set(MINIGOLF_PYTHON_EXECUTABLE "" CACHE FILEPATH "Optional explicit Python for tool tests")
     if(MINIGOLF_PYTHON_EXECUTABLE)

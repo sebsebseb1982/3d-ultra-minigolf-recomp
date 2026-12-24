@@ -57,8 +57,6 @@ public:
 
     // Updates the animation of rolling balls too: call once per frame.
     void render(engine::Screen& screen);
-    // Putter made of metal, else of plastic.
-    void setMetalPutter(bool metal) noexcept { metalPutter_ = metal; }
 
 private:
     void drawModels(engine::Screen& screen);
@@ -76,7 +74,6 @@ private:
     Simulation& course_;
     Palette palette_;
     NamedColors colors_;
-    bool metalPutter_ = true;
 };
 
 }  // namespace minigolf::game

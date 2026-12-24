@@ -62,18 +62,23 @@ bool nameMatches(Bytes resources, std::size_t offset, std::string_view expected)
     return true;
 }
 
-// Returns the target field of a directory entry; an empty name takes the first.
-std::uint32_t findEntry(Bytes resources, std::size_t directory, std::string_view name) {
+// Returns the target field of a directory entry; no key takes the first.
+std::uint32_t findEntry(Bytes resources, std::size_t directory, const PeResourceKey* key) {
     const std::size_t count = readU16(resources, directory + 12) + readU16(resources, directory + 14);
     for (std::size_t index = 0; index < count; ++index) {
         const std::size_t entry = directory + 16 + index * 8;
         const std::uint32_t id = readU32(resources, entry);
-        if (name.empty() ||
-            ((id & kHighBit) != 0 && nameMatches(resources, id & ~kHighBit, name))) {
+        if (key == nullptr || (key->name.empty() ? id == key->id
+                                                 : (id & kHighBit) != 0 &&
+                                                       nameMatches(resources, id & ~kHighBit,
+                                                                   key->name))) {
             return readU32(resources, entry + 4);
         }
     }
-    throw std::runtime_error("PE resource not found: " + std::string(name));
+    throw std::runtime_error("PE resource not found: " +
+                             (key == nullptr       ? "language"
+                              : key->name.empty() ? std::to_string(key->id)
+                                                  : std::string(key->name)));
 }
 
 std::size_t subdirectory(std::uint32_t target) {
@@ -86,7 +91,8 @@ std::size_t subdirectory(std::uint32_t target) {
 }  // namespace
 
 std::span<const std::uint8_t> findPeResource(std::span<const std::uint8_t> file,
-                                             std::string_view type, std::string_view name) {
+                                             const PeResourceKey& type,
+                                             const PeResourceKey& name) {
     if (readU16(file, 0) != 0x5a4d) {
         throw std::runtime_error("Not a PE file");
     }
@@ -97,9 +103,9 @@ std::span<const std::uint8_t> findPeResource(std::span<const std::uint8_t> file,
     // Third data directory of the PE32 optional header.
     const std::uint32_t address = readU32(file, header + 24 + 96 + 2 * 8);
     const Bytes resources = atVirtualAddress(file, address);
-    const std::size_t names = subdirectory(findEntry(resources, 0, type));
-    const std::size_t languages = subdirectory(findEntry(resources, names, name));
-    const std::uint32_t leaf = findEntry(resources, languages, {});
+    const std::size_t names = subdirectory(findEntry(resources, 0, &type));
+    const std::size_t languages = subdirectory(findEntry(resources, names, &name));
+    const std::uint32_t leaf = findEntry(resources, languages, nullptr);
     if ((leaf & kHighBit) != 0) {
         throw std::runtime_error("Malformed PE resource directory");
     }

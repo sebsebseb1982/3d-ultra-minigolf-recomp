@@ -1,0 +1,74 @@
+#pragma once
+
+#include "game/configuration.hpp"
+#include "game/extra_courses.hpp"
+#include "game/match.hpp"
+#include "game/records.hpp"
+#include "ui/assets.hpp"
+#include "ui/dialog.hpp"
+#include "ui/host.hpp"
+
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace minigolf::ui {
+
+// What the player asked to play.
+struct GameRequest {
+    std::vector<game::HoleInfo> holes;
+    std::vector<game::Match::Entrant> players;
+    game::GameMode mode = game::GameMode::strokes;
+    game::Round round = game::Round::whole;
+    bool ranked = false;    // Can enter the best scores.
+    bool practice = false;
+};
+
+// The dialogs of the game and the way they follow each other (FUN_0042b0b0).
+// They only return once the player has chosen.
+class Menus {
+public:
+    enum class Screen { main, newGame, holes, moreHoles, signIn, preferences, records, exit };
+
+    Menus(const Assets& assets, Host& host, game::Configuration& configuration,
+          std::filesystem::path userDirectory);
+
+    // Goes through the menus until a game starts; nothing if the player quits.
+    std::optional<GameRequest> chooseGame(Screen first);
+
+    // During a game.
+    enum class Action { resume, mainMenu, restart, otherHole, giveUp };
+    Action showOptions(const game::Match& match, bool practice);
+    void showScorecard(const game::Match& match, const GameRequest& request);
+    bool confirmPractice();  // To go on after the last course.
+
+    enum class Next { sameGame, mainMenu, records };
+    Next showResults(const game::Match& match, const GameRequest& request);
+
+private:
+    Screen showMain();
+    Screen showNewGame();
+    Screen showHoles();
+    Screen showMoreHoles();
+    std::optional<Screen> showSignIn();  // Nothing once the players are known.
+    int askPlayerCount();
+    bool askPlayer(std::size_t player);
+    Screen showPreferences();
+    Screen showRecords();
+    bool confirm(std::uint32_t id, const Dialog* below);
+    void saveConfiguration() const;
+    std::filesystem::path recordsPath() const;
+
+    const Assets& assets_;
+    Host& host_;
+    game::Configuration& configuration_;
+    std::filesystem::path userDirectory_;
+    std::vector<game::HoleInfo> holes_;
+    game::Records records_;
+    GameRequest request_;
+    game::GameMode recordsMode_ = game::GameMode::strokes;
+    game::Round recordsRound_ = game::Round::whole;
+};
+
+}  // namespace minigolf::ui

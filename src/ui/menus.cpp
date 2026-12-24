@@ -1,0 +1,559 @@
+#include "ui/menus.hpp"
+
+#include "core/data_locator.hpp"
+#include "game/session.hpp"
+#include "engine/course.hpp"
+#include "ui/scorecard.hpp"
+
+#include <algorithm>
+#include <array>
+#include <ctime>
+#include <iostream>
+#include <set>
+#include <stdexcept>
+#include <utility>
+
+namespace minigolf::ui {
+namespace {
+
+using game::GameMode;
+using game::Round;
+
+constexpr int kWidth = Canvas::kWidth;
+constexpr int kHeight = Canvas::kHeight;
+constexpr std::size_t kNine = 9;
+
+std::vector<game::HoleInfo> readHoles(const std::filesystem::path& gameDirectory) {
+    return game::parseHoleList(engine::openGameResources(gameDirectory)->read("HOLE.INF"));
+}
+
+std::string today() {
+    const std::time_t now = std::time(nullptr);
+    std::tm date{};
+#ifdef _WIN32
+    localtime_s(&date, &now);
+#else
+    localtime_r(&now, &date);
+#endif
+    std::array<char, 16> text{};
+    std::strftime(text.data(), text.size(), "%m/%d/%y", &date);
+    return text.data();
+}
+
+}  // namespace
+
+Menus::Menus(const Assets& assets, Host& host, game::Configuration& configuration,
+             std::filesystem::path userDirectory)
+    : assets_(assets),
+      host_(host),
+      configuration_(configuration),
+      userDirectory_(std::move(userDirectory)),
+      holes_(readHoles(assets.gameDirectory())) {
+    try {
+        records_ = game::loadRecords(recordsPath());
+    } catch (const std::runtime_error& error) {
+        std::cerr << recordsPath().string() << ": " << error.what() << '\n';
+    }
+}
+
+std::filesystem::path Menus::recordsPath() const { return userDirectory_ / "SCORES.BST"; }
+
+void Menus::saveConfiguration() const {
+    game::saveConfiguration(userDirectory_ / "MINIGOLF.INI", configuration_);
+}
+
+std::optional<GameRequest> Menus::chooseGame(Screen first) {
+    Screen screen = first;
+    for (;;) {
+        switch (screen) {
+            case Screen::main: screen = showMain(); break;
+            case Screen::newGame: screen = showNewGame(); break;
+            case Screen::holes: screen = showHoles(); break;
+            case Screen::moreHoles: screen = showMoreHoles(); break;
+            case Screen::preferences: screen = showPreferences(); break;
+            case Screen::records: screen = showRecords(); break;
+            case Screen::exit: return std::nullopt;
+            case Screen::signIn: {
+                const std::optional<Screen> next =
+                    request_.practice ? std::nullopt : showSignIn();
+                if (!next) {
+                    return request_;
+                }
+                screen = *next;
+                break;
+            }
+        }
+    }
+}
+
+bool Menus::confirm(std::uint32_t id, const Dialog* below) {
+    Dialog dialog(assets_, host_, id, 227, 156, below);
+    dialog.place(1, {28, 83, 68, 64});
+    dialog.place(2, {132, 85, 68, 64});
+    return dialog.wait() == Dialog::kOk;
+}
+
+Menus::Screen Menus::showMain() {
+    enum : int { play = 101, quick, website, scores, help, preferences, quit, multiplayer,
+                 practice = 1121 };
+    Dialog dialog(assets_, host_, 100, kWidth, kHeight);
+    dialog.place(play, {201, 208, 176, 163});
+    dialog.place(multiplayer, {13, 233, 188, 68}).enabled = false;
+    dialog.place(practice, {379, 184, 216, 67});
+    dialog.place(scores, {422, 297, 189, 89});
+    dialog.place(website, {444, 407, 182, 65});
+    dialog.place(preferences, {203, 370, 172, 63});
+    dialog.place(quit, {61, 357, 96, 111});
+    dialog.place(help, {6, 417, 56, 56});
+    dialog.focus(play);
+    for (;;) {
+        switch (dialog.wait()) {
+            case play: return Screen::newGame;
+            case scores: return Screen::records;
+            case preferences: return Screen::preferences;
+            case website: host_.openAddress(assets_.text(8000 + website)); break;
+            case practice: {
+                request_ = {};
+                request_.practice = true;
+                std::copy_if(holes_.begin(), holes_.end(), std::back_inserter(request_.holes),
+                             [](const game::HoleInfo& hole) { return hole.practice; });
+                request_.players = {{"Player", 1}};
+                return Screen::signIn;
+            }
+            case quit:
+            case Dialog::kCancel:
+                if (confirm(348, &dialog)) {
+                    return Screen::exit;
+                }
+                break;
+            default: break;
+        }
+    }
+}
+
+Menus::Screen Menus::showNewGame() {
+    enum : int { whole = 121, front, back, select, normal, byHole, race, help, mainMenu = 130 };
+    Dialog dialog(assets_, host_, 120, kWidth, kHeight);
+    dialog.place(whole, {385, 139, 196, 74});
+    dialog.place(front, {385, 216, 200, 78});
+    dialog.place(back, {388, 299, 200, 78});
+    dialog.place(select, {393, 383, 196, 72});
+    dialog.place(normal, {97, 332, 160, 36});
+    dialog.place(byHole, {96, 369, 124, 33});
+    dialog.place(race, {92, 406, 104, 27});
+    dialog.place(help, {7, 417, 56, 56});
+    dialog.place(mainMenu, {3, 4, 96, 75});
+    dialog.focus(whole);
+    request_ = {};
+    for (;;) {
+        dialog[normal].checked = request_.mode == GameMode::strokes;
+        dialog[byHole].checked = request_.mode == GameMode::skins;
+        dialog[race].checked = request_.mode == GameMode::time;
+        const int choice = dialog.wait();
+        switch (choice) {
+            case normal: request_.mode = GameMode::strokes; break;
+            case byHole: request_.mode = GameMode::skins; break;
+            case race: request_.mode = GameMode::time; break;
+            case select: return Screen::holes;
+            case mainMenu:
+            case Dialog::kCancel: return Screen::main;
+            case whole:
+            case front:
+            case back:
+                request_.holes = game::fullGame(holes_);
+                request_.round = static_cast<Round>(choice - whole);
+                request_.ranked = true;
+                if (choice == front) {
+                    request_.holes.resize(std::min(request_.holes.size(), kNine));
+                } else if (choice == back) {
+                    request_.holes.erase(request_.holes.begin(), request_.holes.begin() + kNine);
+                }
+                return Screen::signIn;
+            default: break;
+        }
+    }
+}
+
+Menus::Screen Menus::showHoles() {
+    enum : int { cancel = 141, help, more = 150 };
+    struct Place {
+        std::uint32_t id;
+        Rect area;
+    };
+    // In the order of the courses.
+    constexpr std::array<Place, 18> kPlaces = {{{143, {20, 284, 57, 65}},
+                                                {144, {84, 279, 37, 62}},
+                                                {145, {129, 275, 67, 59}},
+                                                {146, {200, 263, 64, 62}},
+                                                {148, {34, 353, 59, 47}},
+                                                {149, {100, 341, 46, 76}},
+                                                {147, {145, 339, 56, 53}},
+                                                {152, {206, 363, 50, 46}},
+                                                {151, {244, 320, 57, 53}},
+                                                {153, {309, 268, 68, 75}},
+                                                {156, {381, 293, 56, 46}},
+                                                {158, {440, 295, 72, 63}},
+                                                {157, {516, 302, 84, 46}},
+                                                {154, {325, 342, 56, 61}},
+                                                {155, {390, 375, 41, 65}},
+                                                {159, {434, 375, 72, 72}},
+                                                {160, {523, 357, 84, 49}},
+                                                {161, {511, 412, 52, 44}}}};
+    Dialog dialog(assets_, host_, 140, kWidth, kHeight);
+    dialog.place(cancel, {7, 3, 92, 73});
+    dialog.place(help, {4, 425, 52, 51});
+    dialog.place(more, {202, 409, 124, 71});
+    for (const Place& place : kPlaces) {
+        dialog.place(place.id, place.area);
+    }
+    for (;;) {
+        const int choice = dialog.wait();
+        if (choice == cancel || choice == Dialog::kCancel) {
+            return Screen::newGame;
+        }
+        if (choice == more) {
+            return Screen::moreHoles;
+        }
+        const auto chosen = std::find_if(kPlaces.begin(), kPlaces.end(), [&](const Place& place) {
+            return static_cast<int>(place.id) == choice;
+        });
+        if (chosen != kPlaces.end()) {
+            const auto courses = game::fullGame(holes_);
+            request_.holes = {courses.at(static_cast<std::size_t>(chosen - kPlaces.begin()))};
+            request_.round = Round::whole;
+            request_.ranked = false;
+            request_.practice = false;
+            return Screen::signIn;
+        }
+    }
+}
+
+Menus::Screen Menus::showMoreHoles() {
+    enum : int { list = 1134, preview = 1138 };
+    Dialog dialog(assets_, host_, 379, 450, 350);
+    dialog.place(Dialog::kOk, {347, 5, 96, 74});
+    dialog.place(Dialog::kCancel, {6, 5, 96, 74});
+    const auto courses = game::findExtraCourses(assets_.gameDirectory(), holes_);
+    Control& names = dialog.placeList(list, {30, 100, 200, 200});
+    for (const game::ExtraCourse& course : courses) {
+        names.choices.push_back(course.hole.title);
+    }
+    names.value = 0;
+    dialog[Dialog::kOk].enabled = !courses.empty();
+    for (;;) {
+        const auto selected = static_cast<std::size_t>(dialog[list].value);
+        if (selected < courses.size() && courses[selected].picture) {
+            dialog.placeImage(preview, {280, 100, 84, 84}, &*courses[selected].picture);
+        }
+        const int choice = dialog.wait();
+        if (choice == Dialog::kCancel) {
+            return Screen::holes;
+        }
+        if (choice == Dialog::kOk && !courses.empty()) {
+            request_.holes = {courses[static_cast<std::size_t>(dialog[list].value)].hole};
+            request_.round = Round::whole;
+            request_.ranked = false;
+            request_.practice = false;
+            return Screen::signIn;
+        }
+    }
+}
+
+// Returns 0 to go back.
+int Menus::askPlayerCount() {
+    enum : int { back = 1080, one = 1085, two, three, four };
+    Dialog dialog(assets_, host_, 287, 537, 202);
+    dialog.place(one, {68, 102, 128, 88}).enabled = request_.mode != GameMode::skins;
+    dialog.place(two, {208, 102, 88, 88});
+    dialog.place(three, {310, 102, 88, 88});
+    dialog.place(four, {410, 102, 88, 88});
+    dialog.place(back, {11, 3, 88, 80});
+    dialog.focus(request_.mode != GameMode::skins ? one : two);
+    for (;;) {
+        const int choice = dialog.wait();
+        if (choice == back || choice == Dialog::kCancel) {
+            return 0;
+        }
+        if (choice >= one && choice <= four) {
+            return choice - one + 1;
+        }
+    }
+}
+
+// Returns false to go back.
+bool Menus::askPlayer(std::size_t player) {
+    enum : int { next = 1382, back = 1381, name = 1380, red = 1383, blue, yellow, white,
+                 picture = 1120 };
+    Dialog dialog(assets_, host_, 288, 537, 249);
+    dialog.place(next, {445, 5, 88, 80});
+    dialog.place(back, {2, 3, 88, 80});
+    Control& edit = dialog.placeEdit(name, {81, 119, 376, 24});
+    edit.longestText = game::Configuration::kLongestName;
+    edit.text = configuration_.names.at(player);
+    edit.choices.assign(configuration_.names.begin(), configuration_.names.end());
+    dialog.place(picture + static_cast<std::uint32_t>(player), {246, 14, 24, 24});
+    const std::array<Rect, 4> places = {
+        {{92, 155, 80, 80}, {175, 155, 80, 80}, {257, 155, 80, 80}, {339, 155, 80, 80}}};
+    int color = 0;
+    for (int id = white; id >= red; --id) {
+        const auto used = [&](const game::Match::Entrant& other) {
+            return other.color == id - red + 1;
+        };
+        const bool free =
+            std::none_of(request_.players.begin(), request_.players.end(), used);
+        dialog.place(static_cast<std::uint32_t>(id), places[static_cast<std::size_t>(id - red)])
+            .enabled = free;
+        color = free ? id : color;
+    }
+    dialog.focus(name);
+    for (;;) {
+        for (int id = red; id <= white; ++id) {
+            dialog[static_cast<std::uint32_t>(id)].checked = id == color;
+        }
+        const int choice = dialog.wait();
+        if (choice == back || choice == Dialog::kCancel) {
+            return false;
+        }
+        if (choice >= red && choice <= white) {
+            color = choice;
+        }
+        const std::string& text = dialog[name].text;
+        if ((choice == next || choice == Dialog::kOk) && !text.empty()) {
+            const auto sameName = [&text](const game::Match::Entrant& other) {
+                return other.name == text;
+            };
+            if (std::any_of(request_.players.begin(), request_.players.end(), sameName)) {
+                Dialog notice(assets_, host_, 372, 227, 156, &dialog);
+                notice.place(Dialog::kOk, {(227 - 64) / 2, 85, 64, 63});
+                notice.wait();
+                dialog[name].replaceText = true;
+                continue;
+            }
+            configuration_.rename(player, text);
+            request_.players.push_back({text, color - red + 1});
+            return true;
+        }
+    }
+}
+
+std::optional<Menus::Screen> Menus::showSignIn() {
+    for (;;) {
+        request_.players.clear();
+        const int count = askPlayerCount();
+        if (count == 0) {
+            return request_.ranked ? Screen::newGame : Screen::holes;
+        }
+        while (static_cast<int>(request_.players.size()) < count) {
+            if (askPlayer(request_.players.size())) {
+                continue;
+            }
+            if (request_.players.empty()) {
+                break;
+            }
+            request_.players.pop_back();
+        }
+        if (!request_.players.empty()) {
+            saveConfiguration();
+            return std::nullopt;
+        }
+    }
+}
+
+Menus::Screen Menus::showPreferences() {
+    enum : int { ok = 1430, cancel, sound, music, ambient, targeting, musicVolume, soundVolume,
+                 brightness, announcer, voices, help };
+    Dialog dialog(assets_, host_, 180, kWidth, kHeight);
+    dialog.place(ok, {2, 6, 88, 66});
+    dialog.place(cancel, {15, 212, 92, 51});
+    dialog.place(sound, {278, 374, 48, 39});
+    dialog.place(music, {223, 375, 48, 39});
+    dialog.place(ambient, {513, 152, 52, 48});
+    dialog.place(targeting, {412, 206, 104, 67});
+    dialog.place(announcer, {397, 273, 140, 52});
+    dialog.place(voices, {402, 333, 116, 52});
+    dialog.place(help, {9, 404, 60, 62});
+    dialog.placeSlider(musicVolume, {226, 159, 32, 200});
+    dialog.placeSlider(soundVolume, {281, 163, 32, 200});
+    dialog.placeSlider(brightness, {171, 157, 32, 200});
+
+    game::Configuration& now = configuration_;
+    game::Settings& settings = now.settings;
+    const game::Configuration before = now;
+    const auto position = [](int value) {
+        return std::clamp(10 - value / 10, 0, Dialog::kSliderSteps);
+    };
+    const auto value = [&dialog](std::uint32_t id) { return (10 - dialog[id].value) * 10; };
+    dialog[musicVolume].value = position(now.musicVolume);
+    dialog[soundVolume].value = position(now.soundVolume);
+    dialog[brightness].value = position(now.brightness);
+    for (;;) {
+        dialog[sound].checked = now.sound;
+        dialog[music].checked = now.music;
+        dialog[ambient].checked = settings.optionalModels;
+        dialog[targeting].checked = settings.targeting != 0;
+        dialog[announcer].checked = settings.announcer;
+        dialog[voices].checked = settings.ambientSounds;
+        switch (dialog.wait()) {
+            case ok:
+            case Dialog::kOk: saveConfiguration(); return Screen::main;
+            case cancel:
+            case Dialog::kCancel:
+                now = before;
+                host_.applyPreferences(now);
+                return Screen::main;
+            case sound: now.sound = !now.sound; break;
+            case music: now.music = !now.music; break;
+            case ambient: settings.optionalModels = !settings.optionalModels; break;
+            case targeting: settings.targeting = settings.targeting == 0 ? 1 : 0; break;
+            case announcer: settings.announcer = !settings.announcer; break;
+            case voices: settings.ambientSounds = !settings.ambientSounds; break;
+            case musicVolume: now.musicVolume = value(musicVolume); break;
+            case soundVolume: now.soundVolume = value(soundVolume); break;
+            case brightness: now.brightness = value(brightness); break;
+            default: break;
+        }
+        host_.applyPreferences(now);
+    }
+}
+
+Menus::Screen Menus::showRecords() {
+    enum : int { whole = 1300, front, back, reset = 1304, normal, byHole, race };
+    Dialog dialog(assets_, host_, 371, kWidth, kHeight);
+    dialog.place(Dialog::kOk, {4, 4, 96, 83});
+    dialog.place(whole, {118, 371, 128, 100});
+    dialog.place(front, {246, 370, 127, 100});
+    dialog.place(back, {373, 371, 128, 100});
+    dialog.place(reset, {251, 311, 128, 31});
+    for (const std::uint32_t id : {normal, byHole, race}) {
+        dialog.place(id, {484, 73, 76, 45});
+    }
+    dialog.focus(Dialog::kOk);
+    for (;;) {
+        dialog[whole].checked = recordsRound_ == Round::whole;
+        dialog[front].checked = recordsRound_ == Round::front;
+        dialog[back].checked = recordsRound_ == Round::back;
+        dialog[normal].visible = recordsMode_ == GameMode::strokes;
+        dialog[byHole].visible = recordsMode_ == GameMode::skins;
+        dialog[race].visible = recordsMode_ == GameMode::time;
+        dialog.clearTexts();
+        addRecords(dialog, records_, recordsMode_, recordsRound_);
+        const int choice = dialog.wait();
+        switch (choice) {
+            case Dialog::kOk:
+            case Dialog::kCancel: return Screen::main;
+            case whole:
+            case front:
+            case back: recordsRound_ = static_cast<Round>(choice - whole); break;
+            case reset:
+                records_.reset();
+                game::saveRecords(recordsPath(), records_);
+                break;
+            case normal:
+                recordsMode_ = GameMode::skins;
+                dialog.focus(byHole);
+                break;
+            case byHole:
+                recordsMode_ = GameMode::time;
+                dialog.focus(race);
+                break;
+            case race:
+                recordsMode_ = GameMode::strokes;
+                dialog.focus(normal);
+                break;
+            default: break;
+        }
+    }
+}
+
+Menus::Action Menus::showOptions(const game::Match& match, bool practice) {
+    enum : int { resume = 201, mainMenu, restart, otherHole, realPutting, barPutting, aimLine,
+                 powerBar, giveUp };
+    Dialog dialog(assets_, host_, 200, 373, 230);
+    const bool singleHole = match.holes().size() == 1;
+    dialog.place(resume, {37, 57, 224, 25});
+    dialog.place(mainMenu, {42, 82, 252, 29});
+    dialog.place(restart, {46, 112, 228, 23});
+    if (singleHole) {
+        dialog.place(otherHole, {51, 134, 188, 26}).enabled = !practice;
+    } else {
+        dialog.place(giveUp, {52, 134, 196, 26});
+    }
+    dialog.place(realPutting, {196, 175, 96, 17});
+    dialog.place(barPutting, {200, 158, 96, 17});
+    dialog.place(aimLine, {74, 159, 112, 16});
+    dialog.place(powerBar, {79, 175, 100, 17});
+    dialog.focus(resume);
+    auto& player =
+        configuration_.settings.players.at(static_cast<std::size_t>(match.players().current));
+    for (;;) {
+        dialog[realPutting].checked = !player.barControl;
+        dialog[barPutting].checked = player.barControl;
+        dialog[aimLine].checked = player.aimLine;
+        dialog[powerBar].enabled = player.barControl;
+        dialog[powerBar].checked = player.barControl && player.powerBar;
+        switch (dialog.wait()) {
+            case resume:
+            case Dialog::kOk:
+            case Dialog::kCancel: saveConfiguration(); return Action::resume;
+            case mainMenu:
+                if (practice || confirm(373, &dialog)) {
+                    saveConfiguration();
+                    return Action::mainMenu;
+                }
+                break;
+            case restart:
+                if (confirm(374, &dialog)) {
+                    saveConfiguration();
+                    return Action::restart;
+                }
+                break;
+            case otherHole: saveConfiguration(); return Action::otherHole;
+            case giveUp:
+                if (confirm(375, &dialog)) {
+                    saveConfiguration();
+                    return Action::giveUp;
+                }
+                break;
+            case realPutting: player.barControl = false; break;
+            case barPutting: player.barControl = true; break;
+            case aimLine: player.aimLine = !player.aimLine; break;
+            case powerBar: player.powerBar = !player.powerBar; break;
+            default: break;
+        }
+    }
+}
+
+bool Menus::confirmPractice() { return confirm(370, nullptr); }
+
+void Menus::showScorecard(const game::Match& match, const GameRequest& request) {
+    enum : int { resume = 1403, title = 1122 };
+    Dialog dialog(assets_, host_, 369, kWidth, kHeight);
+    dialog.place(resume, {529, 1, 100, 80});
+    dialog.place(title, {150, 19, 337, 41});
+    addScores(dialog, match, request.round);
+    dialog.wait();
+}
+
+Menus::Next Menus::showResults(const game::Match& match, const GameRequest& request) {
+    const bool record = request.ranked && records_.add(match, request.round, today());
+    if (record) {
+        game::saveRecords(recordsPath(), records_);
+        recordsMode_ = request.mode;
+        recordsRound_ = request.round;
+    }
+    enum : int { mainMenu = 1400, again };
+    Dialog dialog(assets_, host_, 220, kWidth, kHeight);
+    dialog.place(again, {9, 3, 100, 81});
+    dialog.place(mainMenu, {530, 3, 100, 81});
+    addScores(dialog, match, request.round);
+    for (;;) {
+        switch (dialog.wait()) {
+            case again: return Next::sameGame;
+            case mainMenu:
+            case Dialog::kCancel: return record ? Next::records : Next::mainMenu;
+            default: break;
+        }
+    }
+}
+
+}  // namespace minigolf::ui

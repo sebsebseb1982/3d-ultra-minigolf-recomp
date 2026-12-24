@@ -25,17 +25,20 @@ Session::Session(const Setup& setup, SoundOutput& sound)
              }),
       palette_(&leaderboard_.palette()) {}
 
+Session::~Session() { sound_.setCourse(nullptr); }
+
 std::unique_ptr<Simulation> Session::loadCourse(const HoleInfo& hole, PlayerTable& players) {
     renderer_.reset();
     depth_.clear();
+    sound_.setCourse(nullptr);
     files_ = std::make_unique<engine::Course>(gameDirectory_, hole.file);
+    sound_.setCourse(files_.get());
     auto course = std::make_unique<Simulation>(
         CourseData(files_->read(".CS")), Geometry(files_->read(".MOD")),
         graphics_.putterThickness(),
         Simulation::Dependencies{players, settings_, sound_, random_, mouseTrail_});
     renderer_.emplace(*files_, graphics_, *course);
     renderer_->setBrightness(brightness_);
-    renderer_->setMetalPutter(metalPutter_);
     return course;
 }
 
@@ -71,13 +74,6 @@ void Session::setBrightness(int brightness) {
     brightness_ = std::clamp(brightness, 1, 100);
     if (renderer_) {
         renderer_->setBrightness(brightness_);
-    }
-}
-
-void Session::setMetalPutter(bool metal) {
-    metalPutter_ = metal;
-    if (renderer_) {
-        renderer_->setMetalPutter(metal);
     }
 }
 

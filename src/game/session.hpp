@@ -29,6 +29,7 @@ public:
     };
 
     Session(const Setup& setup, SoundOutput& sound);
+    ~Session();
     Session(const Session&) = delete;
     Session& operator=(const Session&) = delete;
 
@@ -44,7 +45,6 @@ public:
     Settings& settings() noexcept { return settings_; }
     // Brightness from 1 to 100; 50 leaves the colors of the files.
     void setBrightness(int brightness);
-    void setMetalPutter(bool metal);
     MouseTrail& mouseTrail() noexcept { return mouseTrail_; }
 
 private:
@@ -59,7 +59,6 @@ private:
     Random random_;
     MouseTrail mouseTrail_;
     int brightness_ = 50;
-    bool metalPutter_ = true;
     std::unique_ptr<engine::Course> files_;
     std::vector<std::uint16_t> depth_;  // Of the last frame of the course.
     Match match_;

@@ -28,6 +28,12 @@ public:
     // Place of the mouse in the frame, which can be outside of it.
     void mousePosition(int& x, int& y) const;
     void moveMouse(int x, int y);
+    void confineMouse(bool confined);
+    void toggleFullscreen();
+
+    // The controller in use, if any.
+    SDL_GameController* controller() const noexcept;
+    void openController(int index);
 
 private:
     // Declared first so that SDL_Quit runs after everything else is destroyed.

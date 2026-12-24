@@ -72,6 +72,8 @@ public:
     // Result of a player: strokes, seconds or skins according to the mode.
     std::uint32_t score(int player, std::size_t hole) const;
     std::uint32_t totalScore(int player) const;
+    // Strokes and penalties, whatever the mode.
+    std::uint32_t strokes(int player, std::size_t hole) const;
 
     void restartHole();       // FUN_0040d250
     void giveUp();            // FUN_0040d6d0

@@ -130,7 +130,7 @@ struct Settings {
     struct PlayerSettings {
         bool powerBar = true;     // Display of the power bar.
         bool barControl = true;   // Else the real putting mode.
-        bool aimLine = true;
+        bool aimLine = false;
     };
     std::array<PlayerSettings, kMaximumPlayers + 1> players;
 };
@@ -196,6 +196,8 @@ public:
     void setFlags(std::uint32_t flags) noexcept { flags_ |= flags; }
 
     bool selectCamera(std::int64_t camera);  // FUN_0040f9d0
+    // Changes how the current player shoots.
+    void setRealPutting(bool real) noexcept { putter_.realPutting = real; }
     void setTracking(bool tracking) noexcept { tracking_ = tracking; }
     void returnCamera();                     // FUN_0040fb50
     bool project(const Vec3& point, float size, ScreenPoint& result) const;

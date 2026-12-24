@@ -101,6 +101,29 @@ void SdlDisplay::moveMouse(int x, int y) {
     SDL_WarpMouseInWindow(window_.get(), windowX, windowY);
 }
 
+void SdlDisplay::confineMouse(bool confined) {
+    SDL_SetWindowMouseGrab(window_.get(), confined ? SDL_TRUE : SDL_FALSE);
+}
+
+void SdlDisplay::toggleFullscreen() {
+    const bool fullscreen = (SDL_GetWindowFlags(window_.get()) & SDL_WINDOW_FULLSCREEN) != 0;
+    if (SDL_SetWindowFullscreen(window_.get(),
+                                fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP) != 0) {
+        std::cerr << "Full screen: " << SDL_GetError() << '\n';
+    }
+}
+
+SDL_GameController* SdlDisplay::controller() const noexcept {
+    return controller_ && SDL_GameControllerGetAttached(controller_.get()) ? controller_.get()
+                                                                           : nullptr;
+}
+
+void SdlDisplay::openController(int index) {
+    if (controller() == nullptr) {
+        controller_.reset(SDL_GameControllerOpen(index));
+    }
+}
+
 void saveFrame(const std::filesystem::path& path, const std::vector<std::uint32_t>& pixels) {
     requireFrame(pixels);
     if (std::filesystem::exists(path)) {

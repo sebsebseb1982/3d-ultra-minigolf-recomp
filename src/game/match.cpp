@@ -88,6 +88,10 @@ std::uint32_t Match::par(std::size_t hole) const {
     return players_.mode == GameMode::time ? info.parSeconds : info.par;
 }
 
+std::uint32_t Match::strokes(int player, std::size_t hole) const {
+    return strokes_.at(static_cast<std::size_t>(player)).at(hole);
+}
+
 std::uint32_t Match::score(int player, std::size_t hole) const {
     return scores_.at(static_cast<std::size_t>(player)).at(hole);
 }
