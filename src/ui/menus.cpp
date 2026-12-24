@@ -119,7 +119,7 @@ Menus::Screen Menus::showMain() {
     dialog.place(practice, {379, 184, 216, 67});
     dialog.place(scores, {422, 297, 189, 89});
     // The site of Sierra is gone: the button opens that of the port instead.
-    dialog.place(website, {444, 407, 182, 65});
+    dialog.place(website, {444, 407, 182, 65}).tip = kProjectPage;
     dialog.place(preferences, {203, 370, 172, 63});
     dialog.place(quit, {61, 357, 96, 111});
     dialog.place(help, {6, 417, 56, 56});
@@ -153,7 +153,7 @@ Menus::Screen Menus::showMain() {
             case play: return Screen::newGame;
             case scores: return Screen::records;
             case preferences: return Screen::preferences;
-            case website: host_.openAddress(assets_.text(8000 + website)); break;
+            case website: host_.openAddress(kProjectPage); break;
             case practice: {
                 request_ = {};
                 request_.practice = true;
