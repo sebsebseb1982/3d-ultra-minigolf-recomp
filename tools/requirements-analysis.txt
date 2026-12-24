@@ -1,0 +1,4 @@
+pefile==2024.8.26
+capstone==5.0.9
+pycdlib==1.23.0
+pyelftools==0.33

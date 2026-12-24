@@ -1,0 +1,13 @@
+Place your own 3D Ultra Minigolf v1.1 game files in this directory.
+
+Expected layout:
+  MINIGOLF.EXE
+  DATA/*.RBX
+  MID/*.MID
+  *.DLX
+  *.TTF
+  *.BMP
+
+The original game files are not included in this project and must not be
+committed or redistributed. The runtime will use a case-insensitive lookup so
+that the original Windows filenames also work on Linux and PortMaster.

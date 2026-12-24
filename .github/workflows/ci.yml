@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python-tools:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/requirements-analysis.txt
+      - run: python tools/check_python_deps.py
+      - run: python -m unittest discover -s tests -v
+
+  windows-x64:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/requirements-analysis.txt
+      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=TRUE
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
+
+  linux-x64:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ libsdl2-dev
+      - run: python -m pip install -r tools/requirements-analysis.txt
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+
+  linux-x64-cross:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/requirements-portmaster.txt
+      - run: python tools/linux/build.py
+      - run: python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-data --expected-machine x86_64
+      - run: python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-core-tests --expected-machine x86_64
+      - run: python tools/portmaster/inspect_elf.py build-linux-x64-zig/minigolf-resource-tests --expected-machine x86_64
+
+  portmaster-aarch64:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/requirements-portmaster.txt
+      - run: python tools/portmaster/build.py
+      - run: python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped --output minigolf-elf.json
+      - run: python tools/portmaster/inspect_elf.py build-portmaster/minigolf-data --require-stripped --output minigolf-data-elf.json
+      - run: bash -n "tools/portmaster/port/3D Ultra Minigolf.sh"
+      - run: python -m json.tool tools/portmaster/port/port.json > /dev/null
+      - run: python tools/portmaster/package.py --allow-wip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minigolf-portmaster-wip-smoke
+          path: |
+            dist/3d-ultra-minigolf-wip.zip
+            dist/3d-ultra-minigolf-wip.zip.sha256
+            minigolf-elf.json
+            minigolf-data-elf.json

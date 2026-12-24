@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<gameList>
+  <game>
+    <path>./3D Ultra Minigolf.sh</path>
+    <name>3D Ultra Minigolf (WIP smoke test)</name>
+    <desc>Experimental SDL2 reconstruction foundation. Graphics smoke test only; gameplay is not implemented. Original v1.1 data is required for data validation.</desc>
+    <releasedate>19970101T000000</releasedate>
+    <developer>Dynamix</developer>
+    <publisher>Sierra On-Line</publisher>
+    <genre>Sports</genre>
+    <image>./3d-ultra-minigolf/cover.png</image>
+  </game>
+</gameList>

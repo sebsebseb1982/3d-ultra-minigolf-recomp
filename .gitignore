@@ -1,0 +1,38 @@
+# Original game material: never commit or package it
+/iso/
+/patched-game-1.1/
+/data/*
+!/data/PUT_GAME_DATA_HERE.txt
+
+# Local analysis and generated decompilation (may contain proprietary code)
+/analysis/
+/decompilation/
+*.gpr
+*.rep
+
+# Build products and local tools
+/build*/
+/out/
+/.tools/
+/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Test, CI and packaging output
+/.pytest_cache/
+/dist/
+/minigolf-elf.json
+/minigolf-data-elf.json
+/tools/portmaster/port/screenshot.png
+/tools/portmaster/port/cover.png
+*.zip
+*.zip.sha256
+*.tar.gz
+*.part

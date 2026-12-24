@@ -1,0 +1,3 @@
+ziglang==0.16.0
+ninja==1.13.2
+pyelftools==0.33

@@ -1,0 +1,23 @@
+Static runtime notices for the PortMaster AArch64 binaries
+==========================================================
+
+The Release binaries produced by tools/portmaster/build.py with Zig 0.16.0
+statically include C++/runtime support from the Zig distribution:
+
+- libc++ and libc++abi: Apache License 2.0 with LLVM Exceptions;
+- libunwind: Apache License 2.0 with LLVM Exceptions;
+- compiler_rt: implemented as Zig sources in this Zig distribution and covered
+  by the Zig MIT license supplied in ZIG-LICENSE.txt.
+
+The corresponding license texts are copied verbatim from these files in the
+pinned ziglang 0.16.0 Python distribution:
+
+- ziglang/LICENSE -> ZIG-LICENSE.txt
+- ziglang/lib/libcxx/LICENSE.TXT -> LIBCXX-LICENSE.txt
+- ziglang/lib/libcxxabi/LICENSE.TXT -> LIBCXXABI-LICENSE.txt
+- ziglang/lib/libunwind/LICENSE.TXT -> LIBUNWIND-LICENSE.txt
+
+No separate compiler_rt license file is present in that distribution. The Zig
+license and the LLVM license texts above are included in the package's
+licenses/ directory. SDL2 and glibc are supplied by the target firmware and are
+not relicensed or bundled by this project.

@@ -1,0 +1,19 @@
+{
+  "version": 4,
+  "name": "3d-ultra-minigolf.zip",
+  "items": ["3D Ultra Minigolf.sh", "3d-ultra-minigolf"],
+  "items_opt": null,
+  "attr": {
+    "title": "3D Ultra Minigolf (WIP smoke test)",
+    "porter": "local-wip",
+    "desc": "Experimental SDL2 reconstruction foundation for 3D Ultra Minigolf. This package runs a graphics smoke test only; gameplay is not implemented.",
+    "inst": "WIP ONLY. Copy your own v1.1 files to ports/3d-ultra-minigolf/data. The launcher checks their layout and runs a 300-frame SDL2 test, not the game.",
+    "genres": ["sports"],
+    "image": {},
+    "rtr": false,
+    "exp": true,
+    "runtime": null,
+    "reqs": [],
+    "arch": ["aarch64"]
+  }
+}
