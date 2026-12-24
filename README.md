@@ -181,6 +181,10 @@ python tools/decompile.py --output analysis/decompilation/run2
 python tools/decompile.py --output analysis/decompilation/run3 --keep-project analysis/ghidra-run3
 ```
 
+Ajouter `--parameter-id` pour retrouver les arguments passés dans les registres
+(`__fastcall`, `__thiscall`) : l'export est plus lent, mais les appels deviennent
+lisibles.
+
 `GHIDRA_INSTALL_DIR` ou `--ghidra` permet de sélectionner l'installation. Le
 script vérifie le SHA-256 avant/après et ne lance jamais le jeu. Les deux
 répertoires de sortie doivent être nouveaux.
