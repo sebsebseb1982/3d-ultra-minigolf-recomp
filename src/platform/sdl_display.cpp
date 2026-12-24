@@ -1,0 +1,104 @@
+#include "platform/sdl_display.hpp"
+
+#include "platform/pixel.hpp"
+
+#include <iostream>
+#include <stdexcept>
+
+namespace minigolf {
+namespace {
+
+constexpr int kPitch = SdlDisplay::kWidth * static_cast<int>(sizeof(std::uint32_t));
+
+[[noreturn]] void fail(const char* operation) {
+    throw std::runtime_error(std::string(operation) + ": " + SDL_GetError());
+}
+
+void requireFrame(const std::vector<std::uint32_t>& pixels) {
+    if (pixels.size() != static_cast<std::size_t>(SdlDisplay::kWidth) * SdlDisplay::kHeight) {
+        throw std::invalid_argument("A frame has 640x480 pixels");
+    }
+}
+
+}  // namespace
+
+SdlDisplay::Session::Session() {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
+        fail("SDL_Init");
+    }
+}
+
+SdlDisplay::Session::~Session() { SDL_Quit(); }
+
+SdlDisplay::SdlDisplay(const std::string& title)
+    : window_(SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                               kWidth, kHeight, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE),
+              &SDL_DestroyWindow),
+      renderer_(nullptr, &SDL_DestroyRenderer),
+      texture_(nullptr, &SDL_DestroyTexture),
+      controller_(nullptr, &SDL_GameControllerClose) {
+    if (!window_) {
+        fail("SDL_CreateWindow");
+    }
+    renderer_.reset(SDL_CreateRenderer(window_.get(), -1, SDL_RENDERER_ACCELERATED));
+    if (!renderer_) {
+        renderer_.reset(SDL_CreateRenderer(window_.get(), -1, SDL_RENDERER_SOFTWARE));
+    }
+    if (!renderer_) {
+        fail("SDL_CreateRenderer");
+    }
+    if (SDL_RenderSetLogicalSize(renderer_.get(), kWidth, kHeight) != 0) {
+        fail("SDL_RenderSetLogicalSize");
+    }
+    SDL_RendererInfo info{};
+    if (SDL_GetRendererInfo(renderer_.get(), &info) == 0) {
+        std::cout << "Renderer: " << info.name << '\n';
+    }
+    texture_.reset(SDL_CreateTexture(renderer_.get(), kSdlPixelFormat,
+                                     SDL_TEXTUREACCESS_STREAMING, kWidth, kHeight));
+    if (!texture_) {
+        fail("SDL_CreateTexture");
+    }
+    for (int index = 0; index < SDL_NumJoysticks() && !controller_; ++index) {
+        if (SDL_IsGameController(index)) {
+            controller_.reset(SDL_GameControllerOpen(index));
+        }
+    }
+}
+
+SdlDisplay::~SdlDisplay() = default;
+
+void SdlDisplay::setTitle(const std::string& title) {
+    SDL_SetWindowTitle(window_.get(), title.c_str());
+}
+
+void SdlDisplay::present(const std::vector<std::uint32_t>& pixels) {
+    requireFrame(pixels);
+    if (SDL_UpdateTexture(texture_.get(), nullptr, pixels.data(), kPitch) != 0 ||
+        SDL_RenderClear(renderer_.get()) != 0 ||
+        SDL_RenderCopy(renderer_.get(), texture_.get(), nullptr, nullptr) != 0) {
+        fail("SDL rendering");
+    }
+    SDL_RenderPresent(renderer_.get());
+}
+
+void saveFrame(const std::filesystem::path& path, const std::vector<std::uint32_t>& pixels) {
+    requireFrame(pixels);
+    if (std::filesystem::exists(path)) {
+        throw std::runtime_error("File already exists: " + path.string());
+    }
+    // SDL never writes to the pixels of a surface that is only saved.
+    std::unique_ptr<SDL_Surface, decltype(&SDL_FreeSurface)> surface(
+        SDL_CreateRGBSurfaceWithFormatFrom(const_cast<std::uint32_t*>(pixels.data()),
+                                           SdlDisplay::kWidth, SdlDisplay::kHeight, 32, kPitch,
+                                           kSdlPixelFormat),
+        &SDL_FreeSurface);
+    std::unique_ptr<SDL_Surface, decltype(&SDL_FreeSurface)> opaque(
+        surface ? SDL_ConvertSurfaceFormat(surface.get(), SDL_PIXELFORMAT_BGR24, 0) : nullptr,
+        &SDL_FreeSurface);
+    if (!opaque || SDL_SaveBMP(opaque.get(), path.string().c_str()) != 0) {
+        fail("Saving the frame");
+    }
+}
+
+}  // namespace minigolf

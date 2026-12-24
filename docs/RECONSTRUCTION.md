@@ -109,9 +109,25 @@ python tools/map_source_modules.py \
 `src/core/lzo.cpp` et `src/core/bmx.cpp` réécrivent `FUN_00425d80`,
 `FUN_00444270` et la lecture RLE de `FUN_0040a5b0` ; voir `docs/FORMATS.md`. Le
 code original ne vérifie aucune borne : la version C++ rejette les flux
-tronqués, les tailles incohérentes et les lignes trop longues. Le mélange à
-l'écran (`FUN_0040a4f0`, `FUN_0040a5b0`), la mise à l'échelle (`FUN_00409b30`,
-`FUN_00409e50`, `FUN_0040a110`) et les régions sales restent à reconstruire.
+tronqués, les tailles incohérentes et les lignes trop longues.
+
+## Affichage d'une scène
+
+- `src/engine/scene.cpp` : tables de caméras, modèles et vues du CS ;
+- `src/engine/screen.cpp` : image 640×480 en 8 bits et profondeur 16 bits
+  (`FUN_00421dc0`, `FUN_00431278`, `FUN_0040a5b0`) ;
+- `src/engine/course.cpp` : ressources et palette d'un parcours, puis rendu
+  (`FUN_004224e0`, `FUN_00421ea0`) ;
+- `src/platform/course_viewer.cpp` : visionneuse `minigolf --view`.
+
+La visionneuse n'est pas le jeu. Sans VM, elle ne sait pas quels modèles sont
+visibles : elle montre tous ceux qui ont une vue pour la caméra courante et fait
+défiler leurs états à un rythme arbitraire (environ 10 par seconde). Les modèles
+communs à toutes les caméras sont masqués, leur position dépendant du jeu.
+
+Restent à reconstruire : les modèles placés en 3D, la mise à l'échelle
+(`FUN_00409b30`, `FUN_00409e50`, `FUN_0040a110`), les tables de recoloration et
+les régions sales.
 
 ## Format de pixel SDL
 

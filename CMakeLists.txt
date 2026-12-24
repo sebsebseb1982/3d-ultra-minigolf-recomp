@@ -13,13 +13,18 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(minigolf_core STATIC
     src/core/bmx.cpp
     src/core/lzo.cpp
+    src/core/palette.cpp
+    src/core/pe_resource.cpp
     src/core/rbx.cpp
     src/core/data_locator.cpp
 )
 target_include_directories(minigolf_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 add_library(minigolf_engine STATIC
+    src/engine/course.cpp
     src/engine/resource.cpp
+    src/engine/scene.cpp
+    src/engine/screen.cpp
 )
 target_link_libraries(minigolf_engine PUBLIC minigolf_core)
 
@@ -74,7 +79,12 @@ if(MINIGOLF_BUILD_SDL)
         endif()
     endif()
 
-    add_executable(minigolf src/main.cpp src/platform/sdl_platform.cpp)
+    add_executable(minigolf
+        src/main.cpp
+        src/platform/course_viewer.cpp
+        src/platform/sdl_display.cpp
+        src/platform/sdl_platform.cpp
+    )
     target_link_libraries(minigolf PRIVATE minigolf_engine ${MINIGOLF_SDL2_TARGET})
     target_compile_definitions(minigolf PRIVATE MINIGOLF_VERSION="${PROJECT_VERSION}")
     if(TARGET SDL2::SDL2main)
@@ -116,6 +126,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-resource-tests tests/resource_tests.cpp)
     target_link_libraries(minigolf-resource-tests PRIVATE minigolf_engine)
     add_test(NAME resource COMMAND minigolf-resource-tests)
+
+    add_executable(minigolf-scene-tests tests/scene_tests.cpp)
+    target_link_libraries(minigolf-scene-tests PRIVATE minigolf_engine)
+    add_test(NAME scene COMMAND minigolf-scene-tests)
 
     set(MINIGOLF_PYTHON_EXECUTABLE "" CACHE FILEPATH "Optional explicit Python for tool tests")
     if(MINIGOLF_PYTHON_EXECUTABLE)

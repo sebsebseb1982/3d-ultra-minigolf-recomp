@@ -1,6 +1,7 @@
 #include "core/bmx.hpp"
 #include "core/data_locator.hpp"
 #include "core/rbx.hpp"
+#include "engine/course.hpp"
 #include "engine/resource.hpp"
 
 #include <algorithm>
@@ -26,6 +27,7 @@ void usage(const char* executable) {
               << "  " << executable << " verify ARCHIVE.RBX\n"
               << "  " << executable << " extract ARCHIVE.RBX OUTPUT [--overwrite]\n"
               << "  " << executable << " bmx-verify ARCHIVE.RBX...\n"
+              << "  " << executable << " scene-verify GAME_DIRECTORY [COURSE...]\n"
               << "  " << executable << " check-data GAME_DIRECTORY\n"
               << "  " << executable << " resource-smoke GAME_DIRECTORY\n";
 }
@@ -182,6 +184,49 @@ void verifySprites(const std::filesystem::path& path) {
               << std::setfill(' ') << '\n';
 }
 
+// Renders courses, all by default, from every camera and in every model state.
+void verifyScenes(const std::filesystem::path& gameDirectory, std::vector<std::string> names) {
+    if (names.empty()) {
+        names = minigolf::engine::readCourseNames(
+            *minigolf::engine::openGameResources(gameDirectory));
+    }
+    for (const std::string& name : names) {
+        minigolf::engine::Course course(gameDirectory, name);
+        const auto& scene = course.scene();
+        const auto& models = scene.models();
+        minigolf::engine::Screen screen;
+        std::size_t frames = 0;
+        Crc32 crc;
+        const auto render = [&](std::uint32_t camera, const std::vector<std::uint32_t>& states) {
+            course.render(screen, camera, states);
+            for (const std::uint8_t pixel : screen.pixels()) {
+                crc.update(pixel);
+            }
+            ++frames;
+        };
+        for (std::uint32_t camera = 1; camera <= scene.cameraCount(); ++camera) {
+            std::uint32_t steps = 1;
+            for (const auto& model : models) {
+                if (scene.findView(model, camera) != nullptr) {
+                    steps = std::max(steps, model.stateCount);
+                }
+            }
+            // Step 0 shows the background; then all models advance together.
+            for (std::uint32_t step = 0; step < steps; ++step) {
+                std::vector<std::uint32_t> states;
+                for (const auto& model : models) {
+                    const bool shown = step != 0 && step < model.stateCount;
+                    states.push_back(shown ? step + 1 : 0);
+                }
+                render(camera, states);
+            }
+        }
+        std::cout << name << ": " << scene.cameraCount() << " cameras, " << models.size()
+                  << " models, " << frames << " frames, crc32 " << std::hex << std::setw(8)
+                  << std::setfill('0') << crc.value() << std::dec << std::setfill(' ') << '\n';
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -201,6 +246,10 @@ int main(int argc, char** argv) {
             for (const char* path : std::span(argv + 2, static_cast<std::size_t>(argc - 2))) {
                 verifySprites(path);
             }
+            return 0;
+        }
+        if (command == "scene-verify" && argc >= 3) {
+            verifyScenes(argv[2], {argv + 3, argv + argc});
             return 0;
         }
         if (command == "list" && argc == 3) {

@@ -143,8 +143,34 @@ uint32 version = 0x11
 Le chargeur utilise des offsets relatifs à `cs + 0x18`. L'interpréteur lit des
 opcodes 16 bits ; la plage observée `0x13–0x71` contient 95 valeurs et une table
 les mappe vers huit handlers. La sémantique de chaque opcode reste à établir.
-Cinq scripts loose ajoutés par le patch diffèrent des copies dans les RBX ; la
-priorité loose/archive doit être confirmée avant de choisir les données.
+Cinq scripts loose ajoutés par le patch diffèrent des copies dans les RBX : ils
+ont priorité, car `FUN_00426d10` cherche d'abord dans les sources communes
+(`""`, `Data\`, `MAIN.RBX`) avant l'archive du parcours.
+
+### Scène
+
+Le CS contient aussi les tables qui relient images, profondeurs et caméras. Le
+header donne, à `cs + 0x18 + champ`, l'offset d'une table ou de son compteur
+(`FUN_00410f20`) :
+
+| Champ | Contenu |
+|---|---|
+| `0x0c`, compteur `0x30` | caméras, 108 octets : `+4` = vue du fond |
+| `0x18`, compteur `0x3c` | modèles, 52 octets |
+| `0x5c` | vues, 20 octets : caméra, image, profondeur, deux pointeurs |
+
+L'entrée 0 de chaque table est inutilisée. Une vue désigne les ressources
+`PARCOURS.nnn` par leur numéro, 0 signifiant « aucune » ; la caméra 0 vaut pour
+toutes. Un modèle commence par : première vue, nombre de vues, nombre d'états,
+priorité. L'état est à `+0x1c` : 0 et 1 sont invisibles, l'état *n* montre le
+sprite *n* − 2. Dans les 19 parcours, le nombre d'états vaut toujours celui des
+sprites plus un, et tous les modèles sont invisibles au chargement : seuls les
+scripts les affichent.
+
+Les modèles sont dessinés par priorité croissante. `FUN_00422390` les trie avec un
+tri à peigne (rapport 197/256) qui n'est pas stable ; les égalités étant
+fréquentes, il est reproduit tel quel. Un sprite sans carte de profondeur ignore
+le tampon de profondeur (`FUN_00431278`).
 
 ## INF / RMP / MOD / FNX
 

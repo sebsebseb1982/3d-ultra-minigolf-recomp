@@ -67,7 +67,7 @@ def main() -> int:
         run([
             "cmake", "--build", out, "--target",
             "minigolf-data", "minigolf-core-tests", "minigolf-bmx-tests",
-            "minigolf-resource-tests",
+            "minigolf-resource-tests", "minigolf-scene-tests",
         ], env=env)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         print(f"error: {error}", file=sys.stderr)

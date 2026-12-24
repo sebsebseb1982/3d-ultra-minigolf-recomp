@@ -55,9 +55,12 @@ EXE 1.0.
   (`ResourceManager`) et outil `minigolf-data`. L'ordre original `""`, `Data\`,
   `MAIN.RBX` est reproduit (3 sources), avec initialisation transactionnelle,
   refus des collisions de casse et lecture des vrais `PUTTERS.TXT`/`BALLS.RAW`.
+- **Affichage des 19 parcours** dans une fenêtre SDL2 : fond, sprites animés,
+  palette et tampon de profondeur, depuis chaque caméra. C'est une visionneuse :
+  les scripts qui animent réellement le jeu ne sont pas encore interprétés.
 - Couche SDL2 et smoke test framebuffer 640×480, avec format `ABGR8888` validé
   par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi ;
-  **7/7 CTest** et **185 tests Python**
+  **8/8 CTest** et **185 tests Python**
   passent (deux skips symlink).
 - Cross-build Linux x86_64 des cibles non graphiques réussi avec
   `tools/linux/build.py` ; ELF x86-64 et GLIBC 2.17 maximum, mais **aucun
@@ -120,6 +123,19 @@ ctest --test-dir build -C Release --output-on-failure
 .\build\Release\minigolf-data.exe resource-smoke .\patched-game-1.1\MINIGOLF
 .\build\Release\minigolf.exe --smoke-test --frames 60
 ```
+
+### Voir un parcours
+
+```powershell
+.\build\Release\minigolf.exe --view .\patched-game-1.1 BIGSHOE
+```
+
+Flèches gauche/droite : caméra ; M : modèles ; Espace : pause ; Échap : quitter.
+À la manette : croix directionnelle, A, B et Start. Autres parcours : `BUGS`,
+`DINOSAUR`, `FAIRYLND`, `FORT`, `HAUNTEDH`, `JUNGLE`, `LITEHOUS`, `LOSTMINE`,
+`MOONBASE`, `MOONCRAT`, `NEPTUNES`, `PRACTICE`, `ROCKET`, `SAWMILL`, `SNOWMAN`,
+`VOLCANO`, `WACKYTIM`, `WINDMILL`. `--screenshot` écrit la dernière image dans un
+nouveau fichier BMP.
 
 ### Exporter des sprites en PNG
 
@@ -193,7 +209,7 @@ réservés à un usage debug explicite.
 ## Organisation
 
 - `src/core/` : formats et données, sans SDL ;
-- `src/engine/` : moteur indépendant de la plateforme, actuellement le gestionnaire de ressources ;
+- `src/engine/` : moteur indépendant de la plateforme, ressources, scènes et rendu ;
 - `src/platform/` : SDL2, présentation, entrées et audio ;
 - `tools/` : inventaire, analyse, extracteurs et builds ;
 - `tools/portmaster/` : toolchain Zig, inspection ELF, lanceur et package ;
@@ -206,9 +222,8 @@ formats déjà établis et `docs/VALIDATION.md` pour le rapport de tests complet
 
 ## Limites et suite prioritaire
 
-1. Afficher un fond de parcours et ses sprites dans SDL2 avec palette et tampon
-   de profondeur, puis décoder MOD et FNX et donner un sens aux dialogues/strings
-   DLX extraits en octets bruts ;
+1. Décoder MOD et FNX et donner un sens aux dialogues/strings DLX extraits en
+   octets bruts ;
 2. Étendre `ResourceManager` à `Resblock`/`Unpack`, puis reconstruire `App`,
    `Bmp` et `Dirty` avec tests différentiels bornés ;
 3. Reconstituer la VM CS (95 opcodes dans la plage observée), les scripts et la

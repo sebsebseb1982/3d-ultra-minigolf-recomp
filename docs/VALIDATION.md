@@ -41,12 +41,17 @@ les formats, le premier module moteur et les smoke tests de plateforme.
   l'exécutable original.
 - Palettes : fond de *Big Shoe* et sprites de *Dinosaur* exportés en PNG et
   contrôlés visuellement ; aucune comparaison avec une capture du jeu.
+- Scènes : `minigolf-data scene-verify` dessine les 19 parcours depuis leurs 545
+  caméras, dans tous les états de leurs 388 modèles (17 988 images), sans
+  référence manquante ni sprite hors écran. Huit captures de la visionneuse ont
+  été contrôlées visuellement ; la fenêtre a été ouverte avec Direct3D.
+- Aucun pixel n'utilise les couleurs réservées à Windows (1–9 et 246–255).
 
 ## Builds et tests
 
 | Cible | Résultat | Limite |
 |---|---|---|
-| Windows x64, `build` | Compilation SDL2/core/engine réussie ; **7/7 CTest** | Pas de gameplay |
+| Windows x64, `build` | Compilation SDL2/core/engine réussie ; **8/8 CTest** | Pas de gameplay |
 | Python | **185 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
 | Linux x86_64, Zig | `minigolf-data`, `minigolf-core-tests`, `minigolf-resource-tests` compilés ; ELF x86-64, PT_INTERP et tous les namespaces lus, GLIBC 2.17 max | **Aucun binaire Linux exécuté** |
 | Linux AArch64, Zig | `minigolf` et `minigolf-data` compilés et strippés (432 472 / 497 552 octets) ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.17 max | **Aucun test sur RG40XX H** |
@@ -89,10 +94,9 @@ Deux builds strippés indépendants (`build-portmaster/` et
 `build-portmaster-review-2/`) ont produit des binaires strictement identiques :
 `minigolf` SHA-256 `e33c5c020231b06627ec071bc46c1ea87d964c510d4450dc962cbada455ca3d5`
 et `minigolf-data` SHA-256 `4af5eced224c7237753349b65d6bd2c00c879af5a02fb9135e1f5e325cf7f4e4`.
-Ces builds précèdent l'ajout de `bmx-verify` : le code actuel redonne le même
-`minigolf`, mais `minigolf-data` vaut désormais
-`3db189ca3150bb012069d771a9d16f08910f5caa2aa58ceedca79085762b01c3`, et le package
-n'a pas été régénéré.
+Ces builds précèdent le décodage des sprites et la visionneuse : leurs hashes ne
+correspondent plus au code actuel, et le package n'a pas été régénéré. Le code
+actuel compile pour AArch64 et passe les mêmes contrôles ELF.
 Les ZIP produits depuis ces deux builds indépendants sont également identiques,
 avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b7`.
 
@@ -102,7 +106,7 @@ avec le SHA-256 `3af1434c21e8c261289ad5860459ebc4e475057436739beb6f96f783c35bd4b
   seul le job CI Linux pourra confirmer l'exécution.
 - Pas de firmware/RG40XX H testé : SDL système, manette, GPU, audio,
   performances et stockage restent à valider sur l'appareil.
-- Moteur de jeu, rendu à l'écran, formats MOD/FNX, VM CS, physique, MIDI/AVI et multijoueur
+- Moteur de jeu, formats MOD/FNX, VM CS, physique, MIDI/AVI et multijoueur
   non reconstruits.
 - REA 7.1.0 est bloqué par Node 24.14.0, Ghidra 12.1.4 et l'absence de `javac` ;
   Java 21 est accepté par ce Ghidra et l'architecture AMD64 est valide. Le CLI
@@ -121,6 +125,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 python tools/bmx.py verify patched-game-1.1/MINIGOLF/DATA/*.RBX
 build/Release/minigolf-data.exe bmx-verify patched-game-1.1/MINIGOLF/DATA/*.RBX
+build/Release/minigolf-data.exe scene-verify patched-game-1.1/MINIGOLF
 python tools/linux/build.py
 python tools/portmaster/build.py
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped

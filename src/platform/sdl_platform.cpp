@@ -1,74 +1,28 @@
 #include "platform/sdl_platform.hpp"
 
 #include "platform/pixel.hpp"
+#include "platform/sdl_display.hpp"
 
 #include <SDL.h>
 
-#include <algorithm>
 #include <cstdint>
 #include <iostream>
-#include <memory>
-#include <string>
 #include <vector>
 
 namespace minigolf {
-namespace {
-
-struct SdlQuit {
-    ~SdlQuit() { SDL_Quit(); }
-};
-
-using Window = std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)>;
-using Renderer = std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)>;
-using Texture = std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)>;
-
-}  // namespace
 
 int runSdlSmokeTest(int frames) {
     if (frames < 0) {
         std::cerr << "frames must be >= 0 (0 means until quit)\n";
         return 2;
     }
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
-        std::cerr << "SDL_Init: " << SDL_GetError() << '\n';
-        return 1;
-    }
-    SdlQuit quit;
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
-        std::cerr << "SDL audio unavailable (continuing smoke test): " << SDL_GetError() << '\n';
-    }
     SDL_version version{};
     SDL_GetVersion(&version);
     std::cout << "SDL " << static_cast<int>(version.major) << '.'
               << static_cast<int>(version.minor) << '.' << static_cast<int>(version.patch) << '\n';
-
-    Window window(
-        SDL_CreateWindow("3D Ultra Minigolf - SDL2 smoke test", SDL_WINDOWPOS_CENTERED,
-                         SDL_WINDOWPOS_CENTERED, 640, 480, SDL_WINDOW_SHOWN),
-        &SDL_DestroyWindow);
-    if (!window) {
-        std::cerr << "SDL_CreateWindow: " << SDL_GetError() << '\n';
-        return 1;
-    }
-    Renderer renderer(
-        SDL_CreateRenderer(window.get(), -1, SDL_RENDERER_ACCELERATED), &SDL_DestroyRenderer);
-    if (!renderer) {
-        renderer.reset(SDL_CreateRenderer(window.get(), -1, SDL_RENDERER_SOFTWARE));
-    }
-    if (!renderer) {
-        std::cerr << "SDL_CreateRenderer: " << SDL_GetError() << '\n';
-        return 1;
-    }
-    SDL_RendererInfo info{};
-    if (SDL_GetRendererInfo(renderer.get(), &info) == 0) {
-        std::cout << "Renderer: " << info.name << '\n';
-    }
-    Texture texture(
-        SDL_CreateTexture(renderer.get(), kSdlPixelFormat, SDL_TEXTUREACCESS_STREAMING, 640, 480),
-        &SDL_DestroyTexture);
-    if (!texture) {
-        std::cerr << "SDL_CreateTexture: " << SDL_GetError() << '\n';
-        return 1;
+    SdlDisplay display("3D Ultra Minigolf - SDL2 smoke test");
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+        std::cerr << "SDL audio unavailable (continuing smoke test): " << SDL_GetError() << '\n';
     }
 
     std::vector<std::uint32_t> pixels(640 * 480);
@@ -91,13 +45,7 @@ int runSdlSmokeTest(int frames) {
                     packPixel(red, green, blue, std::uint8_t{0xff});
             }
         }
-        if (SDL_UpdateTexture(texture.get(), nullptr, pixels.data(), 640 * sizeof(std::uint32_t)) != 0 ||
-            SDL_RenderClear(renderer.get()) != 0 ||
-            SDL_RenderCopy(renderer.get(), texture.get(), nullptr, nullptr) != 0) {
-            std::cerr << "SDL rendering: " << SDL_GetError() << '\n';
-            return 1;
-        }
-        SDL_RenderPresent(renderer.get());
+        display.present(pixels);
         ++frame;
         if (frames != 0) {
             SDL_Delay(1);
