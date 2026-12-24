@@ -106,6 +106,47 @@ void testPointer() {
           "pixels of a cursor");
 }
 
+void testIcon() {
+    Bytes data = dibHeader(2, 4, 8, 2);
+    data.insert(data.end(), {0, 0, 0, 0, 1, 2, 3, 0});
+    data.insert(data.end(), {1, 0, 0, 0, 0, 1, 0, 0});           // The lowest row first.
+    data.insert(data.end(), {0x40, 0, 0, 0, 0x80, 0, 0, 0});     // What is transparent.
+    const minigolf::IconImage icon = minigolf::parseIcon(data);
+    check(icon.image.height == 2 && icon.image.pixels == Bytes({0, 1, 1, 0}),
+          "picture of an icon");
+    check(icon.opaque == std::vector<bool>({false, true, true, false}), "mask of an icon");
+    checkRejected([] { minigolf::parseIcon(Bytes(8)); }, "truncated icon accepted");
+}
+
+void testMenu() {
+    constexpr std::uint32_t kChecked = 8;
+    constexpr std::uint32_t kPopup = 0x10;
+    constexpr std::uint32_t kLast = 0x80;
+    Bytes data;
+    put32(data, 0);
+    put16(data, kPopup);
+    putText(data, "&File");
+    put16(data, kChecked);
+    put16(data, 12);
+    putText(data, "Open");
+    put32(data, 0);  // A separator.
+    putText(data, "");
+    put16(data, kLast | 1);
+    put16(data, 13);
+    putText(data, "Exit");
+    put16(data, kLast);
+    put16(data, 14);
+    putText(data, "Help");
+    const std::vector<minigolf::MenuEntry> menus = minigolf::parseMenu(data);
+    check(menus.size() == 2 && menus[0].text == "&File" && menus[1].id == 14, "menus");
+    const auto& entries = menus[0].entries;
+    check(entries.size() == 3 && entries[0].id == 12 && entries[0].checked &&
+              entries[0].enabled && entries[1].text.empty() && !entries[2].enabled,
+          "entries of a menu");
+    data.pop_back();
+    checkRejected([&] { minigolf::parseMenu(data); }, "truncated menu accepted");
+}
+
 void testDialog() {
     Bytes data;
     put32(data, 0x40);  // With a font.
@@ -317,6 +358,8 @@ int main() {
     try {
         testDib();
         testPointer();
+        testIcon();
+        testMenu();
         testDialog();
         testConfiguration();
         testRecords();

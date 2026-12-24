@@ -58,9 +58,11 @@ add_library(minigolf_game STATIC
 target_link_libraries(minigolf_game PUBLIC minigolf_engine)
 
 add_library(minigolf_ui STATIC
+    src/ui/about.cpp
     src/ui/assets.cpp
     src/ui/canvas.cpp
     src/ui/dialog.cpp
+    src/ui/menu_bar.cpp
     src/ui/menus.cpp
     src/ui/scorecard.cpp
 )

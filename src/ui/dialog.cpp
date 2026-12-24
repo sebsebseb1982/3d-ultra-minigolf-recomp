@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -21,6 +22,8 @@ constexpr std::uint32_t kTipText = 8000;  // Added to the number of a control.
 constexpr std::uint32_t kFirstTipDelay = 2000;
 constexpr std::uint32_t kNextTipDelay = 500;
 constexpr int kTipFontSize = 12;
+constexpr int kCaptionHeight = 19;
+constexpr int kCaptionFontSize = 14;
 
 constexpr Color kBlack{0, 0, 0};
 constexpr Color kWhite{255, 255, 255};
@@ -104,6 +107,17 @@ Control& Dialog::place(std::uint32_t id, const Rect& area, Control::Type type) {
     placed.control.area = area;
     placed.control.text.clear();
     return placed.control;
+}
+
+Control& Dialog::placePlainButton(std::uint32_t id, const Rect& area) {
+    const std::string text = slot(id).control.text;
+    Control& control = place(id, area, Control::Type::button);
+    std::copy_if(text.begin(), text.end(), std::back_inserter(control.text),
+                 [](char character) { return character != '&'; });
+    if (focus_ == 0) {
+        focus_ = id;
+    }
+    return control;
 }
 
 void Dialog::placeImage(std::uint32_t id, const Rect& area, const IndexedImage* image) {
@@ -241,7 +255,7 @@ int Dialog::wait() {
         if (tipShown_) {
             drawTip(canvas);
         }
-        const bool overButton = hovered != nullptr && openEdit_ == 0 &&
+        const bool overButton = hovered != nullptr && openEdit_ == 0 && hovered->image != nullptr &&
                                 (hovered->type == Control::Type::button ||
                                  hovered->type == Control::Type::check);
         const auto& pointers = assets_.pointers();
@@ -488,20 +502,35 @@ std::optional<int> Dialog::handleListEvent(const Event& event) {
     return std::nullopt;
 }
 
+void drawDialogFrame(Canvas& canvas, const Rect& area) {
+    const auto around = [&](int margin) {
+        return Rect{area.x - margin, area.y - margin, area.width + 2 * margin,
+                    area.height + 2 * margin};
+    };
+    canvas.frame(around(3), kFace, kBlack);
+    canvas.frame(around(2), kWhite, kShadow);
+    canvas.frame(around(1), kFace, kFace);
+}
+
 void Dialog::draw(Canvas& canvas) const {
     if (below_ != nullptr) {
         below_->draw(canvas);
+    } else if (backdrop_ != nullptr) {
+        canvas = *backdrop_;
     } else {
         canvas.tile(assets_.background());
     }
-    if (area_.width < Canvas::kWidth) {  // The frame that Windows adds.
-        const auto around = [this](int margin) {
-            return Rect{area_.x - margin, area_.y - margin, area_.width + 2 * margin,
-                        area_.height + 2 * margin};
-        };
-        canvas.frame(around(3), kFace, kBlack);
-        canvas.frame(around(2), kWhite, kShadow);
-        canvas.frame(around(1), kFace, kFace);
+    if (area_.width < Canvas::kWidth) {
+        const int title = caption_.empty() ? 0 : kCaptionHeight;
+        const Rect whole{area_.x, area_.y - title, area_.width, area_.height + title};
+        drawDialogFrame(canvas, whole);
+        if (title != 0) {
+            canvas.fill(whole, kFace);
+            const Rect bar{area_.x, area_.y - title, area_.width, title - 1};
+            canvas.fill(bar, kSelection);
+            canvas.text(assets_.font(), kCaptionFontSize, kWhite,
+                        {bar.x + 4, bar.y, bar.width - 8, bar.height}, Align::left, caption_);
+        }
     }
     for (const Slot& slot : slots_) {
         if (slot.shown && slot.control.visible) {
@@ -527,7 +556,29 @@ void Dialog::drawControl(Canvas& canvas, const Control& control) const {
     }
 }
 
+void Dialog::drawPlainButton(Canvas& canvas, const Control& control, const Rect& area) const {
+    const bool held = control.id == pressed_ && area.contains(pointerX_, pointerY_);
+    Rect inside = area;
+    if (control.id == focus_) {
+        canvas.frame(area, kBlack, kBlack);
+        inside = {area.x + 1, area.y + 1, area.width - 2, area.height - 2};
+    }
+    if (held) {
+        canvas.fill(inside, kFace);
+        canvas.frame(inside, kShadow, kShadow);
+        ++inside.x;
+        ++inside.y;
+    } else {
+        drawRaised(canvas, inside);
+    }
+    canvas.text(assets_.font(), kCaptionFontSize, kBlack, inside, Align::center, control.text);
+}
+
 void Dialog::drawButton(Canvas& canvas, const Control& control, const Rect& area) const {
+    if (control.image == nullptr) {
+        drawPlainButton(canvas, control, area);
+        return;
+    }
     enum State { normal, disabled, withFocus, down, downWithFocus };
     const bool focused = control.id == focus_;
     const bool held = control.id == pressed_ && area.contains(pointerX_, pointerY_);

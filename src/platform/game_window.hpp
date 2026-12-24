@@ -3,11 +3,13 @@
 #include "platform/sdl_audio.hpp"
 #include "platform/sdl_display.hpp"
 #include "ui/host.hpp"
+#include "ui/menu_bar.hpp"
 
 #include <SDL.h>
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -53,8 +55,17 @@ public:
     void pointerPosition(int& x, int& y) const override;
     void movePointer(int x, int y) override;
     std::uint32_t milliseconds() const override;
+    bool keyHeld(int key) const override;
     void applyPreferences(const game::Configuration& configuration) override;
     void openAddress(const std::string& address) override;
+
+    // Shows a menu bar over the game when the pointer goes to it.
+    struct MenuCommands {
+        std::function<std::vector<MenuEntry>()> entries;  // In their current state.
+        // Gets what is shown to put its dialogs over it.
+        std::function<void(std::uint32_t command, const ui::Canvas& shown)> execute;
+    };
+    void setMenuBar(ui::MenuBar& bar, MenuCommands commands);
 
     // Keeps the mouse inside the window.
     void confinePointer(bool confined);
@@ -62,6 +73,7 @@ public:
     void useDirectionsAsPointer(bool enabled) noexcept { directionsMovePointer_ = enabled; }
 
 private:
+    void showFrame(const ui::Canvas& canvas, const PointerImage* pointer);
     void readEvents();
     void readEvent(const SDL_Event& event);
     void readKey(const SDL_KeyboardEvent& event);
@@ -74,6 +86,9 @@ private:
 
     SdlAudio& audio_;
     SdlDisplay display_;
+    ui::MenuBar* menuBar_ = nullptr;
+    MenuCommands commands_;
+    bool usingMenu_ = false;
     std::vector<ui::Event> events_;
     std::vector<std::uint32_t> frame_;
     std::optional<InputScript> script_;

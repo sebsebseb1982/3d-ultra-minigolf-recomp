@@ -5,8 +5,11 @@
 #include "game/session.hpp"
 #include "platform/game_window.hpp"
 #include "platform/sdl_audio.hpp"
+#include "ui/about.hpp"
+#include "ui/menu_bar.hpp"
 #include "ui/menus.hpp"
 
+#include <array>
 #include <deque>
 #include <iostream>
 #include <random>
@@ -24,6 +27,45 @@ constexpr std::uint32_t kLogoDuration = 14000;
 constexpr int kLogoSound = 0x2d;
 constexpr int kOutOfScreen = -1;
 constexpr const char* kMenuMusic = "theme";
+constexpr std::uint32_t kGameTitle = 1;  // In the texts of the game.
+
+// Entries of the menu bar.
+enum Command : std::uint32_t {
+    kMainMenu = 207,
+    kExit = 208,
+    kScorecard = 303,
+    kManual = 501,
+    kAbout = 502,
+    kMusic = 40002,
+    kMusicVolume = 40005,  // The first of ten.
+    kSound = 40015,
+    kSoundVolume = 40016,
+    kTargeting = 40026,
+    kAnimations = 40027,
+    kNewHole = 40029,
+    kTruePutt = 40032,
+    kEasyPutt = 40034,
+    kRestartHole = 40035,
+    kPuttingFilm = 40036,
+    kBrightness = 40037,
+    kPowerBar = 40047,
+    kAnnouncer = 40048,
+    kVoices = 40049,
+    kAimLine = 40050,
+    kUndo = 40051,
+    kIntroduction = 40052,
+    kBallTrail = 40053,
+};
+constexpr std::uint32_t kLevels = 10;
+
+// Its entries named after the player, and their texts in the program.
+constexpr std::size_t kOptionsMenu = 2;
+struct NamedEntry {
+    std::size_t index;
+    std::uint32_t text;
+};
+constexpr std::array<NamedEntry, 3> kNamedEntries = {
+    {{4, 0x459b90}, {5, 0x459ba0}, {6, 0x459bb0}}};
 
 // Buttons shown during a course.
 constexpr ui::Rect kOptionsButton{0x23f, 8, 0x3c, 0x33};
@@ -124,9 +166,14 @@ public:
           audio_(options.gameDirectory, options.synthesizer),
           window_({options.fullscreen, options.script}, audio_),
           menus_(assets_, window_, configuration_, options.userDirectory),
+          menuBar_(assets_, assets_.text(kGameTitle)),
           introduction_(options.introduction),
           random_(options.seed ? *options.seed : std::random_device{}()) {
         window_.applyPreferences(configuration_);
+        window_.setMenuBar(menuBar_, {[this] { return menuEntries(); },
+                                      [this](std::uint32_t command, const ui::Canvas& shown) {
+                                          execute(command, shown);
+                                      }});
     }
 
     void run() {
@@ -157,6 +204,133 @@ public:
     }
 
 private:
+    game::Settings::PlayerSettings& currentPlayerSettings() {
+        const int player = session_->match().players().current;
+        return configuration_.settings.players.at(static_cast<std::size_t>(player));
+    }
+
+    // The menus with their checks (FUN_0042c800).
+    std::vector<MenuEntry> menuEntries() {
+        std::vector<MenuEntry> menus = assets_.menu();
+        if (session_ != nullptr) {
+            const game::PlayerTable& players = session_->match().players();
+            for (const NamedEntry& named : kNamedEntries) {
+                std::string text = assets_.programText(named.text);
+                if (const std::size_t place = text.find("%s"); place != std::string::npos) {
+                    text.replace(place, 2, players[players.current].name);
+                }
+                menus.at(kOptionsMenu).entries.at(named.index).text = text;
+            }
+        } else {
+            menus.at(kOptionsMenu).entries.at(kNamedEntries.front().index).enabled = false;
+        }
+        updateEntries(menus);
+        return menus;
+    }
+
+    void updateEntries(std::vector<MenuEntry>& entries) {
+        const game::Settings& settings = configuration_.settings;
+        const auto level = [](std::uint32_t id, std::uint32_t first, int value) {
+            return id - first + 1 == static_cast<std::uint32_t>(value) / kLevels;
+        };
+        for (MenuEntry& entry : entries) {
+            updateEntries(entry.entries);
+            const std::uint32_t id = entry.id;
+            switch (id) {
+                case kMusic: entry.checked = configuration_.music; break;
+                case kSound: entry.checked = configuration_.sound; break;
+                case kTargeting: entry.checked = settings.targeting != 0; break;
+                case kAnimations: entry.checked = settings.optionalModels; break;
+                case kAnnouncer: entry.checked = settings.announcer; break;
+                case kVoices: entry.checked = settings.ambientSounds; break;
+                case kBallTrail: entry.checked = settings.ballTrail; break;
+                case kNewHole:
+                case kRestartHole:
+                case kMainMenu:
+                case kUndo:
+                case kScorecard: entry.enabled = session_ != nullptr; break;
+                case kTruePutt:
+                case kEasyPutt:
+                case kPowerBar:
+                case kAimLine:
+                    entry.enabled = session_ != nullptr;
+                    if (entry.enabled) {
+                        const auto& player = currentPlayerSettings();
+                        entry.checked = id == kTruePutt   ? !player.barControl
+                                        : id == kEasyPutt ? player.barControl
+                                        : id == kPowerBar ? player.powerBar
+                                                          : player.aimLine;
+                    }
+                    break;
+                default:
+                    if (id >= kMusicVolume && id < kMusicVolume + kLevels) {
+                        entry.checked = level(id, kMusicVolume, configuration_.musicVolume);
+                    } else if (id >= kSoundVolume && id < kSoundVolume + kLevels) {
+                        entry.checked = level(id, kSoundVolume, configuration_.soundVolume);
+                    } else if (id >= kBrightness && id < kBrightness + kLevels) {
+                        entry.checked = level(id, kBrightness, configuration_.brightness);
+                    }
+                    break;
+            }
+        }
+    }
+
+    // Does what an entry of the menu bar says (FUN_0042c060).
+    void execute(std::uint32_t command, const ui::Canvas& shown) {
+        game::Settings& settings = configuration_.settings;
+        const auto toggle = [](bool& value) { value = !value; };
+        const auto level = [&](std::uint32_t first) {
+            return static_cast<int>((command - first + 1) * kLevels);
+        };
+        switch (command) {
+            case kExit:
+                if (menus_.confirmExit(shown)) {
+                    throw ui::WindowClosed();
+                }
+                return;
+            case kAbout: ui::showAbout(assets_, window_, shown); return;
+            case kPuttingFilm: playFilm("Data\\PUTTING.AVI"); return;
+            case kIntroduction: playFilm("Data\\INTRO_2.AVI"); return;
+            case kManual: return;  // A help file of Windows, which cannot be shown.
+            case kNewHole:
+            case kRestartHole:
+            case kMainMenu:
+            case kUndo:
+            case kScorecard: command_ = command; return;
+            case kMusic: toggle(configuration_.music); break;
+            case kSound: toggle(configuration_.sound); break;
+            case kTargeting: settings.targeting = settings.targeting == 0 ? 1 : 0; break;
+            case kAnimations: toggle(settings.optionalModels); break;
+            case kAnnouncer: toggle(settings.announcer); break;
+            case kVoices: toggle(settings.ambientSounds); break;
+            case kBallTrail: toggle(settings.ballTrail); break;
+            case kTruePutt:
+            case kEasyPutt:
+                currentPlayerSettings().barControl = command == kEasyPutt;
+                if (session_->match().course() != nullptr) {
+                    session_->match().course()->setRealPutting(command == kTruePutt);
+                }
+                break;
+            case kPowerBar: toggle(currentPlayerSettings().powerBar); break;
+            case kAimLine: toggle(currentPlayerSettings().aimLine); break;
+            default:
+                if (command >= kMusicVolume && command < kMusicVolume + kLevels) {
+                    configuration_.musicVolume = level(kMusicVolume);
+                } else if (command >= kSoundVolume && command < kSoundVolume + kLevels) {
+                    configuration_.soundVolume = level(kSoundVolume);
+                } else if (command >= kBrightness && command < kBrightness + kLevels) {
+                    configuration_.brightness = level(kBrightness);
+                }
+                break;
+        }
+        game::saveConfiguration(configurationPath_, configuration_);
+        window_.applyPreferences(configuration_);
+        if (session_ != nullptr) {
+            session_->setBrightness(configuration_.brightness);
+            session_->settings() = settings;
+        }
+    }
+
     // True when the player wants to skip what is shown.
     bool showUntilSkipped(const ui::Canvas& canvas) {
         for (const Event& event : window_.nextFrame(canvas, nullptr)) {
@@ -181,6 +355,7 @@ private:
 
     // At its size, in the middle of a black screen (FUN_00404a90).
     void playFilm(const std::string& name) {
+        menuBar_.hide();
         try {
             const engine::AviFile film(ui::readFile(files_.require(name)));
             engine::CinepakDecoder decoder(film.width(), film.height());
@@ -229,7 +404,11 @@ private:
                 confined = hidden;
                 window_.confinePointer(confined);
             }
-            for (const Event& event : window_.nextFrame(canvas, pointer)) {
+            command_ = 0;
+            session_ = &session;
+            const std::vector<Event>& events = window_.nextFrame(canvas, pointer);
+            session_ = nullptr;
+            for (const Event& event : events) {
                 inputs.add(event);
                 if (event.type == Event::Type::move) {
                     session.mouseTrail().add(event.x, event.y, event.milliseconds);
@@ -237,7 +416,22 @@ private:
             }
             const game::Input& input = inputs.next(window_);
             bool menuUsed = false;
-            if (match.stage() == game::Match::Stage::course) {
+            switch (command_) {
+                case kMainMenu: next = Menus::Screen::main; break;
+                case kNewHole: next = Menus::Screen::holes; break;
+                case kRestartHole: match.restartHole(); break;
+                case kUndo: match.undoShot(); break;
+                case kScorecard:
+                    window_.useDirectionsAsPointer(false);
+                    menus_.showScorecard(match, request);
+                    window_.useDirectionsAsPointer(true);
+                    break;
+                default: break;
+            }
+            if (command_ != 0) {
+                inputs.clear();
+                menuUsed = true;
+            } else if (match.stage() == game::Match::Stage::course) {
                 const game::Mouse& mouse = input.mouse;
                 const bool score = mouse.leftClicked() && kScoreButton.contains(mouse.x, mouse.y);
                 const bool options =
@@ -353,6 +547,9 @@ private:
     SdlAudio audio_;
     GameWindow window_;
     Menus menus_;
+    ui::MenuBar menuBar_;
+    game::Session* session_ = nullptr;  // Being played, unless a dialog covers it.
+    std::uint32_t command_ = 0;         // Chosen in the menu bar for the session.
     bool introduction_;
     std::mt19937 random_;
 };

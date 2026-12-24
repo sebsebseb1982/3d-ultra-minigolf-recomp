@@ -42,8 +42,8 @@ private:
     std::size_t position_ = 0;
 };
 
-char toAscii(std::uint32_t character) {
-    return character < 0x80 ? static_cast<char>(character) : '?';
+char toLatin(std::uint32_t character) {
+    return character < 0x100 ? static_cast<char>(character) : '?';
 }
 
 // A null-terminated string, or 0xffff followed by a number.
@@ -55,7 +55,7 @@ std::string readName(Reader& reader, std::uint32_t& number) {
         return text;
     }
     for (; character != 0; character = reader.u16()) {
-        text += toAscii(character);
+        text += toLatin(character);
     }
     return text;
 }
@@ -90,7 +90,45 @@ DibHeader readHeader(Reader& reader) {
     return header;
 }
 
+std::vector<MenuEntry> readMenu(Reader& reader, int depth) {
+    constexpr std::uint32_t kGrayed = 3;
+    constexpr std::uint32_t kChecked = 8;
+    constexpr std::uint32_t kPopup = 0x10;
+    constexpr std::uint32_t kLast = 0x80;
+    constexpr int kDeepestMenu = 8;
+    if (depth > kDeepestMenu) {
+        throw std::runtime_error("Too many nested menus");
+    }
+    std::vector<MenuEntry> entries;
+    std::uint32_t flags = 0;
+    do {
+        flags = reader.u16();
+        MenuEntry entry;
+        entry.enabled = (flags & kGrayed) == 0;
+        entry.checked = (flags & kChecked) != 0;
+        if ((flags & kPopup) == 0) {
+            entry.id = reader.u16();
+        }
+        for (std::uint32_t character = reader.u16(); character != 0; character = reader.u16()) {
+            entry.text += toLatin(character);
+        }
+        if ((flags & kPopup) != 0) {
+            entry.entries = readMenu(reader, depth + 1);
+        }
+        entries.push_back(std::move(entry));
+    } while ((flags & kLast) == 0);
+    return entries;
+}
+
 }  // namespace
+
+std::vector<MenuEntry> parseMenu(std::span<const std::uint8_t> data) {
+    Reader reader(data);
+    if (reader.u32() != 0) {
+        throw std::runtime_error("Unsupported menu resource");
+    }
+    return readMenu(reader, 0);
+}
 
 IndexedImage parseDib(std::span<const std::uint8_t> data) {
     Reader reader(data);
@@ -125,6 +163,32 @@ IndexedImage parseBmp(std::span<const std::uint8_t> file) {
         throw std::runtime_error("Not a BMP file");
     }
     return parseDib(file.subspan(kFileHeaderSize));
+}
+
+IconImage parseIcon(std::span<const std::uint8_t> data) {
+    // The header counts the rows of the mask that follows the picture.
+    constexpr std::size_t kHeightOffset = 8;
+    std::vector<std::uint8_t> picture(data.begin(), data.end());
+    if (picture.size() <= kHeightOffset || picture[kHeightOffset] % 2 != 0) {
+        throw std::runtime_error("Invalid icon");
+    }
+    picture[kHeightOffset] /= 2;
+    IconImage icon;
+    icon.image = parseDib(picture);
+    const auto width = static_cast<std::size_t>(icon.image.width);
+    const auto height = static_cast<std::size_t>(icon.image.height);
+    const std::size_t stride = (width + 31) / 32 * 4;
+    if (data.size() < stride * height) {
+        throw std::runtime_error("Invalid icon");
+    }
+    const auto mask = data.last(stride * height);
+    for (std::size_t row = 0; row < height; ++row) {
+        for (std::size_t column = 0; column < width; ++column) {
+            const std::uint8_t byte = mask[(height - 1 - row) * stride + column / 8];
+            icon.opaque.push_back((byte >> (7 - column % 8) & 1) == 0);
+        }
+    }
+    return icon;
 }
 
 PointerImage parsePointer(std::span<const std::uint8_t> data) {
@@ -168,15 +232,15 @@ DialogTemplate parseDialog(std::span<const std::uint8_t> data) {
     reader.u32();
     const std::uint32_t count = reader.u16();
     reader.take(8);
+    DialogTemplate dialog;
     std::uint32_t number = 0;
-    for (int name = 0; name < 3; ++name) {  // Menu, class and title.
-        readName(reader, number);
-    }
+    readName(reader, number);  // Menu.
+    readName(reader, number);  // Class.
+    dialog.title = readName(reader, number);
     if ((style & kHasFont) != 0) {
         reader.u16();
         readName(reader, number);
     }
-    DialogTemplate dialog;
     for (std::uint32_t index = 0; index < count; ++index) {
         reader.align();
         DialogTemplate::Control control;
@@ -204,7 +268,7 @@ std::string findPeString(std::span<const std::uint8_t> file, std::uint32_t id) {
             reader.take(std::size_t{reader.u16()} * 2);
         }
         for (std::uint32_t left = reader.u16(); left != 0; --left) {
-            text += toAscii(reader.u16());
+            text += toLatin(reader.u16());
         }
     } catch (const std::runtime_error&) {
         return {};

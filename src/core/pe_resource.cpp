@@ -113,4 +113,10 @@ std::span<const std::uint8_t> findPeResource(std::span<const std::uint8_t> file,
                  readU32(resources, std::size_t{leaf} + 4));
 }
 
+std::span<const std::uint8_t> findPeAddress(std::span<const std::uint8_t> file,
+                                            std::uint32_t address) {
+    const std::uint32_t imageBase = readU32(file, std::size_t{readU32(file, 0x3c)} + 24 + 28);
+    return atVirtualAddress(file, address - imageBase);
+}
+
 }  // namespace minigolf

@@ -58,6 +58,11 @@ public:
     void clearTexts();
     Control& operator[](std::uint32_t id);
     void focus(std::uint32_t id);
+    // Shows a picture around the dialog instead of the tiled background.
+    void setBackdrop(const Canvas& backdrop) { backdrop_ = &backdrop; }
+    // Gives the dialog the look of Windows: a title and gray buttons.
+    void setCaption(const std::string& caption) { caption_ = caption; }
+    Control& placePlainButton(std::uint32_t id, const Rect& area);
 
     // Shows the dialog until a control is used, and returns its number.
     // Checks and buttons do not change by themselves.
@@ -90,6 +95,7 @@ private:
     void selectLine(Control& control, int line);
     void drawControl(Canvas& canvas, const Control& control) const;
     void drawButton(Canvas& canvas, const Control& control, const Rect& area) const;
+    void drawPlainButton(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawSlider(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawEdit(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawList(Canvas& canvas, const Control& control, const Rect& area) const;
@@ -100,7 +106,9 @@ private:
     const Assets& assets_;
     Host& host_;
     const Dialog* below_;
+    const Canvas* backdrop_ = nullptr;
     Rect area_;
+    std::string caption_;
     std::vector<Slot> slots_;  // In the order of the original dialog.
     std::uint32_t focus_ = 0;
     std::uint32_t pressed_ = 0;    // Control on which the button was pressed.
@@ -116,5 +124,8 @@ private:
     bool tipShown_ = false;
     bool tipsSeen_ = false;        // The next ones come sooner.
 };
+
+// The frame that Windows adds around a dialog.
+void drawDialogFrame(Canvas& canvas, const Rect& area);
 
 }  // namespace minigolf::ui

@@ -41,6 +41,7 @@ public:
     enum class Action { resume, mainMenu, restart, otherHole, giveUp };
     Action showOptions(const game::Match& match, bool practice);
     void showScorecard(const game::Match& match, const GameRequest& request);
+    bool confirmExit(const Canvas& backdrop);
     bool confirmPractice();  // To go on after the last course.
 
     enum class Next { sameGame, mainMenu, records };
@@ -56,7 +57,7 @@ private:
     bool askPlayer(std::size_t player);
     Screen showPreferences();
     Screen showRecords();
-    bool confirm(std::uint32_t id, const Dialog* below);
+    bool confirm(std::uint32_t id, const Dialog* below, const Canvas* backdrop = nullptr);
     void saveConfiguration() const;
     std::filesystem::path recordsPath() const;
 

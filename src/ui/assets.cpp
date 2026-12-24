@@ -3,6 +3,7 @@
 #include "core/data_locator.hpp"
 #include "core/pe_resource.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -11,8 +12,11 @@ namespace minigolf::ui {
 namespace {
 
 constexpr std::uint32_t kBitmapType = 2;
+constexpr std::uint32_t kMenuType = 4;
 constexpr std::uint32_t kDialogType = 5;
 constexpr std::uint32_t kCursorType = 1;
+constexpr std::uint32_t kIconType = 3;
+constexpr std::uint32_t kSmallIcon = 12;  // 16 pixels wide, in 256 colors.
 constexpr std::uint32_t kCursorGroupType = 12;
 
 PointerImage readPointer(const std::vector<std::uint8_t>& program, std::uint32_t id) {
@@ -42,9 +46,11 @@ Assets::Assets(const std::filesystem::path& gameDirectory)
     texts_ = readFile(files.require("MENGLISH.DLX"));
     pictures_ = readFile(files.require("MENGDIBS.DLX"));
     background_ = parseBmp(readFile(files.require("MGTILE.BMP")));
-    const std::vector<std::uint8_t> program = readFile(files.require("MINIGOLF.EXE"));
-    pointers_ = {readPointer(program, 103), readPointer(program, 101), readPointer(program, 104),
-                 readPointer(program, 102)};
+    program_ = readFile(files.require("MINIGOLF.EXE"));
+    menu_ = parseMenu(findPeResource(program_, kMenuType, "APPMENU"));
+    icon_ = parseIcon(findPeResource(program_, kIconType, kSmallIcon));
+    pointers_ = {readPointer(program_, 103), readPointer(program_, 101),
+                 readPointer(program_, 104), readPointer(program_, 102)};
 }
 
 const IndexedImage& Assets::image(const std::string& name) const {
@@ -66,6 +72,11 @@ const IndexedImage& Assets::image(std::uint32_t id) const {
 
 DialogTemplate Assets::dialog(std::uint32_t id) const {
     return parseDialog(findPeResource(texts_, kDialogType, id));
+}
+
+std::string Assets::programText(std::uint32_t address) const {
+    const auto data = findPeAddress(program_, address);
+    return {data.begin(), std::find(data.begin(), data.end(), std::uint8_t{0})};
 }
 
 std::string Assets::text(std::uint32_t id) const { return findPeString(texts_, id); }

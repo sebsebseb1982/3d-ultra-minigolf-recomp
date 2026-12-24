@@ -86,8 +86,11 @@ std::optional<GameRequest> Menus::chooseGame(Screen first) {
     }
 }
 
-bool Menus::confirm(std::uint32_t id, const Dialog* below) {
+bool Menus::confirm(std::uint32_t id, const Dialog* below, const Canvas* backdrop) {
     Dialog dialog(assets_, host_, id, 227, 156, below);
+    if (backdrop != nullptr) {
+        dialog.setBackdrop(*backdrop);
+    }
     dialog.place(1, {28, 83, 68, 64});
     dialog.place(2, {132, 85, 68, 64});
     return dialog.wait() == Dialog::kOk;
@@ -522,6 +525,8 @@ Menus::Action Menus::showOptions(const game::Match& match, bool practice) {
         }
     }
 }
+
+bool Menus::confirmExit(const Canvas& backdrop) { return confirm(348, nullptr, &backdrop); }
 
 bool Menus::confirmPractice() { return confirm(370, nullptr); }
 

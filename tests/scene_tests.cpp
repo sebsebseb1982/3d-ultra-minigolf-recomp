@@ -204,6 +204,9 @@ void testPeResources() {
                   "missing PE resource");
     checkRejected([&] { minigolf::findPeResource(file, "PALETT", "MINIGOLF"); },
                   "missing PE resource type");
+    const auto memory = minigolf::findPeAddress(file, 0x1100);
+    check(Bytes(memory.begin(), memory.end()) == palette, "PE memory content");
+    checkRejected([&] { minigolf::findPeAddress(file, 0x9000); }, "missing PE memory");
     for (std::size_t size = 0; size < file.size(); size += 7) {
         const Bytes truncated(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(size));
         checkRejected([&] { minigolf::findPeResource(truncated, "PALETTE", "MINIGOLF"); },

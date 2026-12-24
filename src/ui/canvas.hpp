@@ -42,12 +42,18 @@ public:
     // left corner of the area, and clips it by the area.
     void draw(const IndexedImage& image, const Rect& area, int column = 0);
     void draw(const PointerImage& image, int x, int y);
+    void draw(const IconImage& icon, int x, int y);
     void draw(const engine::Screen& screen, const Palette& palette);
     // Pixels like those of the canvas, without the highest byte.
     void drawCentered(const std::vector<std::uint32_t>& pixels, int width, int height);
     // Centers a line of text vertically in an area, which clips it.
     void text(const engine::TrueTypeFont& font, int size, const Color& color, const Rect& area,
-              Align align, std::string_view text);
+              Align align, std::string_view text) {
+        this->text(font, size, color, area, align, text, area);
+    }
+    // The same, clipped by something else.
+    void text(const engine::TrueTypeFont& font, int size, const Color& color, const Rect& area,
+              Align align, std::string_view text, const Rect& clip);
 
 private:
     void setPixel(int x, int y, std::uint32_t color) noexcept {

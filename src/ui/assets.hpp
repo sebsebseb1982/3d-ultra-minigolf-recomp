@@ -25,6 +25,10 @@ public:
     const IndexedImage& background() const noexcept { return background_; }
     DialogTemplate dialog(std::uint32_t id) const;
     std::string text(std::uint32_t id) const;  // Empty if there is none.
+    const std::vector<MenuEntry>& menu() const noexcept { return menu_; }
+    // A text of the program itself, given by its address in memory.
+    std::string programText(std::uint32_t address) const;
+    const IconImage& icon() const noexcept { return icon_; }
     const engine::TrueTypeFont& font() const noexcept { return font_; }
 
     struct Pointers {
@@ -39,7 +43,10 @@ private:
     std::filesystem::path gameDirectory_;
     std::vector<std::uint8_t> texts_;
     std::vector<std::uint8_t> pictures_;
+    std::vector<std::uint8_t> program_;
+    std::vector<MenuEntry> menu_;
     IndexedImage background_;
+    IconImage icon_;
     engine::TrueTypeFont font_;
     Pointers pointers_;
     mutable std::map<std::string, IndexedImage> images_;

@@ -17,6 +17,7 @@ enum Key : int {
     kTab = 0x09,
     kEnter = 0x0d,
     kEscape = 0x1b,
+    kControl = 0x11,
     kSpace = 0x20,
     kPageUp = 0x21,
     kPageDown = 0x22,
@@ -61,6 +62,7 @@ public:
     virtual void pointerPosition(int& x, int& y) const = 0;
     virtual void movePointer(int x, int y) = 0;
     virtual std::uint32_t milliseconds() const = 0;
+    virtual bool keyHeld(int key) const = 0;
 
     // Applies the volumes and the brightness.
     virtual void applyPreferences(const game::Configuration& configuration) = 0;

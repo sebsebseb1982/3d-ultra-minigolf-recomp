@@ -99,8 +99,20 @@ void Canvas::drawCentered(const std::vector<std::uint32_t>& pixels, int width, i
     }
 }
 
+void Canvas::draw(const IconImage& icon, int x, int y) {
+    const IndexedImage& image = icon.image;
+    for (int row = 0; row < image.height; ++row) {
+        for (int column = 0; column < image.width; ++column) {
+            const auto index = static_cast<std::size_t>(row * image.width + column);
+            if (icon.opaque[index]) {
+                fill({x + column, y + row, 1, 1}, image.palette[image.pixels[index]]);
+            }
+        }
+    }
+}
+
 void Canvas::text(const engine::TrueTypeFont& font, int size, const Color& color,
-                  const Rect& area, Align align, std::string_view text) {
+                  const Rect& area, Align align, std::string_view text, const Rect& clip) {
     const int spare = area.width - font.width(text, size);
     float pen = static_cast<float>(area.x);
     if (align != Align::left) {
@@ -118,7 +130,7 @@ void Canvas::text(const engine::TrueTypeFont& font, int size, const Color& color
                 const int y = base - glyph.top + row;
                 const std::uint8_t coverage =
                     glyph.coverage[static_cast<std::size_t>(row * glyph.width + column)];
-                if (coverage != 0 && area.contains(x, y) && x >= 0 && y >= 0 && x < kWidth &&
+                if (coverage != 0 && clip.contains(x, y) && x >= 0 && y >= 0 && x < kWidth &&
                     y < kHeight) {
                     auto& below = pixels_[static_cast<std::size_t>(y * kWidth + x)];
                     below = blend(below, pixel, coverage);

@@ -130,6 +130,17 @@ std::uint32_t GameWindow::milliseconds() const {
     return script_ ? scriptTime_ : static_cast<std::uint32_t>(SDL_GetTicks());
 }
 
+bool GameWindow::keyHeld(int key) const {
+    if (script_) {
+        return false;
+    }
+    if (key == ui::kControl) {
+        return (SDL_GetModState() & KMOD_CTRL) != 0;
+    }
+    const SDL_Keycode code = key >= 'A' && key <= 'Z' ? key - 'A' + SDLK_a : key;
+    return SDL_GetKeyboardState(nullptr)[SDL_GetScancodeFromKey(code)] != 0;
+}
+
 void GameWindow::setPointer(int x, int y) {
     x_ = std::clamp(x, 0, SdlDisplay::kWidth - 1);
     y_ = std::clamp(y, 0, SdlDisplay::kHeight - 1);
@@ -177,8 +188,49 @@ void GameWindow::add(Event::Type type, int key) {
     events_.push_back(event);
 }
 
+void GameWindow::setMenuBar(ui::MenuBar& bar, MenuCommands commands) {
+    menuBar_ = &bar;
+    commands_ = std::move(commands);
+}
+
 const std::vector<Event>& GameWindow::nextFrame(const ui::Canvas& canvas,
                                                 const PointerImage* pointer) {
+    // The bar does not move while the game hides the pointer.
+    if (menuBar_ != nullptr && !usingMenu_ && pointer != nullptr) {
+        menuBar_->update(milliseconds(), y_);
+    }
+    if (menuBar_ == nullptr || usingMenu_ || !menuBar_->visible()) {
+        showFrame(canvas, pointer);
+        return events_;
+    }
+    const std::vector<MenuEntry> entries = commands_.entries();
+    ui::Canvas withBar = canvas;
+    menuBar_->draw(withBar, entries);
+    showFrame(withBar, pointer != nullptr && menuBar_->contains(y_) ? &menuBar_->pointer()
+                                                                    : pointer);
+    if (pointer == nullptr) {
+        return events_;
+    }
+    const auto overBar = [&](const Event& event) {
+        return event.type == Event::Type::leftDown && menuBar_->contains(event.y);
+    };
+    const auto click = std::find_if(events_.begin(), events_.end(), overBar);
+    if (click == events_.end()) {
+        return events_;
+    }
+    const int x = click->x;
+    const int y = click->y;
+    usingMenu_ = true;
+    if (const std::uint32_t command = menuBar_->choose(*this, canvas, entries, x, y)) {
+        menuBar_->hide();
+        commands_.execute(command, canvas);
+    }
+    usingMenu_ = false;
+    events_.clear();
+    return events_;
+}
+
+void GameWindow::showFrame(const ui::Canvas& canvas, const PointerImage* pointer) {
     const std::vector<std::uint32_t>* shown = &canvas.pixels();
     if (pointer != nullptr) {
         ui::Canvas withPointer = canvas;
@@ -204,11 +256,10 @@ const std::vector<Event>& GameWindow::nextFrame(const ui::Canvas& canvas,
                 replay(*action);
             }
         }
-        return events_;
+        return;
     }
     waitForNextFrame();
     readEvents();
-    return events_;
 }
 
 void GameWindow::waitForNextFrame() {

@@ -24,4 +24,9 @@ std::span<const std::uint8_t> findPeResource(std::span<const std::uint8_t> file,
                                              const PeResourceKey& type,
                                              const PeResourceKey& name);
 
+// The initial contents of the memory from an address to the end of its section.
+// Throws std::runtime_error if no section holds the address.
+std::span<const std::uint8_t> findPeAddress(std::span<const std::uint8_t> file,
+                                            std::uint32_t address);
+
 }  // namespace minigolf
