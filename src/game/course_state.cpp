@@ -380,6 +380,8 @@ bool Simulation::project(const Vec3& point, float size, ScreenPoint& result) con
     const double scale = double{view.focal} / distance;
     result.x = view.centerX + truncate(local.x * scale);
     result.y = view.centerY - truncate(static_cast<float>(local.y * scale));
+    result.exactX = static_cast<float>(view.centerX + local.x * scale);
+    result.exactY = static_cast<float>(view.centerY - local.y * scale);
     result.depth = static_cast<std::uint16_t>(
         std::clamp(static_cast<float>(double{distance} * kDepthScale), 0.0F, kFarthestDepth));
     result.size = static_cast<float>(scale * size);
@@ -387,14 +389,14 @@ bool Simulation::project(const Vec3& point, float size, ScreenPoint& result) con
 }
 
 // FUN_0040f6c0.
-bool Simulation::unproject(int x, int y, std::uint16_t depth, Vec3& result) const {
+bool Simulation::unproject(double x, double y, std::uint16_t depth, Vec3& result) const {
     const CourseCamera& view = data_.cameras[camera_];
     const auto distance = static_cast<float>(depth * (1.0 / kDepthScale));
     if (!(distance > 0) || !(view.focal > 0)) {
         return false;
     }
-    const Vec3 local = makeVec3(double(x - view.centerX) / view.focal * distance,
-                                double(view.centerY - y) / view.focal * distance, -distance);
+    const Vec3 local = makeVec3((x - view.centerX) / view.focal * distance,
+                                (view.centerY - y) / view.focal * distance, -distance);
     result = view.position + transform(local, transpose(view.rotation));
     return true;
 }

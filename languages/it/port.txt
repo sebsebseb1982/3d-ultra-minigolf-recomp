@@ -37,6 +37,7 @@ Computer players = Giocatori del computer
 Space bar speeds up the game = La barra spaziatrice accelera il gioco
 Short waits between the holes = Attese brevi tra le buche
 Longer aiming line = Linea di mira più lunga
+Smooth rotation of the club = Rotazione fluida della mazza
 Smoother picture when enlarged = Immagine più morbida se ingrandita
 Speed of the computers = Velocità del computer
 Normal = Normale

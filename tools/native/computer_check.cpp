@@ -49,6 +49,7 @@ public:
         const engine::Course files(gameDirectory, hole.file);
         cs_ = files.read(".CS");
         mod_ = files.read(".MOD");
+        settings_.preciseAim = true;  // As in the enhanced version.
     }
 
     std::unique_ptr<game::Rehearsal> makeRehearsal() const {

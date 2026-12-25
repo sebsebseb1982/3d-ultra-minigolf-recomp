@@ -37,6 +37,7 @@ Computer players = Computerspieler
 Space bar speeds up the game = Leertaste beschleunigt das Spiel
 Short waits between the holes = Kurze Wartezeiten zwischen den Bahnen
 Longer aiming line = Längere Ziellinie
+Smooth rotation of the club = Gleichmäßige Drehung des Schlägers
 Smoother picture when enlarged = Weicheres Bild bei Vergrößerung
 Speed of the computers = Tempo der Computerspieler
 Normal = Normal

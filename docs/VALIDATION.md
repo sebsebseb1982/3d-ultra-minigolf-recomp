@@ -62,7 +62,14 @@ console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
   champion en anglais ; 145, 83, 57 et 45 avec l'édition française. Sur un parcours
   pris seul, 3 parties ne suffisent pas toujours à départager deux niveaux voisins.
   Point faible connu : les Cratères, où même le champion a besoin de 7 à 8 coups
-  pour un par 3.
+  pour un par 3. Avec la rotation fluide du club, en anglais : 142, 87, 61 et 52
+  coups, dont 12 pour le champion aux Cratères ; l'écart peut venir du hasard de
+  3 parties, ou des petites erreurs de visée que les crans cachaient. L'édition
+  française n'a pas été mesurée de nouveau.
+- Rotation fluide du club : sur l'entraînement, le pointeur parcourt 150 pixels sous la
+  balle ; le club bouge 150 fois, contre 38 sans l'ajout. Les 155 captures de la même
+  partie, coup compris, sont identiques à celles d'avant dans la version « originale »
+  et dans la version améliorée sans cet ajout. Pas essayée à la main, ni à la manette.
 - Linux x64 et ARM64 (PortMaster) : compilés sans avertissement depuis Windows, mais
   pas exécutés.
 - Mise à jour : essayée contre le vrai GitHub, de « 0.1.0 » vers 0.2.0, dans un

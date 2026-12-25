@@ -195,8 +195,8 @@ Bytes makeCs() {
         const std::size_t entry = cameras + index * 0x6c;
         putVec3(bytes, entry + 8, {0, 0, 200});
         putFloat(bytes, entry + 0x38, 1);
-        putFloat(bytes, entry + 0x48, -1);
-        putFloat(bytes, entry + 0x58, -1);
+        putFloat(bytes, entry + 0x44, 1);
+        putFloat(bytes, entry + 0x58, 1);
         putFloat(bytes, entry + 0x60, 400);
         put(bytes, entry + 0x64, 320);
         put(bytes, entry + 0x68, 240);
@@ -316,6 +316,58 @@ void testBallCollision() {
     check(first.position.x < second.position.x, "The balls went through each other");
 }
 
+// Turns the pointer around the ball by small steps: returns the smallest and the
+// largest angle, in degrees, that the putter made at once.
+std::pair<double, double> turnPutter(bool precise) {
+    constexpr double kDegree = 3.14159265358979 / 180;
+    constexpr double kDistance = 100;
+    World world;
+    world.settings.preciseAim = precise;
+    const auto course = world.single();
+    world.players.current = 1;
+    world.players.state = TurnState::aiming;
+    course->currentBall().flags &= ~std::uint32_t{Ball::kHidden};
+    course->startTurn();
+    Input input;
+    input.mouse.x = 0;        // Far from the ball, which it would drag.
+    input.mouse.left = true;  // Leaves the view from above.
+    course->updateInput(input);
+    input.mouse.left = false;
+    course->updateInput(input);
+    std::pair<double, double> steps{360, 0};
+    double last = 0;
+    for (int step = 0; step <= 1440; ++step) {
+        const double angle = step * 0.25 * kDegree;
+        const double x = course->putter().ball.exactX + std::cos(angle) * kDistance;
+        const double y = course->putter().ball.exactY + std::sin(angle) * kDistance;
+        input.mouse.x = truncate(x);
+        input.mouse.y = truncate(y);
+        input.mouse.offsetX = static_cast<float>(x - input.mouse.x);
+        input.mouse.offsetY = static_cast<float>(y - input.mouse.y);
+        course->updateInput(input);
+        const Putter& putter = course->putter();
+        check((putter.flags & Putter::kShown) != 0, "The putter is not shown");
+        const auto& m = putter.orientation.m;
+        const Vec3 shot = course->shotVelocity(putter.mouseX, putter.mouseY, 10);
+        check(std::abs(shot.x + 3 * m[0]) < 0.001 && std::abs(shot.y + 3 * m[2]) < 0.001,
+              "The ball does not leave where the putter points");
+        const double shown = std::atan2(m[2], m[0]) / kDegree;
+        if (step > 0) {
+            const double turned = std::abs(std::remainder(shown - last, 360.0));
+            steps = {std::min(steps.first, turned), std::max(steps.second, turned)};
+        }
+        last = shown;
+    }
+    return steps;
+}
+
+void testAim() {
+    const auto original = turnPutter(false);
+    check(original.first == 0 && original.second > 3, "The original aim has no steps");
+    const auto precise = turnPutter(true);
+    check(precise.first > 0.24 && precise.second < 0.26, "The precise aim has steps");
+}
+
 // Clicks through a two-player game in which each player gives up at once.
 void testMatch(GameMode mode, std::uint32_t expectedScore) {
     World world;
@@ -420,6 +472,7 @@ int main() {
         testScript();
         testBall();
         testBallCollision();
+        testAim();
         testMatch(GameMode::strokes, 32);
         testMatch(GameMode::skins, 0);
         testMatch(GameMode::time, 198);

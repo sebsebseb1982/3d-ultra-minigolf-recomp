@@ -37,6 +37,7 @@ Computer players = Jugadores del ordenador
 Space bar speeds up the game = La barra espaciadora acelera el juego
 Short waits between the holes = Esperas cortas entre los hoyos
 Longer aiming line = Línea de puntería más larga
+Smooth rotation of the club = Giro suave del palo
 Smoother picture when enlarged = Imagen más suave al ampliarla
 Speed of the computers = Velocidad del ordenador
 Normal = Normal

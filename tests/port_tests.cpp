@@ -104,7 +104,7 @@ void testEnhancements() {
     Enhancements first;
     check(!first.edition && !first.checkUpdates, "Something is chosen before the player");
     check(!first.inUse().computers && !first.inUse().smoothing && !first.inUse().longAimLine &&
-              !first.inUse().fastForward && !first.inUse().quickTransitions,
+              !first.inUse().preciseAim && !first.inUse().fastForward && !first.inUse().quickTransitions,
           "The original has enhancements");
     first.edition = Enhancements::Edition::enhanced;
     first.checkUpdates = false;

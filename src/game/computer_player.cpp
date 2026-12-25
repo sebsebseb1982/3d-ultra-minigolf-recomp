@@ -244,6 +244,8 @@ Mouse ComputerPlayer::pointer(const Simulation& course) const {
     Mouse mouse;
     mouse.x = course.putter().ball.x + truncate(aimX_);
     mouse.y = course.putter().ball.y + truncate(aimY_);
+    mouse.offsetX = aimX_ - static_cast<float>(truncate(aimX_));
+    mouse.offsetY = aimY_ - static_cast<float>(truncate(aimY_));
     return mouse;
 }
 

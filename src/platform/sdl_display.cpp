@@ -117,13 +117,13 @@ void SdlDisplay::present(const std::vector<std::uint32_t>& pixels) {
     SDL_RenderPresent(renderer_.get());
 }
 
-void SdlDisplay::mousePosition(int& x, int& y) const {
+void SdlDisplay::mousePosition(float& x, float& y) const {
     int windowX = 0;
     int windowY = 0;
     SDL_GetMouseState(&windowX, &windowY);
     const Placement place = placeFrame(window_.get());
-    x = static_cast<int>((static_cast<float>(windowX) - place.left) / place.scale);
-    y = static_cast<int>((static_cast<float>(windowY) - place.top) / place.scale);
+    x = (static_cast<float>(windowX) - place.left) / place.scale;
+    y = (static_cast<float>(windowY) - place.top) / place.scale;
 }
 
 void SdlDisplay::moveMouse(int x, int y) {

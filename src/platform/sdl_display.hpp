@@ -26,7 +26,7 @@ public:
     void present(const std::vector<std::uint32_t>& pixels);
 
     // Place of the mouse in the frame, which can be outside of it.
-    void mousePosition(int& x, int& y) const;
+    void mousePosition(float& x, float& y) const;
     void moveMouse(int x, int y);
     void confineMouse(bool confined);
     void toggleFullscreen();

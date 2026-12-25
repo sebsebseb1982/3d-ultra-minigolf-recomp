@@ -187,16 +187,17 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
     };
     // The window is made again when the language changes.
     for (;;) {
-        const std::array<Option, 5> options = {{
+        const std::array<Option, 6> options = {{
             {&Enhancements::computers, tr("Computer players")},
             {&Enhancements::fastForward, tr("Space bar speeds up the game")},
             {&Enhancements::quickTransitions, tr("Short waits between the holes")},
             {&Enhancements::longAimLine, tr("Longer aiming line")},
+            {&Enhancements::preciseAim, tr("Smooth rotation of the club")},
             {&Enhancements::smoothing, tr("Smoother picture when enlarged")},
         }};
         constexpr int kWidth = 480;
         constexpr int kLine = 24;
-        Dialog dialog(assets, host, tr("Enhancements"), kWidth, 340);
+        Dialog dialog(assets, host, tr("Enhancements"), kWidth, 364);
         dialog.setBackdrop(backdrop);
         dialog.addCheck(enhanced, {16, 10, 440, 20}, tr("Enhanced version"));
         int y = 10 + kLine;
@@ -229,7 +230,7 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
                                        : 0;
         dialog.addButton(language, {320, y, 144, 24},
                          chosen == 0 ? tr("That of the game") : languages[chosen].name);
-        dialog.addButton(Dialog::kOk, {(kWidth - 110) / 2, 304, 110, 28}, tr("OK"));
+        dialog.addButton(Dialog::kOk, {(kWidth - 110) / 2, 328, 110, 28}, tr("OK"));
         dialog.focus(Dialog::kOk);
         dialog.everyFrame = [&]() -> int {
             if (online) {

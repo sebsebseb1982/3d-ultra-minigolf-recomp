@@ -115,6 +115,10 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
 - **Cartes des parcours** (`src/game/known_course_maps.cpp`), faites à l'avance en
   jouant au hasard depuis chaque endroit atteignable. À refaire si la physique
   change ; un parcours inconnu est exploré pendant la partie.
+- **Rotation fluide du club** (`Settings::preciseAim`, `Simulation::aimDirection`).
+  L'original vise un point à 25 pixels de la balle, arrondi au pixel : le club et le
+  coup tournent par crans, jusqu'à 3,3°. L'ajout garde les décimales, y compris celles
+  de la souris dans une fenêtre agrandie (`Mouse::offsetX`) et du stick de la manette.
 - **Mises à jour** : `src/core/release.cpp`, `update_checker.cpp` et
   `self_update.cpp`, repris de crusader-no-remorse-decomp.
 - **Langues** : `src/core/translation.cpp` ; voir [TRANSLATING.md](TRANSLATING.md).

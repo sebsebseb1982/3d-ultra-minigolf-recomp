@@ -226,6 +226,10 @@ void Simulation::updatePutter(const Input& input, bool menuUsed) {
 void Simulation::captureMouse(const Mouse& mouse) {
     putter_.mouseX = static_cast<float>(mouse.x);
     putter_.mouseY = static_cast<float>(mouse.y);
+    if (settings_.preciseAim) {
+        putter_.mouseX += mouse.offsetX;
+        putter_.mouseY += mouse.offsetY;
+    }
     putter_.power = kInitialPower;
     putter_.powerStep = 0;
 }
@@ -440,12 +444,14 @@ void Simulation::showPowerBar() {
 }
 
 // FUN_0042e230: a vector of the given length along the ground, from the ball
-// toward a point of the frame.
+// toward a point of the frame. The original rounds it to a pixel near the ball,
+// which makes the putter turn by steps of up to 3 degrees.
 Vec3 Simulation::aimDirection(float mouseX, float mouseY, float distance) {
     const Vec3 fallback{0, distance, 0};
     const Ball& target = currentBall();
-    const auto ballX = static_cast<float>(putter_.ball.x);
-    const auto ballY = static_cast<float>(putter_.ball.y);
+    const bool precise = settings_.preciseAim;
+    const float ballX = precise ? putter_.ball.exactX : static_cast<float>(putter_.ball.x);
+    const float ballY = precise ? putter_.ball.exactY : static_cast<float>(putter_.ball.y);
     const float x = mouseX - ballX;
     const float y = mouseY - ballY;
     const auto pixels = static_cast<float>(std::sqrt(double{x} * x + double{y} * y));
@@ -456,7 +462,8 @@ Vec3 Simulation::aimDirection(float mouseX, float mouseY, float distance) {
     const float aimX = static_cast<float>(x * scale) + ballX;
     const float aimY = static_cast<float>(scale * y) + ballY;
     Vec3 nearby;
-    if (!unproject(truncate(aimX), truncate(aimY), putter_.ball.depth, nearby)) {
+    if (!unproject(precise ? aimX : truncate(aimX), precise ? aimY : truncate(aimY),
+                   putter_.ball.depth, nearby)) {
         return fallback;
     }
     const Plane surface =

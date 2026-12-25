@@ -120,11 +120,14 @@ public:
         mouse.leftBefore = mouse.left;
         mouse.rightBefore = mouse.right;
         host.pointerPosition(mouse.x, mouse.y);
+        host.pointerOffset(mouse.offsetX, mouse.offsetY);
         if (!buttons_.empty()) {
             const Event event = buttons_.front();
             buttons_.pop_front();
             mouse.x = event.x;
             mouse.y = event.y;
+            mouse.offsetX = event.offsetX;
+            mouse.offsetY = event.offsetY;
             if (event.type == Event::Type::leftDown || event.type == Event::Type::leftUp) {
                 mouse.left = event.type == Event::Type::leftDown;
             } else {
@@ -294,8 +297,10 @@ private:
             window_.setFullscreen(enhancements_.fullscreen);
         }
         configuration_.settings.longAimLine = used.longAimLine;
+        configuration_.settings.preciseAim = used.preciseAim;
         if (session_ != nullptr) {
             session_->settings().longAimLine = used.longAimLine;
+            session_->settings().preciseAim = used.preciseAim;
             session_->match().setQuickTransitions(used.quickTransitions);
         }
     }

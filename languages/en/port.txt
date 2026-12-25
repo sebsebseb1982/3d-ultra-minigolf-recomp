@@ -37,6 +37,7 @@ Computer players = Computer players
 Space bar speeds up the game = Space bar speeds up the game
 Short waits between the holes = Short waits between the holes
 Longer aiming line = Longer aiming line
+Smooth rotation of the club = Smooth rotation of the club
 Smoother picture when enlarged = Smoother picture when enlarged
 Speed of the computers = Speed of the computers
 Normal = Normal
