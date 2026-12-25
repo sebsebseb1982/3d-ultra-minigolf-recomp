@@ -81,6 +81,9 @@ console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
   essayés par des scripts. Dans la version « originale », menu principal, préférences et
   début de l'entraînement sont identiques au pixel près à ceux d'avant, dans les deux
   éditions. Pas essayés : la manette et la recherche de mise à jour depuis ce panneau.
+- Enseigne du joueur : les cinq niveaux regardés dans les cinq langues ; souris, clavier
+  et début d'une partie avec l'ordinateur essayés par des scripts. Elle est absente de la
+  version « originale ». Pas essayée à la manette.
 - Langues : menus relus en français et en allemand sur des captures. L'allemand,
   l'espagnol et l'italien n'ont pas été relus par des personnes dont c'est la langue.
 

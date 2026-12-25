@@ -353,15 +353,22 @@ bool Menus::askPlayer(std::size_t player) {
     }
     dialog.focus(name);
     int level = 0;
+    std::array<IndexedImage, game::kSkills> signs;  // Painted when they are shown.
     if (port_.enhancements.inUse().computers) {
-        dialog.addButton(skill, {430, 186, 100, 24}, {}).tip = tr("Human or computer");
+        dialog.addPicture(skill, kSkillSign, signs.front(), Control::Type::button).tip =
+            tr("Human or computer");
     }
     const auto computerName = [player] {
         return tr("Computer") + ' ' + std::to_string(player + 1);
     };
     for (;;) {
         if (port_.enhancements.inUse().computers) {
-            dialog[skill].text = skillName(static_cast<game::Skill>(level));
+            IndexedImage& sign = signs.at(static_cast<std::size_t>(level));
+            if (sign.width == 0) {
+                const auto shown = static_cast<game::Skill>(level);
+                sign = paintSkillSign(assets_, shown, skillName(shown));
+            }
+            dialog[skill].image = &sign;
         }
         for (int id = red; id <= white; ++id) {
             dialog[static_cast<std::uint32_t>(id)].checked = id == color;

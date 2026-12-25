@@ -123,6 +123,9 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
   les images des préférences (panneau, interrupteurs, ampoule) et la police
   `MGFONT1.TTF` du jeu : le dépôt ne contient donc aucune de ses images, et les textes
   suivent la langue. Un texte trop long est resserré, puis réduit.
+- **Enseigne du joueur** (`paintSkillSign`, même fichier), plantée dans le trou de la
+  fenêtre des noms : turquoise pour une personne, orange pour l'ordinateur, avec autant
+  d'ampoules allumées que son niveau.
 - **Mises à jour** : `src/core/release.cpp`, `update_checker.cpp` et
   `self_update.cpp`, repris de crusader-no-remorse-decomp.
 - **Langues** : `src/core/translation.cpp` ; voir [TRANSLATING.md](TRANSLATING.md).

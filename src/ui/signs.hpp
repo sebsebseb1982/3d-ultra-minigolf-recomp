@@ -4,6 +4,7 @@
 // the game files, so that they exist in every language.
 
 #include "core/win_resources.hpp"
+#include "game/players.hpp"
 #include "ui/assets.hpp"
 #include "ui/canvas.hpp"
 
@@ -16,6 +17,11 @@ namespace minigolf::ui {
 // the buttons of the original, it has five pictures side by side.
 inline constexpr Rect kEnhancementsSign{448, 416, 188, 64};
 IndexedImage paintEnhancementsSign(const Assets& assets, const std::string& text);
+
+// The sign that tells who plays, planted in the hole of the window where the
+// players give their names. Its bulbs show the level of the computer.
+inline constexpr Rect kSkillSign{421, 153, 115, 64};
+IndexedImage paintSkillSign(const Assets& assets, game::Skill skill, const std::string& text);
 
 // The sign of the enhancements: that of the preferences, with other contents.
 class EnhancementsBoard {
