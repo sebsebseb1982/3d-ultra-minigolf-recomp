@@ -12,15 +12,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(minigolf_core STATIC
+    src/core/archive.cpp
     src/core/bmx.cpp
+    src/core/json.cpp
     src/core/lzo.cpp
     src/core/palette.cpp
     src/core/pe_resource.cpp
     src/core/rbx.cpp
+    src/core/release.cpp
+    src/core/self_update.cpp
+    src/core/sha256.cpp
+    src/core/translation.cpp
+    src/core/update_checker.cpp
     src/core/win_resources.cpp
     src/core/data_locator.cpp
 )
 target_include_directories(minigolf_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+find_package(Threads REQUIRED)
+target_link_libraries(minigolf_core PUBLIC Threads::Threads)
 
 add_library(minigolf_engine STATIC
     src/engine/course.cpp
@@ -38,18 +47,23 @@ target_link_libraries(minigolf_engine PUBLIC minigolf_core)
 add_library(minigolf_game STATIC
     src/game/ball.cpp
     src/game/collision.cpp
+    src/game/computer_player.cpp
     src/game/configuration.cpp
     src/game/course_data.cpp
+    src/game/course_map.cpp
     src/game/course_renderer.cpp
     src/game/course_state.cpp
     src/game/course_view.cpp
+    src/game/enhancements.cpp
     src/game/extra_courses.cpp
     src/game/geometry.cpp
     src/game/input.cpp
+    src/game/known_course_maps.cpp
     src/game/leaderboard.cpp
     src/game/match.cpp
     src/game/putter.cpp
     src/game/records.cpp
+    src/game/rehearsal.cpp
     src/game/script.cpp
     src/game/session.cpp
     src/game/simulation.cpp
@@ -65,11 +79,16 @@ add_library(minigolf_ui STATIC
     src/ui/edition.cpp
     src/ui/menu_bar.cpp
     src/ui/menus.cpp
+    src/ui/port_menus.cpp
     src/ui/scorecard.cpp
 )
 target_link_libraries(minigolf_ui PUBLIC minigolf_game)
 
-add_executable(minigolf-data tools/native/minigolf_data.cpp tools/native/play_check.cpp)
+add_executable(minigolf-data
+    tools/native/computer_check.cpp
+    tools/native/minigolf_data.cpp
+    tools/native/play_check.cpp
+)
 target_link_libraries(minigolf-data PRIVATE minigolf_game)
 
 if(NOT MSVC)
@@ -136,15 +155,21 @@ if(MINIGOLF_BUILD_SDL)
         src/platform/application.cpp
         src/platform/course_viewer.cpp
         src/platform/game_window.cpp
+        src/platform/http_get.cpp
         src/platform/music.cpp
+        src/platform/process.cpp
         src/platform/sdl_audio.cpp
         src/platform/sdl_display.cpp
         src/platform/sdl_platform.cpp
     )
     target_link_libraries(minigolf PRIVATE minigolf_ui ${MINIGOLF_SDL2_TARGET})
     if(WIN32)
-        target_link_libraries(minigolf PRIVATE winmm)
+        target_link_libraries(minigolf PRIVATE winmm winhttp)
     endif()
+    # Next to the program, where it looks for them.
+    add_custom_command(TARGET minigolf POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/languages" "$<TARGET_FILE_DIR:minigolf>/languages")
     if(MINIGOLF_VERSION)
         set(minigolf_reported_version "${MINIGOLF_VERSION}")
     else()
@@ -175,6 +200,7 @@ include(GNUInstallDirs)
 install(TARGETS minigolf-data RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(TARGET minigolf)
     install(TARGETS minigolf RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(DIRECTORY languages DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
 if(MINIGOLF_BUILD_TESTS)
@@ -206,6 +232,14 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-ui-tests tests/ui_tests.cpp)
     target_link_libraries(minigolf-ui-tests PRIVATE minigolf_ui)
     add_test(NAME ui COMMAND minigolf-ui-tests)
+
+    add_executable(minigolf-port-tests tests/port_tests.cpp)
+    target_link_libraries(minigolf-port-tests PRIVATE minigolf_game)
+    add_test(NAME port COMMAND minigolf-port-tests)
+
+    add_executable(minigolf-update-tests tests/update_tests.cpp)
+    target_link_libraries(minigolf-update-tests PRIVATE minigolf_core)
+    add_test(NAME update COMMAND minigolf-update-tests)
 
     set(MINIGOLF_PYTHON_EXECUTABLE "" CACHE FILEPATH "Optional explicit Python for tool tests")
     if(MINIGOLF_PYTHON_EXECUTABLE)

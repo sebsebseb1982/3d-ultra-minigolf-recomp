@@ -130,6 +130,8 @@ def main() -> int:
             copy(game_binary, port / "minigolf.aarch64")
             copy(data_binary, port / "minigolf-data.aarch64")
             copy(ROOT / "data" / "PUT_GAME_DATA_HERE.txt", port / "data" / "PUT_GAME_DATA_HERE.txt")
+            for texts in sorted((ROOT / "languages").glob("*/port.txt")):
+                copy(texts, port / texts.relative_to(ROOT))
             copy(ROOT / "LICENSE", port / "licenses" / "LICENSE")
             copy(ROOT / "THIRD_PARTY_NOTICES.md", port / "licenses" / "THIRD_PARTY_NOTICES.md")
             for license_file in sorted((ROOT / "licenses").iterdir()):

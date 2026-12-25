@@ -2,9 +2,11 @@
 
 #include "core/data_locator.hpp"
 #include "core/pe_resource.hpp"
+#include "core/translation.hpp"
 
 #include <algorithm>
 #include <fstream>
+#include <iostream>
 #include <iterator>
 #include <stdexcept>
 
@@ -27,6 +29,41 @@ PointerImage readPointer(const std::vector<std::uint8_t>& program, std::uint32_t
     }
     const std::uint32_t image = group[kImageNumber] | std::uint32_t{group[kImageNumber + 1]} << 8;
     return parsePointer(findPeResource(program, kCursorType, image));
+}
+
+// Entries that do something are known by their number, the others by their place.
+void translateMenu(std::vector<MenuEntry>& entries, const std::string& path) {
+    for (std::size_t index = 0; index < entries.size(); ++index) {
+        MenuEntry& entry = entries[index];
+        const std::string place = path + '/' + std::to_string(index);
+        if (!entry.text.empty()) {
+            entry.text = translateGameText(
+                entry.entries.empty() ? "@menu." + std::to_string(entry.id) : place, entry.text);
+        }
+        translateMenu(entry.entries, place);
+    }
+}
+
+// A picture of the language in use, to put in place of one that shows a text.
+// It must have the same size.
+IndexedImage replacement(const std::string& name, IndexedImage original) {
+    const std::filesystem::path directory = replacementDirectory();
+    const std::filesystem::path path = directory / "pictures" / (name + ".bmp");
+    std::error_code error;
+    if (directory.empty() || !std::filesystem::is_regular_file(path, error)) {
+        return original;
+    }
+    try {
+        IndexedImage image = parseBmp(readFile(path));
+        if (image.width == original.width && image.height == original.height) {
+            return image;
+        }
+        std::cerr << path.string() << ": must have " << original.width << 'x' << original.height
+                  << " pixels\n";
+    } catch (const std::runtime_error& failure) {
+        std::cerr << path.string() << ": " << failure.what() << '\n';
+    }
+    return original;
 }
 
 }  // namespace
@@ -55,18 +92,23 @@ Assets::Assets(const std::filesystem::path& gameDirectory, Edition edition)
 }
 
 const IndexedImage& Assets::image(const std::string& name) const {
-    auto found = images_.find(name);
+    // A dialog may still show those of the language used before.
+    const std::string key = currentLanguage() + '/' + name;
+    auto found = images_.find(key);
     if (found == images_.end()) {
-        found = images_.emplace(name, parseDib(findPeResource(pictures_, kBitmapType, name))).first;
+        const auto data = findPeResource(pictures_, kBitmapType, name);
+        found = images_.emplace(key, replacement(name, parseDib(data))).first;
     }
     return found->second;
 }
 
 const IndexedImage& Assets::image(std::uint32_t id) const {
-    const std::string name = "#" + std::to_string(id);
-    auto found = images_.find(name);
+    const std::string name = std::to_string(id);
+    const std::string key = currentLanguage() + "/#" + name;
+    auto found = images_.find(key);
     if (found == images_.end()) {
-        found = images_.emplace(name, parseDib(findPeResource(pictures_, kBitmapType, id))).first;
+        const auto data = findPeResource(pictures_, kBitmapType, id);
+        found = images_.emplace(key, replacement(name, parseDib(data))).first;
     }
     return found->second;
 }
@@ -80,6 +122,16 @@ std::string Assets::programText(std::uint32_t address) const {
     return {data.begin(), std::find(data.begin(), data.end(), std::uint8_t{0})};
 }
 
-std::string Assets::text(std::uint32_t id) const { return findPeString(texts_, id); }
+std::string Assets::text(std::uint32_t id) const {
+    std::string original = findPeString(texts_, id);
+    return original.empty() ? original
+                            : translateGameText("@text." + std::to_string(id), original);
+}
+
+std::vector<MenuEntry> Assets::menu() const {
+    std::vector<MenuEntry> translated = menu_;
+    translateMenu(translated, "@menu");
+    return translated;
+}
 
 }  // namespace minigolf::ui

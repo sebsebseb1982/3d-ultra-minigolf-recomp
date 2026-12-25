@@ -87,7 +87,7 @@ python tools/extract_iso.py "iso/3D Ultra MiniGolf (FR).iso" analysis/game-fr-1.
   « À propos » et générique, sons, musique et films.
 - Visionneuse `minigolf --view`, qui montre un parcours sans en jouer les scripts.
 - Couche SDL2 et smoke test framebuffer 640×480, avec format `ABGR8888` validé
-  par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi ; **11/11 CTest**.
+  par relecture `SDL_GetRGBA`. Build Windows/Visual Studio réussi ; **13/13 CTest**.
 - Cross-build Linux x86_64 des cibles non graphiques réussi avec
   `tools/linux/build.py` ; ELF x86-64 et GLIBC 2.17 maximum, mais **aucun
   exécutable Linux n'a été lancé sur cette machine Windows**.
@@ -101,6 +101,30 @@ python tools/extract_iso.py "iso/3D Ultra MiniGolf (FR).iso" analysis/game-fr-1.
   7.1.0 est bloqué par Node/Ghidra et l'absence de `javac`. `run` refuse toute
   commande tant que le diagnostic global n'est pas vert, sans affecter l'export
   Ghidra direct.
+
+## Ajouts du portage
+
+Tout ce que l'original n'a pas est désactivé dans la version « originale »
+(`Enhancements::inUse`, `src/game/enhancements.cpp`) : ses images y sont identiques.
+
+- **Joueurs de l'ordinateur** (`src/game/computer_player.cpp`). L'ordinateur essaie
+  ses coups dans une copie du parcours (`Rehearsal`), pour un instant à venir, puis
+  joue exactement à cet instant : moulins et ascenseurs sont donc pris en compte. Un
+  coup qui n'entre pas est jugé avec une carte des coups restants (`CourseMap`). Le
+  niveau règle le nombre d'essais et les erreurs de direction et de force.
+- **Cartes des parcours** (`src/game/known_course_maps.cpp`), faites à l'avance en
+  jouant au hasard depuis chaque endroit atteignable. À refaire si la physique
+  change ; un parcours inconnu est exploré pendant la partie.
+- **Mises à jour** : `src/core/release.cpp`, `update_checker.cpp` et
+  `self_update.cpp`, repris de crusader-no-remorse-decomp.
+- **Langues** : `src/core/translation.cpp` ; voir [TRANSLATING.md](TRANSLATING.md).
+
+```powershell
+# Coups moyens de chaque niveau, sur tous les parcours ou sur ceux qui sont nommés
+.\build\Release\minigolf-data.exe computer-verify .\patched-game-1.1\MINIGOLF 2
+.\build\Release\minigolf-data.exe computer-maps .\patched-game-1.1\MINIGOLF src\game\known_course_maps.cpp
+python tools/update_languages.py
+```
 
 ## Commandes
 

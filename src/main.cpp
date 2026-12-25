@@ -1,6 +1,7 @@
 #include "core/data_locator.hpp"
 #include "platform/application.hpp"
 #include "platform/course_viewer.hpp"
+#include "platform/process.hpp"
 #include "platform/sdl_platform.hpp"
 
 #include <SDL.h>
@@ -20,6 +21,7 @@ void printUsage(const char* executable) {
     std::cout << "Usage:\n"
               << "  " << executable << " [--play GAME_DIRECTORY] [--fullscreen] [--no-intro]\n"
               << "      [--synthesizer] [--user-directory DIRECTORY] [--seed N] [--script FILE]\n"
+              << "      [--original | --enhanced] [--offline]\n"
               << "  " << executable << " --version\n"
               << "  " << executable << " --check-data GAME_DIRECTORY\n"
               << "  " << executable << " --smoke-test [--frames N]\n"
@@ -79,6 +81,12 @@ int playGame(int argc, char** argv) {
             options.introduction = false;
         } else if (option == "--synthesizer") {
             options.synthesizer = true;
+        } else if (option == "--original") {
+            options.playedEdition = minigolf::game::Enhancements::Edition::original;
+        } else if (option == "--enhanced") {
+            options.playedEdition = minigolf::game::Enhancements::Edition::enhanced;
+        } else if (option == "--offline") {
+            options.offline = true;
         } else {
             printUsage(argv[0]);
             return 2;
@@ -98,7 +106,13 @@ int playGame(int argc, char** argv) {
     if (options.userDirectory.empty()) {
         options.userDirectory = takePath(SDL_GetPrefPath("", "3d-ultra-minigolf"));
     }
-    return minigolf::runApplication(options);
+    options.executable = minigolf::currentExecutable();
+    options.version = MINIGOLF_VERSION;
+    if (minigolf::runApplication(options) &&
+        !minigolf::relaunch(options.executable, argc, argv)) {
+        throw std::runtime_error("the new version is installed; please start the game again");
+    }
+    return 0;
 }
 
 int viewCourse(int argc, char** argv) {

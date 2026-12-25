@@ -1,0 +1,210 @@
+# English. docs/TRANSLATING.md explains this file; tools/update_languages.py checks it.
+@name = English
+
+# The port
+Which version do you want to play? = Which version do you want to play?
+Original = Original
+Enhanced = Enhanced
+The game as it was in 1997. = The game as it was in 1997.
+With computer players of four levels, a smoother picture and shorter waits. Each of them can be turned off. = With computer players of four levels, a smoother picture and shorter waits. Each of them can be turned off.
+Ask at each start = Ask at each start
+You can change it later: Preferences menu, at the top of the screen. = You can change it later: Preferences menu, at the top of the screen.
+Updates = Updates
+May the game look for a new version when it starts?\nIt only asks GitHub for the latest release and sends nothing about you. Nothing is installed without your agreement. = May the game look for a new version when it starts?\nIt only asks GitHub for the latest release and sends nothing about you. Nothing is installed without your agreement.
+Yes = Yes
+No = No
+Update = Update
+Downloading version %s... = Downloading version %s...
+Cancel = Cancel
+Close = Close
+Web page = Web page
+Install = Install
+Later = Later
+OK = OK
+Version %s = Version %s
+Version %s is available = Version %s is available
+Version %s is available. = Version %s is available.
+The game will start again once it is installed. = The game will start again once it is installed.
+It has to be installed from its web page. = It has to be installed from its web page.
+This release has no file for this system. = This release has no file for this system.
+The download failed. = The download failed.
+The downloaded file is damaged. = The downloaded file is damaged.
+The files of the game could not be replaced. = The files of the game could not be replaced.
+The installed version was not changed. = The installed version was not changed.
+Enhancements = Enhancements
+Enhanced version = Enhanced version
+Computer players = Computer players
+Space bar speeds up the game = Space bar speeds up the game
+Short waits between the holes = Short waits between the holes
+Longer aiming line = Longer aiming line
+Smoother picture when enlarged = Smoother picture when enlarged
+Speed of the computers = Speed of the computers
+Normal = Normal
+Full screen = Full screen
+Ask original or enhanced at each start = Ask original or enhanced at each start
+Look for updates at each start = Look for updates at each start
+Look now = Look now
+Looking... = Looking...
+Up to date = Up to date
+No answer = No answer
+Language = Language
+That of the game = That of the game
+Human or computer = Human or computer
+Human = Human
+Computer = Computer
+Beginner = Beginner
+Amateur = Amateur
+Professional = Professional
+Champion = Champion
+
+# The original game, when its files are in another language
+
+# Tips of the main menu
+@text.8101 = Start a game
+@text.8102 = Start a quick game
+@text.8104 = See the best scores
+@text.8105 = Open the manual
+@text.8106 = Change the preferences
+@text.8107 = Leave the game
+@text.9121 = Practice putting
+
+# Tips of the new game
+@text.8121 = Play the 18 holes
+@text.8122 = Play the first nine holes
+@text.8123 = Play the last nine holes
+@text.8124 = Choose one hole
+@text.8125 = Usual rules: the fewest strokes win
+@text.8126 = Each hole is won separately
+@text.8127 = Race against the clock
+@text.8128 = Open the manual
+@text.8130 = Back to the main menu
+
+# Tips of the holes
+@text.8142 = Open the manual
+@text.8143 = Windmill - par 2
+@text.8144 = Rocket - par 2
+@text.8145 = Lighthouse - par 3
+@text.8146 = Neptune's kingdom - par 2
+@text.8147 = Big shoe - par 2
+@text.8148 = Sawmill - par 3
+@text.8149 = Fairy castle - par 3
+@text.8151 = Lost mine - par 3
+@text.8152 = Fort - par 2
+@text.8153 = Haunted house - par 3
+@text.8154 = Bugs - par 3
+@text.8155 = Abominable snowman - par 3
+@text.8156 = Volcano - par 3
+@text.8157 = Craters - par 3
+@text.8158 = Jungle ruins - par 5
+@text.8159 = Dinosaurs - par 4
+@text.8160 = Moon base - par 3
+@text.8161 = Incredible machine - par 4
+
+# Titles of the holes, on the leaderboard and the scorecard: 14 letters at most fit well
+@hole.windmill = Windmill
+@hole.rocket = Rocket
+@hole.litehous = Lighthouse
+@hole.neptunes = Neptune
+@hole.sawmill = Sawmill
+@hole.fairylnd = Fairy Castle
+@hole.bigshoe = Big Shoe
+@hole.fort = Fort
+@hole.lostmine = Lost Mine
+@hole.hauntedh = Haunted House
+@hole.volcano = Volcano
+@hole.jungle = Jungle Ruins
+@hole.mooncrat = Craters
+@hole.bugs = Bugs
+@hole.snowman = Snowman
+@hole.dinosaur = Dinosaurs
+@hole.moonbase = Moon Base
+@hole.wackytim = Machine
+@hole.practice = Practice
+
+# Tips of the options
+@text.8201 = Go on playing
+@text.8202 = Leave this game for the main menu
+@text.8203 = Play this hole again
+@text.8204 = Choose another hole
+@text.8205 = Putt by moving the mouse
+@text.8206 = Putt with the power bar
+@text.8207 = Show the aiming line
+@text.8208 = Show the power bar
+
+# Tips of the players
+@text.9080 = Back
+@text.9085 = One player
+@text.9086 = Two players
+@text.9087 = Three players
+@text.9088 = Four players
+@text.9380 = Type your name
+@text.9381 = Back
+@text.9382 = Go on
+@text.9383 = Red ball
+@text.9384 = Blue ball
+@text.9385 = Yellow ball
+@text.9386 = White ball
+
+# Tips of the results
+@text.9400 = Back to the main menu
+@text.9401 = Play again
+@text.9402 = Open the manual
+@text.9403 = Back to the game
+
+# Tips of the preferences
+@text.9430 = Keep these settings
+@text.9431 = Forget the changes
+@text.9432 = Sound effects
+@text.9433 = Music
+@text.9434 = Animations around the holes
+@text.9435 = Targeting
+@text.9436 = Volume of the music
+@text.9437 = Volume of the sounds
+@text.9438 = Brightness
+@text.9439 = Announcer
+@text.9440 = Voices
+@text.9441 = Open the manual
+
+# Drawn over a course and on the leaderboard
+@text.penalty = Penalty Stroke
+@text.par = Par
+
+# Menu bar: & stands before the underlined letter
+@menu/0 = &File
+@menu.208 = E&xit
+@menu/1 = &Preferences
+@menu/1/0 = &Music
+@menu.40002 = Music On
+@menu/1/0/1 = Volume
+@menu/1/1 = &Sound Effects
+@menu.40015 = Sound On
+@menu/1/1/1 = Volume
+@menu/1/2 = &Brightness
+@menu.40041 = 5 (Usual)
+@menu.40026 = &Targeting
+@menu.40027 = &Animations
+@menu.40048 = A&nnouncer
+@menu.40049 = &Voices
+@menu.40053 = Ball Trail
+@menu/2 = &Options
+@menu.40029 = &New Hole
+@menu.40035 = &Restart Hole
+@menu.207 = Main Menu...
+@menu/2/4 = Putting
+@menu.40034 = Easy Putt
+@menu.40032 = True Putt
+@menu.40047 = Power Bar
+@menu.40050 = Aiming Line
+@menu.40051 = Redo Last Stroke
+@menu/3 = &Windows
+@menu.303 = &Scorecard
+@menu/4 = &Help
+@menu.501 = &Manual
+@menu.40036 = Putting &Lesson
+@menu.40052 = Introduction
+@menu.502 = &About MiniGolf...
+
+# The same entries during a game, with the name of the player
+@named.4 = %s's Putting
+@named.5 = %s's Power Bar
+@named.6 = %s's Aiming Line

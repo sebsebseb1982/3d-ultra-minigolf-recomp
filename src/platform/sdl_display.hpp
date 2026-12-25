@@ -30,12 +30,17 @@ public:
     void moveMouse(int x, int y);
     void confineMouse(bool confined);
     void toggleFullscreen();
+    bool fullscreen() const;
+    // Blurs the pixels of a frame that is enlarged, or keeps them square.
+    void setSmoothing(bool smooth);
 
     // The controller in use, if any.
     SDL_GameController* controller() const noexcept;
     void openController(int index);
 
 private:
+    void makeTexture();
+
     // Declared first so that SDL_Quit runs after everything else is destroyed.
     struct Session {
         Session();

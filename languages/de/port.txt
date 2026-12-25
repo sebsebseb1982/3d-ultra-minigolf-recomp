@@ -1,0 +1,210 @@
+# Deutsch. docs/TRANSLATING.md explains this file; tools/update_languages.py checks it.
+@name = Deutsch
+
+# The port
+Which version do you want to play? = Welche Version möchten Sie spielen?
+Original = Original
+Enhanced = Erweitert
+The game as it was in 1997. = Das Spiel, wie es 1997 war.
+With computer players of four levels, a smoother picture and shorter waits. Each of them can be turned off. = Mit Computergegnern in vier Stufen, einem weicheren Bild und kürzeren Wartezeiten. Alles lässt sich einzeln abschalten.
+Ask at each start = Bei jedem Start fragen
+You can change it later: Preferences menu, at the top of the screen. = Später änderbar: Menü der Einstellungen, am oberen Bildschirmrand.
+Updates = Updates
+May the game look for a new version when it starts?\nIt only asks GitHub for the latest release and sends nothing about you. Nothing is installed without your agreement. = Darf das Spiel beim Start nach einer neuen Version suchen?\nEs fragt nur GitHub nach der neuesten Version und sendet nichts über Sie. Ohne Ihre Zustimmung wird nichts installiert.
+Yes = Ja
+No = Nein
+Update = Update
+Downloading version %s... = Version %s wird geladen...
+Cancel = Abbrechen
+Close = Schließen
+Web page = Webseite
+Install = Installieren
+Later = Später
+OK = OK
+Version %s = Version %s
+Version %s is available = Version %s ist verfügbar
+Version %s is available. = Version %s ist verfügbar.
+The game will start again once it is installed. = Nach der Installation startet das Spiel neu.
+It has to be installed from its web page. = Sie muss von ihrer Webseite installiert werden.
+This release has no file for this system. = Diese Version hat keine Datei für dieses System.
+The download failed. = Der Download ist fehlgeschlagen.
+The downloaded file is damaged. = Die geladene Datei ist beschädigt.
+The files of the game could not be replaced. = Die Dateien des Spiels konnten nicht ersetzt werden.
+The installed version was not changed. = Die installierte Version ist unverändert.
+Enhancements = Erweiterungen
+Enhanced version = Erweiterte Version
+Computer players = Computerspieler
+Space bar speeds up the game = Leertaste beschleunigt das Spiel
+Short waits between the holes = Kurze Wartezeiten zwischen den Bahnen
+Longer aiming line = Längere Ziellinie
+Smoother picture when enlarged = Weicheres Bild bei Vergrößerung
+Speed of the computers = Tempo der Computerspieler
+Normal = Normal
+Full screen = Vollbild
+Ask original or enhanced at each start = Bei jedem Start nach der Version fragen
+Look for updates at each start = Bei jedem Start nach Updates suchen
+Look now = Jetzt suchen
+Looking... = Suche...
+Up to date = Aktuell
+No answer = Keine Antwort
+Language = Sprache
+That of the game = Die des Spiels
+Human or computer = Mensch oder Computer
+Human = Mensch
+Computer = Computer
+Beginner = Anfänger
+Amateur = Amateur
+Professional = Profi
+Champion = Meister
+
+# The original game, when its files are in another language
+
+# Tips of the main menu
+@text.8101 = Ein Spiel beginnen
+@text.8102 = Ein schnelles Spiel beginnen
+@text.8104 = Bestenliste ansehen
+@text.8105 = Handbuch öffnen
+@text.8106 = Einstellungen ändern
+@text.8107 = Spiel beenden
+@text.9121 = Putten üben
+
+# Tips of the new game
+@text.8121 = Alle 18 Bahnen spielen
+@text.8122 = Die ersten neun Bahnen spielen
+@text.8123 = Die letzten neun Bahnen spielen
+@text.8124 = Eine Bahn auswählen
+@text.8125 = Übliche Regeln: Die wenigsten Schläge gewinnen
+@text.8126 = Jede Bahn wird einzeln gewonnen
+@text.8127 = Rennen gegen die Uhr
+@text.8128 = Handbuch öffnen
+@text.8130 = Zurück zum Hauptmenü
+
+# Tips of the holes
+@text.8142 = Handbuch öffnen
+@text.8143 = Windmühle - Par 2
+@text.8144 = Rakete - Par 2
+@text.8145 = Leuchtturm - Par 3
+@text.8146 = Neptuns Reich - Par 2
+@text.8147 = Großer Schuh - Par 2
+@text.8148 = Sägewerk - Par 3
+@text.8149 = Feenschloss - Par 3
+@text.8151 = Verlorene Mine - Par 3
+@text.8152 = Festung - Par 2
+@text.8153 = Spukhaus - Par 3
+@text.8154 = Käfer - Par 3
+@text.8155 = Schneemensch - Par 3
+@text.8156 = Vulkan - Par 3
+@text.8157 = Krater - Par 3
+@text.8158 = Dschungelruinen - Par 5
+@text.8159 = Dinosaurier - Par 4
+@text.8160 = Mondbasis - Par 3
+@text.8161 = Unglaubliche Maschine - Par 4
+
+# Titles of the holes, on the leaderboard and the scorecard: 14 letters at most fit well
+@hole.windmill = Windmühle
+@hole.rocket = Rakete
+@hole.litehous = Leuchtturm
+@hole.neptunes = Neptun
+@hole.sawmill = Sägewerk
+@hole.fairylnd = Feenschloss
+@hole.bigshoe = Großer Schuh
+@hole.fort = Festung
+@hole.lostmine = Alte Mine
+@hole.hauntedh = Spukhaus
+@hole.volcano = Vulkan
+@hole.jungle = Dschungel
+@hole.mooncrat = Krater
+@hole.bugs = Käfer
+@hole.snowman = Schneemensch
+@hole.dinosaur = Dinosaurier
+@hole.moonbase = Mondbasis
+@hole.wackytim = Maschine
+@hole.practice = Übung
+
+# Tips of the options
+@text.8201 = Weiterspielen
+@text.8202 = Dieses Spiel verlassen, zum Hauptmenü
+@text.8203 = Diese Bahn neu beginnen
+@text.8204 = Eine andere Bahn auswählen
+@text.8205 = Durch Mausbewegung putten
+@text.8206 = Mit dem Kraftbalken putten
+@text.8207 = Ziellinie anzeigen
+@text.8208 = Kraftbalken anzeigen
+
+# Tips of the players
+@text.9080 = Zurück
+@text.9085 = Ein Spieler
+@text.9086 = Zwei Spieler
+@text.9087 = Drei Spieler
+@text.9088 = Vier Spieler
+@text.9380 = Geben Sie Ihren Namen ein
+@text.9381 = Zurück
+@text.9382 = Weiter
+@text.9383 = Roter Ball
+@text.9384 = Blauer Ball
+@text.9385 = Gelber Ball
+@text.9386 = Weißer Ball
+
+# Tips of the results
+@text.9400 = Zurück zum Hauptmenü
+@text.9401 = Noch einmal spielen
+@text.9402 = Handbuch öffnen
+@text.9403 = Zurück zum Spiel
+
+# Tips of the preferences
+@text.9430 = Einstellungen speichern
+@text.9431 = Änderungen verwerfen
+@text.9432 = Geräusche
+@text.9433 = Musik
+@text.9434 = Animationen neben den Bahnen
+@text.9435 = Zielhilfe
+@text.9436 = Lautstärke der Musik
+@text.9437 = Lautstärke der Geräusche
+@text.9438 = Helligkeit
+@text.9439 = Ansager
+@text.9440 = Stimmen
+@text.9441 = Handbuch öffnen
+
+# Drawn over a course and on the leaderboard
+@text.penalty = Strafschlag
+@text.par = Par
+
+# Menu bar: & stands before the underlined letter
+@menu/0 = &Datei
+@menu.208 = &Beenden
+@menu/1 = &Einstellungen
+@menu/1/0 = &Musik
+@menu.40002 = Musik an
+@menu/1/0/1 = Lautstärke
+@menu/1/1 = &Geräusche
+@menu.40015 = Geräusche an
+@menu/1/1/1 = Lautstärke
+@menu/1/2 = &Helligkeit
+@menu.40041 = 5 (Standard)
+@menu.40026 = &Zielhilfe
+@menu.40027 = &Animationen
+@menu.40048 = A&nsager
+@menu.40049 = &Stimmen
+@menu.40053 = Spur des Balls
+@menu/2 = &Optionen
+@menu.40029 = A&ndere Bahn
+@menu.40035 = Bahn neu &beginnen
+@menu.207 = Hauptmenü...
+@menu/2/4 = Putten
+@menu.40034 = Einfaches Putten
+@menu.40032 = Echtes Putten
+@menu.40047 = Kraftbalken
+@menu.40050 = Ziellinie
+@menu.40051 = Letzten Schlag wiederholen
+@menu/3 = &Fenster
+@menu.303 = &Punktekarte
+@menu/4 = &Hilfe
+@menu.501 = &Handbuch
+@menu.40036 = &Putt-Lektion
+@menu.40052 = Vorspann
+@menu.502 = &Über MiniGolf...
+
+# The same entries during a game, with the name of the player
+@named.4 = Putten: %s
+@named.5 = Kraftbalken: %s
+@named.6 = Ziellinie: %s

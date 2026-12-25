@@ -115,6 +115,7 @@ struct Putter {
     float mouseX = 0;  // Position that sets the direction.
     float mouseY = 0;
     ScreenPoint ball;
+    float computerPower = 0;  // Of the shot that the computer is making, or 0.
     float directionX = 0;  // Of the mouse movements in the real putting mode.
     float directionY = 0;
 };
@@ -133,6 +134,7 @@ struct Settings {
         bool aimLine = false;
     };
     std::array<PlayerSettings, kMaximumPlayers + 1> players;
+    bool longAimLine = false;  // Port addition.
 };
 
 // One course being played: the state that the original keeps in global
@@ -159,6 +161,18 @@ public:
     // menuUsed tells that the click went to the menu instead of the course.
     void updateInput(const Input& input, bool menuUsed = false);
     void tick();
+    // Takes the state of another simulation of the same course, but not what it
+    // was built with: the players are to be copied too (port addition).
+    void copyState(const Simulation& other);
+    // Shoots like a player who holds the button, with the pointer at a place of
+    // the frame, until the power reaches the given one. False if the putter is
+    // not ready (port addition).
+    bool startComputerShot(float mouseX, float mouseY, float power);
+    // Whether nothing would stop a ball that goes straight from a place to
+    // another, a little above the ground (port addition).
+    bool reaches(const Vec3& from, const Vec3& to);
+    // The powers at which the button can be released, tick after tick.
+    static std::vector<float> barPowers();
     // Prepares the balls and the putter for the current player's turn.
     void startTurn();
     // Depths of the last displayed frame, to know whether the ball is hidden.

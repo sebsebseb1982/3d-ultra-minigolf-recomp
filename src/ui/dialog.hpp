@@ -13,7 +13,8 @@
 namespace minigolf::ui {
 
 struct Control {
-    enum class Type { image, text, button, check, slider, edit, list };
+    // The last one is a port addition.
+    enum class Type { image, text, button, check, slider, edit, list, progress };
 
     Type type = Type::image;
     std::uint32_t id = 0;
@@ -26,10 +27,12 @@ struct Control {
     bool visible = true;
     bool enabled = true;
     bool checked = false;
-    int value = 0;  // Position of a slider, or selected line of a list.
+    // Position of a slider, selected line of a list, or percentage.
+    int value = 0;
     std::vector<std::string> choices;  // Of a list, or those an edit suggests.
     std::size_t longestText = 0;       // Of an edit.
     bool replaceText = true;           // The next character replaces the text.
+    std::string tip;  // Instead of that of the original dialog.
 };
 
 // A window over the tiled background, whose controls behave like those of
@@ -42,6 +45,10 @@ public:
 
     // The dialog is centered, and drawn over another one if given.
     Dialog(const Assets& assets, Host& host, std::uint32_t id, int width, int height,
+           const Dialog* below = nullptr);
+    // A dialog of the port, with a title and gray buttons: those of the
+    // original are pictures, which its files only have for its own texts.
+    Dialog(const Assets& assets, Host& host, const std::string& caption, int width, int height,
            const Dialog* below = nullptr);
     Dialog(const Dialog&) = delete;
     Dialog& operator=(const Dialog&) = delete;
@@ -63,6 +70,12 @@ public:
     // Gives the dialog the look of Windows: a title and gray buttons.
     void setCaption(const std::string& caption) { caption_ = caption; }
     Control& placePlainButton(std::uint32_t id, const Rect& area);
+    // Controls that the original dialog does not have (port additions).
+    Control& addButton(std::uint32_t id, const Rect& area, const std::string& text);
+    Control& addCheck(std::uint32_t id, const Rect& area, const std::string& text);
+    void addProgress(std::uint32_t id, const Rect& area);
+    // Cuts the text between its words, and at its line breaks.
+    void addParagraph(const Rect& area, const std::string& text, Align align = Align::left);
 
     // Shows the dialog until a control is used, and returns its number.
     // Checks and buttons do not change by themselves.
@@ -71,6 +84,8 @@ public:
 
     // Right click over the dialog, to return a number from wait().
     std::function<int(int x, int y)> rightClick;
+    // Called at each frame; a number other than 0 is returned from wait().
+    std::function<int()> everyFrame;
 
 private:
     struct Slot {
@@ -80,6 +95,7 @@ private:
 
     Slot& slot(std::uint32_t id);
     Control& place(std::uint32_t id, const Rect& area, Control::Type type);
+    Control& add(std::uint32_t id, const Rect& area, Control::Type type);
     Control* focused();
     const Control* focused() const;
     Control* at(int x, int y);
@@ -96,6 +112,7 @@ private:
     void drawControl(Canvas& canvas, const Control& control) const;
     void drawButton(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawPlainButton(Canvas& canvas, const Control& control, const Rect& area) const;
+    void drawPlainCheck(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawSlider(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawEdit(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawList(Canvas& canvas, const Control& control, const Rect& area) const;
@@ -109,6 +126,7 @@ private:
     const Canvas* backdrop_ = nullptr;
     Rect area_;
     std::string caption_;
+    bool ofPort_ = false;
     std::vector<Slot> slots_;  // In the order of the original dialog.
     std::uint32_t focus_ = 0;
     std::uint32_t pressed_ = 0;    // Control on which the button was pressed.

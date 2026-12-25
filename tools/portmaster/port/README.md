@@ -28,6 +28,7 @@ and `log.txt` gives the details. Settings and best scores are kept in `conf/`.
 | A | Left click; hold it to set the strength of an easy putt |
 | X | Right click |
 | B, Start or Select | Options on a hole, back in the menus |
+| Y, held | Faster, in the enhanced version |
 
 For a true putt, click beside the ball, then swing the stick towards it: the
 pointer is the putter. Another click cancels. Keep the pointer at the top of the

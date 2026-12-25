@@ -1,4 +1,6 @@
+#include "game/computer_player.hpp"
 #include "game/match.hpp"
+#include "game/rehearsal.hpp"
 #include "game/simulation.hpp"
 
 #include <bit>
@@ -339,6 +341,64 @@ void testMatch(GameMode mode, std::uint32_t expectedScore) {
           "Wrong score");
 }
 
+// The computer plays a whole game: the course has no hole, so that it gives up.
+void testComputer() {
+    World world;
+    const std::vector<HoleInfo> holes = {{"A", "First", 3, 45}};
+    const auto play = [&](std::uint32_t seed) {
+        world.random = Random(seed);
+        ComputerPlayer computer(seed);
+        computer.setPatient(true);
+        Match match(holes, {{"One", 1, Skill::beginner}}, GameMode::strokes, world.sound,
+                    [&](const HoleInfo&, PlayerTable& players) { return world.load(players); });
+        match.setQuickTransitions(true);
+        computer.setCourse(
+            [] {
+                return std::make_unique<Rehearsal>(CourseData(makeCs()), Geometry(makeMod()),
+                                                   1.0F, RehearsalOutput());
+            },
+            "A");
+        Input input;
+        std::vector<float> path;
+        for (int frame = 0; frame < 60000 && match.stage() != Match::Stage::finished; ++frame) {
+            input.milliseconds += 16;
+            input.mouse.leftBefore = input.mouse.left;
+            input.mouse.left = match.stage() == Match::Stage::leaderboard && !input.mouse.left;
+            if (ComputerPlayer::plays(match)) {
+                computer.update(match, input, 2, false);
+                if (match.players().state == TurnState::turnEnd) {
+                    path.push_back(match.course()->ball(1).position.x);
+                }
+            } else {
+                match.update(input, 2);
+            }
+        }
+        check(match.stage() == Match::Stage::finished, "The computer does not end the game");
+        check(match.totalScore(1) == 16, "Wrong score of a computer that gives up");
+        computer.leaveCourse();
+        return path;
+    };
+    const std::vector<float> path = play(3);
+    check(path.size() > 5, "The computer does not shoot");
+    check(path == play(3), "The same seed gives another game");
+}
+
+void testRehearsal() {
+    World world;
+    const auto course = world.single();
+    Rehearsal first(CourseData(makeCs()), Geometry(makeMod()), 1.0F, RehearsalOutput());
+    first.copy(*course);
+    check(first.reaches({0, 0, kGroundHeight + 0.5F}, {40, 0, kGroundHeight + 0.5F}),
+          "Nothing is in the way");
+    check(!first.reaches({0, 0, kGroundHeight + 0.5F}, {90, 0, kGroundHeight + 0.5F}),
+          "The wall is not seen");
+    const CourseMap map({{{0, 0, 5}, 3, 0}, {{40, 0, 5}, 1, 0}});
+    const auto open = [](const Vec3&, const Vec3&) { return true; };
+    const auto closed = [](const Vec3&, const Vec3&) { return false; };
+    check(map.strokes({1, 0, 5}, open) < 2 && map.strokes({1, 0, 5}, closed) > 2.9F,
+          "Wrong estimate of the strokes left");
+}
+
 void testHoleList() {
     Bytes bytes(0x34 * 2);
     bytes[0] = 'A';
@@ -363,6 +423,8 @@ int main() {
         testMatch(GameMode::strokes, 32);
         testMatch(GameMode::skins, 0);
         testMatch(GameMode::time, 198);
+        testComputer();
+        testRehearsal();
         testHoleList();
     } catch (const std::exception& error) {
         std::cerr << "error: " << error.what() << '\n';

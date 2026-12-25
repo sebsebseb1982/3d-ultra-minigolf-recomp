@@ -78,11 +78,7 @@ SdlDisplay::SdlDisplay(const std::string& title)
     if (SDL_GetRendererInfo(renderer_.get(), &info) == 0) {
         std::cout << "Renderer: " << info.name << '\n';
     }
-    texture_.reset(SDL_CreateTexture(renderer_.get(), kSdlPixelFormat,
-                                     SDL_TEXTUREACCESS_STREAMING, kWidth, kHeight));
-    if (!texture_) {
-        fail("SDL_CreateTexture");
-    }
+    makeTexture();
     for (int index = 0; index < SDL_NumJoysticks() && !controller_; ++index) {
         if (SDL_IsGameController(index)) {
             controller_.reset(SDL_GameControllerOpen(index));
@@ -91,6 +87,21 @@ SdlDisplay::SdlDisplay(const std::string& title)
 }
 
 SdlDisplay::~SdlDisplay() = default;
+
+void SdlDisplay::makeTexture() {
+    texture_.reset(SDL_CreateTexture(renderer_.get(), kSdlPixelFormat,
+                                     SDL_TEXTUREACCESS_STREAMING, kWidth, kHeight));
+    if (!texture_) {
+        fail("SDL_CreateTexture");
+    }
+}
+
+void SdlDisplay::setSmoothing(bool smooth) {
+    // Read when a texture is made; the function that changes one is more recent
+    // than the SDL of some handhelds.
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, smooth ? "linear" : "nearest");
+    makeTexture();
+}
 
 void SdlDisplay::setTitle(const std::string& title) {
     SDL_SetWindowTitle(window_.get(), title.c_str());
@@ -128,10 +139,13 @@ void SdlDisplay::confineMouse(bool confined) {
     SDL_SetWindowGrab(window_.get(), confined ? SDL_TRUE : SDL_FALSE);
 }
 
+bool SdlDisplay::fullscreen() const {
+    return (SDL_GetWindowFlags(window_.get()) & SDL_WINDOW_FULLSCREEN) != 0;
+}
+
 void SdlDisplay::toggleFullscreen() {
-    const bool fullscreen = (SDL_GetWindowFlags(window_.get()) & SDL_WINDOW_FULLSCREEN) != 0;
     if (SDL_SetWindowFullscreen(window_.get(),
-                                fullscreen ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP) != 0) {
+                                fullscreen() ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP) != 0) {
         std::cerr << "Full screen: " << SDL_GetError() << '\n';
     }
 }

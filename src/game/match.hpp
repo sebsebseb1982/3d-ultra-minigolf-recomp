@@ -35,6 +35,7 @@ public:
     struct Entrant {
         std::string name;
         int color;  // 1 to 4.
+        Skill skill = Skill::human;
     };
 
     // What the frame shows. The steps between two courses are those of
@@ -81,6 +82,8 @@ public:
     void removePlayer(int player);  // FUN_0040cfc0
     // For practice, which only stops on request.
     void setPractice(bool practice) noexcept { practice_ = practice; }
+    // Shortens what is shown between two courses (port addition).
+    void setQuickTransitions(bool quick) noexcept { transition_ = quick ? kQuick : kUsual; }
 
 private:
     void loadHole();
@@ -100,8 +103,18 @@ private:
     void resetHoleScores();
     void tickTime();
 
+    // Durations of the steps between two courses, in frames.
+    struct Transition {
+        int fadeIn;
+        int loading;
+        int fadeOut;
+    };
+    static constexpr Transition kUsual{100, 120, 200};
+    static constexpr Transition kQuick{12, 20, 24};
+
     std::vector<HoleInfo> holes_;
     PlayerTable players_;
+    Transition transition_ = kUsual;
     SoundOutput& sound_;
     Loader loader_;
     std::unique_ptr<Simulation> course_;

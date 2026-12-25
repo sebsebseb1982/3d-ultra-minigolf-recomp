@@ -109,6 +109,9 @@ public:
     Array array(std::uint32_t index) const;
     std::int32_t arrayItem(std::int64_t index) const;
 
+    // Takes what a simulation changes from the data of the same course.
+    void copyState(const CourseData& other);
+
     // Offsets in the file of the 16-bit words of the scripts.
     std::uint32_t initScript() const noexcept { return initScript_; }
     std::uint32_t code(std::uint32_t word) const noexcept { return code_ + word * 2; }
