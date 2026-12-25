@@ -22,6 +22,8 @@ using Bytes = std::vector<std::uint8_t>;
 
 constexpr float kGroundHeight = 5;
 constexpr float kWall = 60;
+constexpr float kDoor = 30;
+constexpr std::uint32_t kFloorMoves = 1500;  // Ticks.
 
 void check(bool condition, const std::string& message) {
     if (!condition) {
@@ -46,7 +48,8 @@ void putVec3(Bytes& bytes, std::size_t offset, const Vec3& value) {
     putFloat(bytes, offset + 8, value.z);
 }
 
-// Object 1 is a square floor and object 2 a wall at x = kWall.
+// Object 1 is a square floor and object 2 a wall at x = kWall. Objects 3 and 4
+// are the leaves of a door at y = kDoor, in the same place, which can move.
 Bytes makeMod() {
     constexpr float kSize = 100;
     const Vec3 vertices[] = {
@@ -54,6 +57,8 @@ Bytes makeMod() {
         {kSize, kSize, kGroundHeight},   {-kSize, kSize, kGroundHeight},
         {kWall, -kSize, -kSize},         {kWall, kSize, -kSize},
         {kWall, kSize, kSize},           {kWall, -kSize, kSize},
+        {-10, kDoor, 0},                 {10, kDoor, 0},
+        {10, kDoor, 20},                 {-10, kDoor, 20},
     };
     struct Face {
         std::uint16_t object, a, b, c;
@@ -63,17 +68,23 @@ Bytes makeMod() {
     const Face faces[] = {{1, 0, 1, 2, {0, 0, 1}, -kGroundHeight},
                           {1, 0, 2, 3, {0, 0, 1}, -kGroundHeight},
                           {2, 4, 6, 5, {-1, 0, 0}, kWall},
-                          {2, 4, 7, 6, {-1, 0, 0}, kWall}};
+                          {2, 4, 7, 6, {-1, 0, 0}, kWall},
+                          {3, 8, 9, 10, {0, -1, 0}, kDoor},
+                          {3, 8, 10, 11, {0, -1, 0}, kDoor},
+                          {4, 8, 9, 10, {0, -1, 0}, kDoor},
+                          {4, 8, 10, 11, {0, -1, 0}, kDoor}};
     constexpr std::size_t kBase = 0x2c;
-    constexpr std::size_t kObjects = 0x100, kTriangles = 0x300, kVertices = 0x400, kGrid = 0x500;
+    constexpr std::size_t kObjects = 0x100, kTriangles = 0x300, kVertices = 0x400,
+                          kTranslations = 0x4a0, kGrid = 0x500;
     Bytes bytes;
     put(bytes, kGrid + 0x100, 0);
     put(bytes, 0, 0xbaaabaaa);
     put(bytes, 4, 100);
-    put(bytes, 8, 2);
+    put(bytes, 8, 4);
     put(bytes, 0x0c, kObjects - kBase);
     put(bytes, 0x10, kTriangles - kBase);
     put(bytes, 0x14, kVertices - kBase);
+    put(bytes, 0x18, kTranslations - kBase);
     put(bytes, 0x28, kGrid - kBase);
     const auto object = [&](std::size_t index, std::uint32_t first, std::uint32_t count,
                             const Vec3& low, const Vec3& high) {
@@ -83,9 +94,15 @@ Bytes makeMod() {
         putVec3(bytes, entry + 0x28, low);
         putVec3(bytes, entry + 0x34, high);
     };
-    object(0, 0, 4, {-kSize, -kSize, -kSize}, {kSize, kSize, kSize});
+    object(0, 0, 8, {-kSize, -kSize, -kSize}, {kSize, kSize, kSize});
     object(1, 0, 2, vertices[0], vertices[2]);
     object(2, 2, 2, vertices[4], vertices[6]);
+    for (std::size_t leaf = 3; leaf <= 4; ++leaf) {
+        object(leaf, static_cast<std::uint32_t>(leaf) * 2 - 2, 2, vertices[8], vertices[10]);
+        put(bytes, kObjects + leaf * 0x4c + 0x1c, 1);  // One key, at the frame 1.
+    }
+    put(bytes, kTranslations, 1);
+    putVec3(bytes, kTranslations + 4, {0, 0, 50});
     for (std::size_t index = 0; index < std::size(faces); ++index) {
         const std::size_t entry = kTriangles + index * 0x18;
         const Face& face = faces[index];
@@ -107,8 +124,8 @@ Bytes makeMod() {
     put(bytes, kGrid + 0x10, 8);
     put(bytes, kGrid + 0x1c, 0);
     put(bytes, kGrid + 0x20, 4);
-    put(bytes, kGrid + 0x28, 4, 2);
-    for (std::uint32_t index = 0; index < 4; ++index) {
+    put(bytes, kGrid + 0x28, 8, 2);
+    for (std::uint32_t index = 0; index < 8; ++index) {
         put(bytes, kGrid + 0x2a + index * 2, index, 2);
     }
     return bytes;
@@ -138,6 +155,7 @@ struct Script {
 constexpr std::uint16_t kSetVariable = 0xc022;
 constexpr std::uint16_t kGetVariable = 0xc011;
 constexpr std::uint16_t kSetBall = 0x7022;
+constexpr std::uint16_t kSetObject = 0x6023;
 
 Bytes makeCs() {
     Script script;
@@ -163,6 +181,10 @@ Bytes makeCs() {
     script.run(script.expression(0b100, {2, 3, kSetVariable}));
     script.code[choice + 3U] = static_cast<std::uint16_t>(script.code.size());
     script.code.push_back(0x50);
+    // The animation 1 sets the state of the floor, which stays in place.
+    const std::size_t animationScript = script.code.size();
+    script.run(script.expression(0b1000, {203, 0, 1, kSetObject}));
+    script.code.push_back(0x50);
 
     constexpr std::size_t kBase = 0x18;
     Bytes bytes;
@@ -185,8 +207,8 @@ Bytes makeCs() {
     };
     table(0x00, 0x24, 5, 4);
     table(0x04, 0x28, 1, 0x0c);
-    const std::size_t objects = table(0x08, 0x2c, 2, 0x78);
-    for (std::size_t index = 1; index <= 2; ++index) {
+    const std::size_t objects = table(0x08, 0x2c, 4, 0x78);
+    for (std::size_t index = 1; index <= 4; ++index) {
         putFloat(bytes, objects + index * 0x78 + 4, 0.5F);
         putFloat(bytes, objects + index * 0x78 + 8, 0.95F);
         put(bytes, objects + index * 0x78 + 0x38, CourseObject::kInGrid);
@@ -202,7 +224,12 @@ Bytes makeCs() {
         put(bytes, entry + 0x64, 320);
         put(bytes, entry + 0x68, 240);
     }
-    table(0x10, 0x34, 1, 0x28);
+    const std::size_t animation = table(0x10, 0x34, 1, 0x28) + 0x28;
+    put(bytes, animation, 1);
+    put(bytes, animation + 0x08, 1);
+    put(bytes, animation + 0x0c, static_cast<std::uint32_t>(animationScript));
+    put(bytes, animation + 0x10, CourseAnimation::kActive);
+    put(bytes, animation + 0x14, kFloorMoves);
     table(0x18, 0x3c, 1, 0x34);
     table(0x1c, 0x40, 1, 0x18);
     section(0x20, 8);
@@ -294,6 +321,27 @@ void testBall() {
     check(course->undoShot(ball), "The shot cannot be undone");
     check(ball.position.x == 0 && ball.position.z == height, "Wrong position after an undo");
     check(!course->undoShot(ball), "The first position can be undone");
+}
+
+// A ball lying on something that moves rolls and stops again: it is still the
+// same shot, which a single undo takes back.
+void testMovedFloor() {
+    World world;
+    const auto course = world.single();
+    Ball& ball = course->ball(1);
+    ball.flags &= ~std::uint32_t{Ball::kHidden};
+    course->shoot(ball, {1, 0, 0});
+    while (course->ticks() < kFloorMoves) {
+        course->tick();
+    }
+    check(ball.has(Ball::kResting) && ball.restIndex == 1, "The ball rolls for too long");
+    course->tick();
+    check(!ball.has(Ball::kResting), "The ball did not feel the floor move");
+    for (int tick = 0; tick < 1000 && !ball.has(Ball::kResting); ++tick) {
+        course->tick();
+    }
+    check(ball.has(Ball::kResting) && ball.restIndex == 1, "The same shot was kept twice");
+    check(course->undoShot(ball) && ball.position.x == 0, "The shot was not undone at once");
 }
 
 void testBallCollision() {
@@ -517,6 +565,7 @@ int main() {
         testMouseTrail();
         testScript();
         testBall();
+        testMovedFloor();
         testBallCollision();
         testAim();
         testMatch(GameMode::strokes, 32);

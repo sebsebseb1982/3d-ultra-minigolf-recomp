@@ -133,6 +133,9 @@ void Simulation::wakeBalls(std::uint32_t index) {
             }
         }
         if (target.has(Ball::kResting) && target.rests[target.restIndex].object == 0) {
+            if (target.restIndex != 0) {
+                --target.restIndex;  // It will stop again: still the same shot.
+            }
             wakeBall(target);
         }
     }
