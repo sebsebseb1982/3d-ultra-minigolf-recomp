@@ -173,6 +173,12 @@ void SdlAudio::stop(int sound) {
     }
 }
 
+// FUN_004176d0.
+void SdlAudio::stopAll() {
+    const DeviceLock lock(device_);
+    voices_.fill({});
+}
+
 void SdlAudio::setVolume(int sound, int volume) {
     const DeviceLock lock(device_);
     for (Voice& voice : voices_) {

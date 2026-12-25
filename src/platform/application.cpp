@@ -644,6 +644,7 @@ private:
 
     std::optional<Menus::Screen> showResults(const game::Match& match,
                                              const ui::GameRequest& request) {
+        audio_.stopAll();  // FUN_00407500
         audio_.playMusic(kMenuMusic);
         switch (menus_.showResults(match, request)) {
             case Menus::Next::sameGame: return std::nullopt;

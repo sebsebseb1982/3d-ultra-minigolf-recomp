@@ -103,9 +103,15 @@ std::uint32_t Match::totalScore(int player) const {
     return total;
 }
 
+// FUN_00410e50. The scripts do not stop the sounds that they loop.
+void Match::unloadCourse() {
+    course_.reset();
+    sound_.stopAll();
+}
+
 // FUN_0040d430 and FUN_00426e00.
 void Match::showLeaderboard() {
-    course_.reset();
+    unloadCourse();
     players_.state = TurnState::loading;
     stage_ = Stage::fadeIn;
     fade_ = 0;
@@ -113,7 +119,7 @@ void Match::showLeaderboard() {
 
 // FUN_00426e40.
 void Match::loadHole() {
-    course_.reset();
+    unloadCourse();
     sound_.playMusic(hole().file);
     course_ = loader_(hole(), players_);
 }

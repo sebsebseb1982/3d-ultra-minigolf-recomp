@@ -43,6 +43,7 @@ public:
     void setCourse(const engine::Course* course) override;
     bool play(int sound, const game::SoundParameters& parameters) override;
     void stop(int sound) override;
+    void stopAll() override;
     void setVolume(int sound, int volume) override;
     void playMusic(const std::string& course) override;
     std::uint32_t duration(int sound) override;

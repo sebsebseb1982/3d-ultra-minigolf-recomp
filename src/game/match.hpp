@@ -86,6 +86,7 @@ public:
     void setQuickTransitions(bool quick) noexcept { transition_ = quick ? kQuick : kUsual; }
 
 private:
+    void unloadCourse();
     void loadHole();
     void showLeaderboard();
     void updateTransition(const Input& input);

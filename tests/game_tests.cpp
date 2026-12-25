@@ -9,6 +9,7 @@
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -393,6 +394,51 @@ void testMatch(GameMode mode, std::uint32_t expectedScore) {
           "Wrong score");
 }
 
+// Remembers the sounds being played; none ends by itself.
+class RecordingOutput final : public SoundOutput {
+public:
+    void setCourse(const minigolf::engine::Course*) override {}
+    bool play(int sound, const SoundParameters&) override { return playing.insert(sound).second; }
+    void stop(int sound) override { playing.erase(sound); }
+    void stopAll() override { playing.clear(); }
+    void setVolume(int, int) override {}
+    void playMusic(const std::string&) override {}
+    std::uint32_t duration(int) override { return 60; }
+
+    std::set<int> playing;
+};
+
+void testCourseSounds() {
+    constexpr int kCourseSound = -1;
+    World world;
+    RecordingOutput sound;
+    const std::vector<HoleInfo> holes = {{"A", "First", 3, 45}, {"B", "Second", 4, 60}};
+    Match match(holes, {{"One", 1}}, GameMode::strokes, sound,
+                [&](const HoleInfo&, PlayerTable& players) { return world.load(players); });
+    Input input;
+    const auto advance = [&](Match::Stage stage) {
+        for (int frame = 0; frame < 5000 && match.stage() != stage; ++frame) {
+            input.milliseconds += 16;
+            input.mouse.leftBefore = input.mouse.left;
+            input.mouse.left = match.stage() == Match::Stage::leaderboard && !input.mouse.left;
+            match.update(input, 1);
+            if (match.players().state == TurnState::aiming) {
+                match.giveUp();
+            }
+        }
+        check(match.stage() == stage, "The game does not go on");
+    };
+    advance(Match::Stage::course);
+    sound.play(kCourseSound, {true});
+    match.restartHole();
+    check(sound.playing.empty(), "A sound goes on when the course starts again");
+    sound.play(kCourseSound, {true});
+    advance(Match::Stage::fadeIn);
+    check(!sound.playing.contains(kCourseSound), "A sound goes on after its course");
+    advance(Match::Stage::course);
+    check(sound.playing.empty(), "A sound goes on in the next course");
+}
+
 // The computer plays a whole game: the course has no hole, so that it gives up.
 void testComputer() {
     World world;
@@ -476,6 +522,7 @@ int main() {
         testMatch(GameMode::strokes, 32);
         testMatch(GameMode::skins, 0);
         testMatch(GameMode::time, 198);
+        testCourseSounds();
         testComputer();
         testRehearsal();
         testHoleList();
