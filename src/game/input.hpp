@@ -11,6 +11,9 @@ namespace minigolf::game {
 struct Mouse {
     int x = 320;
     int y = 240;
+    // What the mouse of a larger window adds to them (port addition).
+    float offsetX = 0;
+    float offsetY = 0;
     bool left = false;
     bool right = false;
     bool leftBefore = false;  // Buttons of the previous frame.

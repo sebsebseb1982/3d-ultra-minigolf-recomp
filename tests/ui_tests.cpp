@@ -4,6 +4,7 @@
 #include "game/extra_courses.hpp"
 #include "game/records.hpp"
 #include "ui/canvas.hpp"
+#include "ui/signs.hpp"
 
 #include <cstdint>
 #include <exception>
@@ -371,6 +372,12 @@ void testCanvas() {
           "clipping of a picture");
 }
 
+void testCapitals() {
+    // The accented letters are those of Windows-1252.
+    check(minigolf::ui::capitals("Am\xe9lior\xe9 \xf7 \xdf 2") == "AM\xc9LIOR\xc9 \xf7 \xdf 2",
+          "capital letters of a sign");
+}
+
 }  // namespace
 
 int main() {
@@ -386,6 +393,7 @@ int main() {
         testAvi();
         testCourseDescription();
         testCanvas();
+        testCapitals();
     } catch (const std::exception& error) {
         std::cerr << "FAILED: " << error.what() << '\n';
         return 1;

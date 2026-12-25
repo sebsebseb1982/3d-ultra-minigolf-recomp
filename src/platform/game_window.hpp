@@ -53,6 +53,7 @@ public:
     const std::vector<ui::Event>& nextFrame(const ui::Canvas& canvas,
                                             const PointerImage* pointer) override;
     void pointerPosition(int& x, int& y) const override;
+    void pointerOffset(float& x, float& y) const override;
     void movePointer(int x, int y) override;
     std::uint32_t milliseconds() const override;
     bool keyHeld(int key) const override;
@@ -92,6 +93,8 @@ private:
     void replay(const InputScript::Action& action);
     void add(ui::Event::Type type, int key = 0);
     void setPointer(int x, int y);
+    // Where SDL says that the mouse is, in whole pixels of the frame.
+    void followMouse(int x, int y);
     void waitForNextFrame();
 
     SdlAudio& audio_;
@@ -105,9 +108,9 @@ private:
     std::uint32_t scriptTime_ = 0;
     int x_ = SdlDisplay::kWidth / 2;
     int y_ = SdlDisplay::kHeight / 2;
-    // Position of the pointer when a controller moves it.
-    float controllerX_ = 0;
-    float controllerY_ = 0;
+    // The same position without rounding, from the mouse or a controller.
+    float exactX_ = SdlDisplay::kWidth / 2;
+    float exactY_ = SdlDisplay::kHeight / 2;
     bool shift_ = false;
     bool directionsMovePointer_ = false;
     std::uint32_t frameEnd_ = 0;

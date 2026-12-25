@@ -7,6 +7,7 @@
 #include "engine/course.hpp"
 #include "ui/port_menus.hpp"
 #include "ui/scorecard.hpp"
+#include "ui/signs.hpp"
 
 #include <algorithm>
 #include <array>
@@ -76,7 +77,15 @@ std::optional<GameRequest> Menus::chooseGame(Screen first) {
             case Screen::newGame: screen = showNewGame(); break;
             case Screen::holes: screen = showHoles(); break;
             case Screen::moreHoles: screen = showMoreHoles(); break;
-            case Screen::preferences: screen = showPreferences(); break;
+            case Screen::preferences: {
+                const game::Configuration before = configuration_;
+                std::optional<Screen> next;
+                while (!next) {
+                    next = showPreferences(before);
+                }
+                screen = *next;
+                break;
+            }
             case Screen::records: screen = showRecords(); break;
             case Screen::game: translateTitles(); return request_;
             case Screen::exit: return std::nullopt;
@@ -107,7 +116,7 @@ bool Menus::confirm(std::uint32_t id, const Dialog* below, const Canvas* backdro
 
 Menus::Screen Menus::showMain() {
     enum : int { play = 101, quick, website, scores, help, preferences, quit, multiplayer,
-                 practice = 1121, enhancements = 60000, update };
+                 practice = 1121, update = 60000 };
     Dialog dialog(assets_, host_, 100, kWidth, kHeight);
     dialog.place(play, {201, 208, 176, 163});
     constexpr Rect kFirstButton{13, 233, 188, 68};
@@ -124,7 +133,6 @@ Menus::Screen Menus::showMain() {
     dialog.place(quit, {61, 357, 96, 111});
     dialog.place(help, {6, 417, 56, 56});
     dialog.focus(play);
-    dialog.addButton(enhancements, {226, 441, 130, 22}, {});
     dialog.addButton(update, {4, 40, 230, 24}, {});
     const auto shown = [&dialog] {
         Canvas canvas;
@@ -132,8 +140,6 @@ Menus::Screen Menus::showMain() {
         return canvas;
     };
     dialog.everyFrame = [&] {
-        dialog[enhancements].visible = port_.enhancements.enhanced();
-        dialog[enhancements].text = tr("Enhancements");
         dialog[update].text = port_.notice();
         dialog[update].visible = !dialog[update].text.empty();
         return 0;
@@ -141,14 +147,6 @@ Menus::Screen Menus::showMain() {
     dialog.everyFrame();
     for (;;) {
         switch (dialog.wait()) {
-            case enhancements: {
-                const std::string before = currentLanguage();
-                port_.showEnhancements(shown());
-                if (currentLanguage() != before) {
-                    return Screen::main;  // With its pictures.
-                }
-                break;
-            }
             case update: port_.showUpdate(shown()); break;
             case play: return Screen::newGame;
             case scores: return Screen::records;
@@ -355,15 +353,22 @@ bool Menus::askPlayer(std::size_t player) {
     }
     dialog.focus(name);
     int level = 0;
+    std::array<IndexedImage, game::kSkills> signs;  // Painted when they are shown.
     if (port_.enhancements.inUse().computers) {
-        dialog.addButton(skill, {430, 186, 100, 24}, {}).tip = tr("Human or computer");
+        dialog.addPicture(skill, kSkillSign, signs.front(), Control::Type::button).tip =
+            tr("Human or computer");
     }
     const auto computerName = [player] {
         return tr("Computer") + ' ' + std::to_string(player + 1);
     };
     for (;;) {
         if (port_.enhancements.inUse().computers) {
-            dialog[skill].text = skillName(static_cast<game::Skill>(level));
+            IndexedImage& sign = signs.at(static_cast<std::size_t>(level));
+            if (sign.width == 0) {
+                const auto shown = static_cast<game::Skill>(level);
+                sign = paintSkillSign(assets_, shown, skillName(shown));
+            }
+            dialog[skill].image = &sign;
         }
         for (int id = red; id <= white; ++id) {
             dialog[static_cast<std::uint32_t>(id)].checked = id == color;
@@ -426,9 +431,9 @@ std::optional<Menus::Screen> Menus::showSignIn() {
     }
 }
 
-Menus::Screen Menus::showPreferences() {
+std::optional<Menus::Screen> Menus::showPreferences(const game::Configuration& before) {
     enum : int { ok = 1430, cancel, sound, music, ambient, targeting, musicVolume, soundVolume,
-                 brightness, announcer, voices, help };
+                 brightness, announcer, voices, help, enhancements = 60000 };
     Dialog dialog(assets_, host_, 180, kWidth, kHeight);
     dialog.place(ok, {2, 6, 88, 66});
     dialog.place(cancel, assets_.edition().preferences.cancel);
@@ -442,10 +447,17 @@ Menus::Screen Menus::showPreferences() {
     dialog.placeSlider(musicVolume, {226, 159, 32, 200});
     dialog.placeSlider(soundVolume, {281, 163, 32, 200});
     dialog.placeSlider(brightness, {171, 157, 32, 200});
+    const IndexedImage sign = paintEnhancementsSign(assets_, tr("Enhancements"));
+    dialog.addPicture(enhancements, kEnhancementsSign, sign, Control::Type::button);
+    // The original version only has the menu bar, which can change it meanwhile.
+    dialog.everyFrame = [&] {
+        dialog[enhancements].visible = port_.enhancements.enhanced();
+        return 0;
+    };
+    dialog.everyFrame();
 
     game::Configuration& now = configuration_;
     game::Settings& settings = now.settings;
-    const game::Configuration before = now;
     const auto position = [](int value) {
         return std::clamp(10 - value / 10, 0, Dialog::kSliderSteps);
     };
@@ -464,10 +476,24 @@ Menus::Screen Menus::showPreferences() {
             case ok:
             case Dialog::kOk: saveConfiguration(); return Screen::main;
             case cancel:
-            case Dialog::kCancel:
+            case Dialog::kCancel: {
+                // The enhancements are kept, from here or from the menu bar.
+                const bool longAimLine = settings.longAimLine;
+                const bool preciseAim = settings.preciseAim;
                 now = before;
+                settings.longAimLine = longAimLine;
+                settings.preciseAim = preciseAim;
                 host_.applyPreferences(now);
                 return Screen::main;
+            }
+            case enhancements: {
+                const std::string language = currentLanguage();
+                port_.showEnhancements();
+                if (currentLanguage() != language) {
+                    return std::nullopt;
+                }
+                break;
+            }
             case sound: now.sound = !now.sound; break;
             case music: now.music = !now.music; break;
             case ambient: settings.optionalModels = !settings.optionalModels; break;

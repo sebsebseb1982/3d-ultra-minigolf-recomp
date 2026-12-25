@@ -25,6 +25,7 @@ void visit(Self& self, Visitor&& visitor) {
     visitor("FastForward", self.fastForward);
     visitor("QuickTransitions", self.quickTransitions);
     visitor("LongAimLine", self.longAimLine);
+    visitor("PreciseAim", self.preciseAim);
     visitor("Smoothing", self.smoothing);
     visitor("Fullscreen", self.fullscreen);
 }
@@ -41,6 +42,7 @@ Enhancements Enhancements::inUse() const {
     result.fastForward = false;
     result.quickTransitions = false;
     result.longAimLine = false;
+    result.preciseAim = false;
     result.smoothing = false;
     return result;
 }

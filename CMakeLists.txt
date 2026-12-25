@@ -81,6 +81,7 @@ add_library(minigolf_ui STATIC
     src/ui/menus.cpp
     src/ui/port_menus.cpp
     src/ui/scorecard.cpp
+    src/ui/signs.cpp
 )
 target_link_libraries(minigolf_ui PUBLIC minigolf_game)
 

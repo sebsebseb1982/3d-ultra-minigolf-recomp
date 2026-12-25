@@ -50,6 +50,8 @@ public:
     // original are pictures, which its files only have for its own texts.
     Dialog(const Assets& assets, Host& host, const std::string& caption, int width, int height,
            const Dialog* below = nullptr);
+    // A dialog of the port that is a picture of the whole screen.
+    Dialog(const Assets& assets, Host& host, const IndexedImage& background);
     Dialog(const Dialog&) = delete;
     Dialog& operator=(const Dialog&) = delete;
 
@@ -73,6 +75,9 @@ public:
     // Controls that the original dialog does not have (port additions).
     Control& addButton(std::uint32_t id, const Rect& area, const std::string& text);
     Control& addCheck(std::uint32_t id, const Rect& area, const std::string& text);
+    // A button or a check with five pictures, which the caller keeps.
+    Control& addPicture(std::uint32_t id, const Rect& area, const IndexedImage& image,
+                        Control::Type type);
     void addProgress(std::uint32_t id, const Rect& area);
     // Cuts the text between its words, and at its line breaks.
     void addParagraph(const Rect& area, const std::string& text, Align align = Align::left);

@@ -28,6 +28,7 @@ Session::Session(const Setup& setup, SoundOutput& sound)
 
 Session::~Session() {
     computer_.leaveCourse();
+    sound_.stopAll();
     sound_.setCourse(nullptr);
 }
 

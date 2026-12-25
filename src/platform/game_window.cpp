@@ -121,8 +121,8 @@ GameWindow::GameWindow(const Options& options, SdlAudio& audio)
     }
     SDL_ShowCursor(SDL_DISABLE);
     SDL_StartTextInput();
-    display_.mousePosition(x_, y_);
-    setPointer(x_, y_);
+    display_.mousePosition(exactX_, exactY_);
+    followMouse(static_cast<int>(exactX_), static_cast<int>(exactY_));
     lastFrame_ = milliseconds();
 }
 
@@ -158,10 +158,26 @@ void GameWindow::pointerPosition(int& x, int& y) const {
     y = y_;
 }
 
+void GameWindow::pointerOffset(float& x, float& y) const {
+    x = exactX_ - static_cast<float>(x_);
+    y = exactY_ - static_cast<float>(y_);
+}
+
+void GameWindow::followMouse(int x, int y) {
+    setPointer(x, y);
+    display_.mousePosition(exactX_, exactY_);
+    // The mouse may have moved since the event that gave this position.
+    constexpr float kMost = 0.99F;
+    const auto left = static_cast<float>(x_);
+    const auto top = static_cast<float>(y_);
+    exactX_ = std::clamp(exactX_, left, left + kMost);
+    exactY_ = std::clamp(exactY_, top, top + kMost);
+}
+
 void GameWindow::movePointer(int x, int y) {
     setPointer(x, y);
-    controllerX_ = static_cast<float>(x_);
-    controllerY_ = static_cast<float>(y_);
+    exactX_ = static_cast<float>(x_);
+    exactY_ = static_cast<float>(y_);
     if (!script_) {
         display_.moveMouse(x_, y_);
     }
@@ -195,6 +211,7 @@ void GameWindow::add(Event::Type type, int key) {
     event.type = type;
     event.x = x_;
     event.y = y_;
+    pointerOffset(event.offsetX, event.offsetY);
     event.key = key;
     event.shift = shift_;
     event.milliseconds = milliseconds();
@@ -303,6 +320,8 @@ void GameWindow::replay(const InputScript::Action& action) {
         return;
     }
     setPointer(action.x, action.y);
+    exactX_ = static_cast<float>(x_);
+    exactY_ = static_cast<float>(y_);
     add(Event::Type::move);
     if (action.name == "click" || action.name == "press") {
         add(Event::Type::leftDown);
@@ -329,16 +348,14 @@ void GameWindow::readEvent(const SDL_Event& event) {
         case SDL_QUIT: throw ui::WindowClosed();
         case SDL_MOUSEMOTION: {
             // Events are already in the coordinates of the frame.
-            setPointer(event.motion.x, event.motion.y);
-            controllerX_ = static_cast<float>(x_);
-            controllerY_ = static_cast<float>(y_);
+            followMouse(event.motion.x, event.motion.y);
             add(Event::Type::move);
             events_.back().milliseconds = event.motion.timestamp;
             break;
         }
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP: {
-            setPointer(event.button.x, event.button.y);
+            followMouse(event.button.x, event.button.y);
             const bool down = event.type == SDL_MOUSEBUTTONDOWN;
             if (event.button.button == SDL_BUTTON_LEFT) {
                 add(down ? Event::Type::leftDown : Event::Type::leftUp);
@@ -442,9 +459,9 @@ void GameWindow::movePointerWithController() {
     if (x == 0 && y == 0) {
         return;
     }
-    controllerX_ = std::clamp(controllerX_ + x * elapsed, 0.0F, SdlDisplay::kWidth - 1.0F);
-    controllerY_ = std::clamp(controllerY_ + y * elapsed, 0.0F, SdlDisplay::kHeight - 1.0F);
-    setPointer(static_cast<int>(controllerX_), static_cast<int>(controllerY_));
+    exactX_ = std::clamp(exactX_ + x * elapsed, 0.0F, SdlDisplay::kWidth - 1.0F);
+    exactY_ = std::clamp(exactY_ + y * elapsed, 0.0F, SdlDisplay::kHeight - 1.0F);
+    setPointer(static_cast<int>(exactX_), static_cast<int>(exactY_));
     add(Event::Type::move);
 }
 

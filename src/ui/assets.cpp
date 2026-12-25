@@ -79,7 +79,8 @@ std::vector<std::uint8_t> readFile(const std::filesystem::path& path) {
 Assets::Assets(const std::filesystem::path& gameDirectory, Edition edition)
     : gameDirectory_(gameDirectory),
       edition_(editionDetails(edition)),
-      font_(readFile(DataDirectory(gameDirectory).require("MGFONT2.TTF"))) {
+      font_(readFile(DataDirectory(gameDirectory).require("MGFONT2.TTF"))),
+      signFont_(readFile(DataDirectory(gameDirectory).require("MGFONT1.TTF"))) {
     const DataDirectory files(gameDirectory);
     texts_ = readFile(files.require(edition_.texts));
     pictures_ = readFile(files.require(edition_.pictures));

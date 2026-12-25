@@ -9,6 +9,7 @@
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -195,8 +196,8 @@ Bytes makeCs() {
         const std::size_t entry = cameras + index * 0x6c;
         putVec3(bytes, entry + 8, {0, 0, 200});
         putFloat(bytes, entry + 0x38, 1);
-        putFloat(bytes, entry + 0x48, -1);
-        putFloat(bytes, entry + 0x58, -1);
+        putFloat(bytes, entry + 0x44, 1);
+        putFloat(bytes, entry + 0x58, 1);
         putFloat(bytes, entry + 0x60, 400);
         put(bytes, entry + 0x64, 320);
         put(bytes, entry + 0x68, 240);
@@ -316,6 +317,58 @@ void testBallCollision() {
     check(first.position.x < second.position.x, "The balls went through each other");
 }
 
+// Turns the pointer around the ball by small steps: returns the smallest and the
+// largest angle, in degrees, that the putter made at once.
+std::pair<double, double> turnPutter(bool precise) {
+    constexpr double kDegree = 3.14159265358979 / 180;
+    constexpr double kDistance = 100;
+    World world;
+    world.settings.preciseAim = precise;
+    const auto course = world.single();
+    world.players.current = 1;
+    world.players.state = TurnState::aiming;
+    course->currentBall().flags &= ~std::uint32_t{Ball::kHidden};
+    course->startTurn();
+    Input input;
+    input.mouse.x = 0;        // Far from the ball, which it would drag.
+    input.mouse.left = true;  // Leaves the view from above.
+    course->updateInput(input);
+    input.mouse.left = false;
+    course->updateInput(input);
+    std::pair<double, double> steps{360, 0};
+    double last = 0;
+    for (int step = 0; step <= 1440; ++step) {
+        const double angle = step * 0.25 * kDegree;
+        const double x = course->putter().ball.exactX + std::cos(angle) * kDistance;
+        const double y = course->putter().ball.exactY + std::sin(angle) * kDistance;
+        input.mouse.x = truncate(x);
+        input.mouse.y = truncate(y);
+        input.mouse.offsetX = static_cast<float>(x - input.mouse.x);
+        input.mouse.offsetY = static_cast<float>(y - input.mouse.y);
+        course->updateInput(input);
+        const Putter& putter = course->putter();
+        check((putter.flags & Putter::kShown) != 0, "The putter is not shown");
+        const auto& m = putter.orientation.m;
+        const Vec3 shot = course->shotVelocity(putter.mouseX, putter.mouseY, 10);
+        check(std::abs(shot.x + 3 * m[0]) < 0.001 && std::abs(shot.y + 3 * m[2]) < 0.001,
+              "The ball does not leave where the putter points");
+        const double shown = std::atan2(m[2], m[0]) / kDegree;
+        if (step > 0) {
+            const double turned = std::abs(std::remainder(shown - last, 360.0));
+            steps = {std::min(steps.first, turned), std::max(steps.second, turned)};
+        }
+        last = shown;
+    }
+    return steps;
+}
+
+void testAim() {
+    const auto original = turnPutter(false);
+    check(original.first == 0 && original.second > 3, "The original aim has no steps");
+    const auto precise = turnPutter(true);
+    check(precise.first > 0.24 && precise.second < 0.26, "The precise aim has steps");
+}
+
 // Clicks through a two-player game in which each player gives up at once.
 void testMatch(GameMode mode, std::uint32_t expectedScore) {
     World world;
@@ -339,6 +392,51 @@ void testMatch(GameMode mode, std::uint32_t expectedScore) {
     check(order == std::vector<int>{1, 2, 2, 1}, "Wrong order of play");
     check(match.totalScore(1) == expectedScore && match.totalScore(2) == expectedScore,
           "Wrong score");
+}
+
+// Remembers the sounds being played; none ends by itself.
+class RecordingOutput final : public SoundOutput {
+public:
+    void setCourse(const minigolf::engine::Course*) override {}
+    bool play(int sound, const SoundParameters&) override { return playing.insert(sound).second; }
+    void stop(int sound) override { playing.erase(sound); }
+    void stopAll() override { playing.clear(); }
+    void setVolume(int, int) override {}
+    void playMusic(const std::string&) override {}
+    std::uint32_t duration(int) override { return 60; }
+
+    std::set<int> playing;
+};
+
+void testCourseSounds() {
+    constexpr int kCourseSound = -1;
+    World world;
+    RecordingOutput sound;
+    const std::vector<HoleInfo> holes = {{"A", "First", 3, 45}, {"B", "Second", 4, 60}};
+    Match match(holes, {{"One", 1}}, GameMode::strokes, sound,
+                [&](const HoleInfo&, PlayerTable& players) { return world.load(players); });
+    Input input;
+    const auto advance = [&](Match::Stage stage) {
+        for (int frame = 0; frame < 5000 && match.stage() != stage; ++frame) {
+            input.milliseconds += 16;
+            input.mouse.leftBefore = input.mouse.left;
+            input.mouse.left = match.stage() == Match::Stage::leaderboard && !input.mouse.left;
+            match.update(input, 1);
+            if (match.players().state == TurnState::aiming) {
+                match.giveUp();
+            }
+        }
+        check(match.stage() == stage, "The game does not go on");
+    };
+    advance(Match::Stage::course);
+    sound.play(kCourseSound, {true});
+    match.restartHole();
+    check(sound.playing.empty(), "A sound goes on when the course starts again");
+    sound.play(kCourseSound, {true});
+    advance(Match::Stage::fadeIn);
+    check(!sound.playing.contains(kCourseSound), "A sound goes on after its course");
+    advance(Match::Stage::course);
+    check(sound.playing.empty(), "A sound goes on in the next course");
 }
 
 // The computer plays a whole game: the course has no hole, so that it gives up.
@@ -420,9 +518,11 @@ int main() {
         testScript();
         testBall();
         testBallCollision();
+        testAim();
         testMatch(GameMode::strokes, 32);
         testMatch(GameMode::skins, 0);
         testMatch(GameMode::time, 198);
+        testCourseSounds();
         testComputer();
         testRehearsal();
         testHoleList();

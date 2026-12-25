@@ -31,6 +31,8 @@ struct ScreenPoint {
     int y = 0;
     std::uint16_t depth = 0;
     float size = 0;  // Pixels covered by the length given to project().
+    float exactX = 0;  // Before rounding (port addition).
+    float exactY = 0;
 };
 
 struct Ball {
@@ -134,7 +136,8 @@ struct Settings {
         bool aimLine = false;
     };
     std::array<PlayerSettings, kMaximumPlayers + 1> players;
-    bool longAimLine = false;  // Port addition.
+    bool longAimLine = false;  // Port addition, like the next one.
+    bool preciseAim = false;   // Else the putter turns by steps of up to 3 degrees.
 };
 
 // One course being played: the state that the original keeps in global
@@ -215,7 +218,7 @@ public:
     void setTracking(bool tracking) noexcept { tracking_ = tracking; }
     void returnCamera();                     // FUN_0040fb50
     bool project(const Vec3& point, float size, ScreenPoint& result) const;
-    bool unproject(int x, int y, std::uint16_t depth, Vec3& result) const;
+    bool unproject(double x, double y, std::uint16_t depth, Vec3& result) const;
     Vec3 objectCenter(std::uint32_t object) const;  // FUN_0041c4f0
 
     // The path of the ball if it were hit now, bounces included; empty when

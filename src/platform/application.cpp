@@ -120,11 +120,14 @@ public:
         mouse.leftBefore = mouse.left;
         mouse.rightBefore = mouse.right;
         host.pointerPosition(mouse.x, mouse.y);
+        host.pointerOffset(mouse.offsetX, mouse.offsetY);
         if (!buttons_.empty()) {
             const Event event = buttons_.front();
             buttons_.pop_front();
             mouse.x = event.x;
             mouse.y = event.y;
+            mouse.offsetX = event.offsetX;
+            mouse.offsetY = event.offsetY;
             if (event.type == Event::Type::leftDown || event.type == Event::Type::leftUp) {
                 mouse.left = event.type == Event::Type::leftDown;
             } else {
@@ -171,7 +174,7 @@ public:
                   [this](const ui::Canvas& shown) {
                       restartIf(ui::showUpdate(assets_, window_, updates_, shown));
                   },
-                  [this](const ui::Canvas& shown) { showEnhancements(shown); }}),
+                  [this] { showEnhancements(); }}),
           menuBar_(assets_, assets_.text(kGameTitle)),
           introduction_(options.introduction),
           scripted_(!options.script.empty()),
@@ -294,20 +297,22 @@ private:
             window_.setFullscreen(enhancements_.fullscreen);
         }
         configuration_.settings.longAimLine = used.longAimLine;
+        configuration_.settings.preciseAim = used.preciseAim;
         if (session_ != nullptr) {
             session_->settings().longAimLine = used.longAimLine;
+            session_->settings().preciseAim = used.preciseAim;
             session_->match().setQuickTransitions(used.quickTransitions);
         }
     }
 
-    void showEnhancements(const ui::Canvas& shown) {
+    void showEnhancements() {
         enhancements_.fullscreen = window_.fullscreen();
         const auto apply = [this] {
             fullscreenOption_ = false;
             applyEnhancements();
             game::saveEnhancements(enhancementsPath_, enhancements_);
         };
-        restartIf(ui::showEnhancements(assets_, window_, enhancements_, updates_, apply, shown));
+        restartIf(ui::showEnhancements(assets_, window_, enhancements_, updates_, apply));
     }
 
     std::string updateNotice() const {
@@ -436,7 +441,7 @@ private:
                 }
                 return;
             case kAbout: ui::showAbout(assets_, window_, shown); return;
-            case kEnhancements: showEnhancements(shown); return;
+            case kEnhancements: showEnhancements(); return;
             case kPuttingFilm: playFilm("Data\\PUTTING.AVI"); return;
             case kIntroduction: playFilm("Data\\INTRO_2.AVI"); return;
             case kManual: return;  // A help file of Windows, which cannot be shown.
@@ -639,6 +644,7 @@ private:
 
     std::optional<Menus::Screen> showResults(const game::Match& match,
                                              const ui::GameRequest& request) {
+        audio_.stopAll();  // FUN_00407500
         audio_.playMusic(kMenuMusic);
         switch (menus_.showResults(match, request)) {
             case Menus::Next::sameGame: return std::nullopt;

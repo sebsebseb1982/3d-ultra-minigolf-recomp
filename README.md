@@ -100,12 +100,13 @@ Settings (`MINIGOLF.INI`, and `ENHANCEMENTS.INI` for the additions) and best sco
 
 ## Enhancements
 
-*Preferences > Enhancements* in the menu bar, also a button of the main menu in the enhanced version. Each one can be turned off, and the original version has none of them.
+In the enhanced version, the **Enhancements** sign of the *Preferences* screen; in both versions, *Preferences > Enhancements* in the menu bar. Each one can be turned off, and the original version has none of them.
 
-- **Computer players**, in four levels: *Beginner*, *Amateur*, *Professional*, *Champion*. When a player signs in, click the *Human* button to change it. They play every course with the same physics as you, and never enter the best scores. A champion needs about 46 strokes for the 19 courses (par 55), a professional 57, a beginner 140.
+- **Computer players**, in four levels: *Beginner*, *Amateur*, *Professional*, *Champion*. When a player signs in, click the *Human* sign to change it: its bulbs show the level. They play every course with the same physics as you, and never enter the best scores. A champion needs about 52 strokes for the 19 courses (par 55), a professional 61, a beginner 142.
 - **Faster game**: hold the space bar while the balls roll or a computer plays; their speed can also be set.
 - **Short waits** between the holes.
 - **Longer aiming line**, with its bounces. The aiming line itself is turned on in the options of the game.
+- **Smooth rotation of the club**: it follows the pointer exactly. In the original, it turns by steps of up to 3 degrees, and so does the shot.
 - **Smoother picture** when the window is larger than 640×480.
 
 In both versions:

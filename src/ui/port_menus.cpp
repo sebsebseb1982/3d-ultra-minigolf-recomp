@@ -1,10 +1,12 @@
 #include "ui/port_menus.hpp"
 
 #include "core/translation.hpp"
+#include "ui/signs.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace minigolf::ui {
@@ -177,48 +179,68 @@ bool showUpdate(const Assets& assets, Host& host, const Updates& updates,
 }
 
 bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancements,
-                      const Updates& updates, const std::function<void()>& apply,
-                      const Canvas& backdrop) {
+                      const Updates& updates, const std::function<void()>& apply) {
     enum : int { enhanced = 100, firstOption = 101, speed = 120, fullscreen, askAgain,
                  automatic, check, language };
+    constexpr std::uint32_t kSaveTip = 9430;
+    using Type = Control::Type;
     struct Option {
         bool Enhancements::*value;
         std::string text;
+        Rect area;
     };
-    // The window is made again when the language changes.
+    // Between the edges of the board: the rows at the top stop at the round sign.
+    const auto row = [](int left, int y, int right) {
+        constexpr int kHeight = 24;
+        return Rect{left, y, right - left, kHeight};
+    };
+    // The sign is made again when the language changes.
+    std::uint32_t focus = Dialog::kOk;
     for (;;) {
-        const std::array<Option, 5> options = {{
-            {&Enhancements::computers, tr("Computer players")},
-            {&Enhancements::fastForward, tr("Space bar speeds up the game")},
-            {&Enhancements::quickTransitions, tr("Short waits between the holes")},
-            {&Enhancements::longAimLine, tr("Longer aiming line")},
-            {&Enhancements::smoothing, tr("Smoother picture when enlarged")},
+        const std::array<Option, 6> options = {{
+            {&Enhancements::computers, tr("Computer players"), row(108, 106, 400)},
+            {&Enhancements::fastForward, tr("Space bar speeds up the game"), row(140, 152, 440)},
+            {&Enhancements::longAimLine, tr("Longer aiming line"), row(151, 175, 440)},
+            {&Enhancements::preciseAim, tr("Smooth rotation of the club"), row(160, 198, 440)},
+            {&Enhancements::quickTransitions, tr("Short waits between the holes"),
+             row(166, 224, 528)},
+            {&Enhancements::smoothing, tr("Smoother picture when enlarged"),
+             row(166, 248, 528)},
         }};
-        constexpr int kWidth = 480;
-        constexpr int kLine = 24;
-        Dialog dialog(assets, host, tr("Enhancements"), kWidth, 340);
-        dialog.setBackdrop(backdrop);
-        dialog.addCheck(enhanced, {16, 10, 440, 20}, tr("Enhanced version"));
-        int y = 10 + kLine;
+        EnhancementsBoard board(assets, tr("Enhancements"), tr("Enhanced version"));
+        Dialog dialog(assets, host, board.background());
+        dialog.addPicture(Dialog::kOk, EnhancementsBoard::kSaveArrow, assets.image("PROK"),
+                          Type::button)
+            .tip = assets.text(kSaveTip);
+        dialog.addPicture(enhanced, EnhancementsBoard::kBulb, board.bulb(), Type::check);
+        const auto addSwitch = [&](int id, const Rect& area, const std::string& text) -> Control& {
+            return dialog.addPicture(static_cast<std::uint32_t>(id), area,
+                                     board.switchRow(area, text), Type::check);
+        };
+        const auto addPlate = [&](int id, const Rect& area) {
+            dialog.addPicture(static_cast<std::uint32_t>(id), area, board.plateRow(area, {}, {}),
+                              Type::button);
+        };
+        const auto setPlate = [&](int id, const std::string& text, const std::string& value) {
+            Control& control = dialog[static_cast<std::uint32_t>(id)];
+            control.image = &board.plateRow(control.area, text, value);
+        };
         for (std::size_t index = 0; index < options.size(); ++index) {
-            dialog.addCheck(static_cast<std::uint32_t>(firstOption + index),
-                            {40, y, 420, 20}, options[index].text);
-            y += kLine;
+            addSwitch(firstOption + static_cast<int>(index), options[index].area,
+                      options[index].text);
+            if (index == 0) {
+                addPlate(speed, row(124, 129, 440));
+            }
         }
-        dialog.addParagraph({40, y + 4, 250, 17}, tr("Speed of the computers"));
-        dialog.addButton(speed, {320, y, 144, 24}, {});
-        y += kLine + 14;
-        dialog.addCheck(fullscreen, {16, y, 440, 20}, tr("Full screen"));
-        y += kLine;
-        dialog.addCheck(askAgain, {16, y, 440, 20},
-                        tr("Ask original or enhanced at each start"));
-        y += kLine;
+        addSwitch(fullscreen, row(160, 284, 528), tr("Full screen"));
+        addPlate(language, row(156, 308, 524));
+        addSwitch(askAgain, row(152, 332, 522), tr("Ask original or enhanced at each start"));
         const bool online = updates.checker != nullptr && updates.checker->supported();
-        dialog.addCheck(automatic, {16, y, 300, 20}, tr("Look for updates at each start"))
-            .enabled = online;
-        dialog.addButton(check, {320, y - 2, 144, 24}, tr("Look now")).enabled = online;
-        y += kLine + 4;
-        dialog.addParagraph({16, y + 4, 290, 17}, tr("Language"));
+        addSwitch(automatic, row(150, 356, 518), tr("Look for updates at each start")).enabled =
+            online;
+        addPlate(check, row(156, 380, 512));
+        dialog[check].enabled = online;
+
         const std::vector<Language> languages = availableLanguages();
         const auto current = std::find_if(languages.begin(), languages.end(),
                                           [&](const Language& candidate) {
@@ -227,13 +249,12 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
         const std::size_t chosen =
             current != languages.end() ? static_cast<std::size_t>(current - languages.begin())
                                        : 0;
-        dialog.addButton(language, {320, y, 144, 24},
-                         chosen == 0 ? tr("That of the game") : languages[chosen].name);
-        dialog.addButton(Dialog::kOk, {(kWidth - 110) / 2, 304, 110, 28}, tr("OK"));
-        dialog.focus(Dialog::kOk);
+        setPlate(language, tr("Language"),
+                 chosen == 0 ? tr("That of the game") : languages[chosen].name);
+        dialog.focus(focus);
         dialog.everyFrame = [&]() -> int {
+            std::string text = tr("Look now");
             if (online) {
-                std::string text = tr("Look now");
                 switch (updates.checker->state()) {
                     case UpdateChecker::State::idle: break;
                     case UpdateChecker::State::checking: text = tr("Looking..."); break;
@@ -243,8 +264,8 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
                         break;
                     case UpdateChecker::State::failed: text = tr("No answer"); break;
                 }
-                dialog[check].text = text;
             }
+            setPlate(check, tr("Updates"), text);
             return 0;
         };
         for (bool again = false; !again;) {
@@ -256,12 +277,14 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
                 control.checked = enhancements.*options[index].value;
             }
             dialog[speed].enabled = inUse && enhancements.computers;
-            dialog[speed].text = enhancements.computerSpeed == 1
-                                     ? tr("Normal")
-                                     : "x " + std::to_string(enhancements.computerSpeed);
+            setPlate(speed, tr("Speed of the computers"),
+                     enhancements.computerSpeed == 1
+                         ? tr("Normal")
+                         : "x " + std::to_string(enhancements.computerSpeed));
             dialog[fullscreen].checked = enhancements.fullscreen;
             dialog[askAgain].checked = enhancements.askEdition;
             dialog[automatic].checked = enhancements.checkUpdates.value_or(false);
+            dialog.everyFrame();
             const int choice = dialog.wait();
             switch (choice) {
                 case Dialog::kOk:
@@ -282,12 +305,17 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
                 case check:
                     if (updates.checker->state() != UpdateChecker::State::available) {
                         updates.checker->start();
-                    } else if (showUpdate(assets, host, updates, backdrop)) {
-                        return true;
+                    } else {
+                        Canvas shown;
+                        dialog.draw(shown);
+                        if (showUpdate(assets, host, updates, shown)) {
+                            return true;
+                        }
                     }
                     continue;
                 case language:
                     enhancements.language = languages[(chosen + 1) % languages.size()].id;
+                    focus = language;
                     again = true;
                     break;
                 default: {

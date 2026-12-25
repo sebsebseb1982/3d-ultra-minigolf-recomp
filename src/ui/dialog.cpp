@@ -91,6 +91,16 @@ Dialog::Dialog(const Assets& assets, Host& host, const std::string& caption, int
     host_.pointerPosition(pointerX_, pointerY_);
 }
 
+Dialog::Dialog(const Assets& assets, Host& host, const IndexedImage& background)
+    : assets_(assets),
+      host_(host),
+      below_(nullptr),
+      area_{0, 0, Canvas::kWidth, Canvas::kHeight},
+      ofPort_(true) {
+    add(kBackgroundId, area_, Control::Type::image).image = &background;
+    host_.pointerPosition(pointerX_, pointerY_);
+}
+
 Dialog::Slot& Dialog::slot(std::uint32_t id) {
     const auto found = std::find_if(slots_.begin(), slots_.end(),
                                     [id](const Slot& slot) { return slot.control.id == id; });
@@ -155,6 +165,13 @@ Control& Dialog::addButton(std::uint32_t id, const Rect& area, const std::string
 Control& Dialog::addCheck(std::uint32_t id, const Rect& area, const std::string& text) {
     Control& control = add(id, area, Control::Type::check);
     control.text = text;
+    return control;
+}
+
+Control& Dialog::addPicture(std::uint32_t id, const Rect& area, const IndexedImage& image,
+                            Control::Type type) {
+    Control& control = add(id, area, type);
+    control.image = &image;
     return control;
 }
 

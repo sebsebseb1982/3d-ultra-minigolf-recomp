@@ -41,9 +41,9 @@ public:
     struct Port {
         const game::Enhancements& enhancements;
         std::function<std::string()> notice;  // Of an update; empty if there is none.
-        // These get what is shown, to put their windows over it.
+        // Gets what is shown, to put its window over it.
         std::function<void(const Canvas& shown)> showUpdate;
-        std::function<void(const Canvas& shown)> showEnhancements;
+        std::function<void()> showEnhancements;
     };
 
     Menus(const Assets& assets, Host& host, game::Configuration& configuration,
@@ -71,7 +71,8 @@ private:
     int askPlayerCount();
     bool askPlayer(std::size_t player);
     void translateTitles();
-    Screen showPreferences();
+    // Nothing once the language has changed: its pictures have to be loaded.
+    std::optional<Screen> showPreferences(const game::Configuration& before);
     Screen showRecords();
     bool confirm(std::uint32_t id, const Dialog* below, const Canvas* backdrop = nullptr);
     void saveConfiguration() const;

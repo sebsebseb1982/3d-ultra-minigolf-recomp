@@ -22,6 +22,7 @@ struct Enhancements {
     bool fastForward = true;       // While the space bar is held.
     bool quickTransitions = true;  // Between two courses.
     bool longAimLine = true;
+    bool preciseAim = true;        // The putter turns without steps.
     bool smoothing = true;         // Of the picture, when it fills a larger window.
 
     // Those that do not change the game.

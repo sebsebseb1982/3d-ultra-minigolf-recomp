@@ -27,6 +27,7 @@ public:
     void setCourse(const engine::Course*) override {}
     bool play(int, const SoundParameters&) override { return true; }
     void stop(int) override {}
+    void stopAll() override {}
     void setVolume(int, int) override {}
     void playMusic(const std::string&) override {}
     std::uint32_t duration(int sound) override;

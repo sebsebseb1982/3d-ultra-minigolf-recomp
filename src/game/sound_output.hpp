@@ -27,6 +27,8 @@ public:
     // False if the sound was not started, for example when already playing.
     virtual bool play(int sound, const SoundParameters& parameters) = 0;
     virtual void stop(int sound) = 0;
+    // Stops every sound, but not the music.
+    virtual void stopAll() = 0;
     virtual void setVolume(int sound, int volume) = 0;
     // Loops the music of a course, given by the name of its files, or the
     // theme if it has none. An empty name stops the music.
@@ -41,6 +43,7 @@ public:
     void setCourse(const engine::Course*) override {}
     bool play(int, const SoundParameters&) override { return true; }
     void stop(int) override {}
+    void stopAll() override {}
     void setVolume(int, int) override {}
     void playMusic(const std::string&) override {}
     std::uint32_t duration(int) override { return 60; }

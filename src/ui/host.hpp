@@ -37,6 +37,8 @@ struct Event {
     Type type = Type::move;
     int x = 0;  // Of the pointer.
     int y = 0;
+    float offsetX = 0;  // See game::Mouse.
+    float offsetY = 0;
     int key = 0;  // Also the direction of the wheel.
     bool shift = false;
     bool controller = false;  // A key made of a game controller button.
@@ -60,6 +62,8 @@ public:
     virtual const std::vector<Event>& nextFrame(const Canvas& canvas,
                                                 const PointerImage* pointer) = 0;
     virtual void pointerPosition(int& x, int& y) const = 0;
+    // What a larger window adds to this position, for a precise aim.
+    virtual void pointerOffset(float& x, float& y) const { x = y = 0; }
     virtual void movePointer(int x, int y) = 0;
     virtual std::uint32_t milliseconds() const = 0;
     virtual bool keyHeld(int key) const = 0;
