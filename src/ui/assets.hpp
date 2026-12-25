@@ -32,6 +32,8 @@ public:
     std::string programText(std::uint32_t address) const;
     const IconImage& icon() const noexcept { return icon_; }
     const engine::TrueTypeFont& font() const noexcept { return font_; }
+    // The heavy letters of the names on the courses, for the signs of the port.
+    const engine::TrueTypeFont& signFont() const noexcept { return signFont_; }
 
     struct Pointers {
         PointerImage arrow;
@@ -51,6 +53,7 @@ private:
     IndexedImage background_;
     IconImage icon_;
     engine::TrueTypeFont font_;
+    engine::TrueTypeFont signFont_;
     Pointers pointers_;
     mutable std::map<std::string, IndexedImage> images_;
 };

@@ -30,11 +30,11 @@ struct Updates {
 // true once it is installed: the program has to start again.
 bool showUpdate(const Assets& assets, Host& host, const Updates& updates, const Canvas& backdrop);
 
-// The window of the enhancements. Every change is applied at once by calling
-// apply. Returns true if the program has to start again.
+// The sign of the enhancements, next to that of the preferences. Every change
+// is applied at once by calling apply. Returns true if the program has to
+// start again.
 bool showEnhancements(const Assets& assets, Host& host, game::Enhancements& enhancements,
-                      const Updates& updates, const std::function<void()>& apply,
-                      const Canvas& backdrop);
+                      const Updates& updates, const std::function<void()>& apply);
 
 // The name of a level of the computer, or of a person.
 std::string skillName(game::Skill skill);

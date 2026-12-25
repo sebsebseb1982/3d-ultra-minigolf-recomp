@@ -1,0 +1,548 @@
+#include "ui/signs.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <numbers>
+#include <vector>
+
+namespace minigolf::ui {
+namespace {
+
+// The pictures of a button, in the order of the files of the game.
+enum State { normal, disabled, withFocus, down, downWithFocus };
+constexpr int kStates = 5;
+
+constexpr Color kNavy{33, 57, 107};  // Of the words on the sign of the preferences.
+constexpr Color kCyan{8, 231, 247};  // The same, with the focus.
+constexpr Color kCrimson{156, 0, 24};
+constexpr Color kBlack{8, 8, 8};
+constexpr Color kWhite{250, 250, 250};
+constexpr Color kYellow{255, 231, 66};
+
+Color mix(const Color& from, const Color& to, float amount) {
+    const auto channel = [amount](std::uint8_t a, std::uint8_t b) {
+        const float value = static_cast<float>(a) + (static_cast<float>(b) - a) * amount;
+        return static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0F, 255.0F)));
+    };
+    return {channel(from.red, to.red), channel(from.green, to.green),
+            channel(from.blue, to.blue)};
+}
+
+// The buttons of the original are lighter with the focus, darker when pressed.
+Color lit(const Color& color, int state) {
+    switch (state) {
+        case withFocus: return mix(color, {255, 255, 255}, 0.4F);
+        case down:
+        case downWithFocus: return mix(color, {0, 0, 0}, 0.4F);
+        default: return color;
+    }
+}
+
+float ramp(float value, float width) { return std::clamp(value / width, 0.0F, 1.0F); }
+
+IndexedImage blank(int width, int height) {
+    IndexedImage image;
+    image.width = width;
+    image.height = height;
+    image.colors.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+    return image;
+}
+
+Color& at(IndexedImage& image, int x, int y) {
+    return image.colors[static_cast<std::size_t>(y * image.width + x)];
+}
+
+Color colorOf(const IndexedImage& image, int x, int y) {
+    return image.color(static_cast<std::size_t>(y * image.width + x));
+}
+
+void copy(const IndexedImage& from, const Rect& area, IndexedImage& to, int left, int top) {
+    for (int y = 0; y < area.height; ++y) {
+        for (int x = 0; x < area.width; ++x) {
+            const int column = area.x + x;
+            const int row = area.y + y;
+            if (column >= 0 && row >= 0 && column < from.width && row < from.height) {
+                at(to, left + x, top + y) = colorOf(from, column, row);
+            }
+        }
+    }
+}
+
+IndexedImage part(const IndexedImage& image, const Rect& area) {
+    IndexedImage result = blank(area.width, area.height);
+    copy(image, area, result, 0, 0);
+    return result;
+}
+
+// Paints a shape with smooth edges: cover(x, y) tells how much of a point is
+// covered, from 0 to 1, and shade(x, y) its color.
+template <typename Cover, typename Shade>
+void paint(IndexedImage& image, const Rect& area, const Cover& cover, const Shade& shade) {
+    constexpr int kSamples = 4;
+    for (int y = std::max(area.y, 0); y < std::min(area.y + area.height, image.height); ++y) {
+        for (int x = std::max(area.x, 0); x < std::min(area.x + area.width, image.width); ++x) {
+            float total = 0;
+            for (int sample = 0; sample < kSamples * kSamples; ++sample) {
+                const auto column = static_cast<float>(sample % kSamples);
+                const auto row = static_cast<float>(sample / kSamples);
+                total += cover(static_cast<float>(x) + (column + 0.5F) / kSamples,
+                               static_cast<float>(y) + (row + 0.5F) / kSamples);
+            }
+            if (total > 0) {
+                Color& color = at(image, x, y);
+                color = mix(color, shade(static_cast<float>(x), static_cast<float>(y)),
+                            total / (kSamples * kSamples));
+            }
+        }
+    }
+}
+
+struct Ellipse {
+    float x, y, halfWidth, halfHeight;
+    float angle = 0;  // Clockwise, in degrees.
+
+    // Below 1 inside. Also gives the height in the ellipse, from -1 to 1.
+    float distance(float px, float py, float* height = nullptr) const {
+        const float turn = angle * std::numbers::pi_v<float> / 180;
+        const float across = (px - x) * std::cos(turn) + (py - y) * std::sin(turn);
+        const float along = (py - y) * std::cos(turn) - (px - x) * std::sin(turn);
+        if (height != nullptr) {
+            *height = along / halfHeight;
+        }
+        return std::hypot(across / halfWidth, along / halfHeight);
+    }
+    Rect bounds() const {
+        const float side = std::max(halfWidth, halfHeight) + 2;
+        return {static_cast<int>(x - side), static_cast<int>(y - side),
+                static_cast<int>(2 * side), static_cast<int>(2 * side)};
+    }
+    auto cover() const {
+        return [*this](float px, float py) { return distance(px, py) <= 1 ? 1.0F : 0.0F; };
+    }
+};
+
+struct Lettering {
+    float x, y;    // Of the middle of the capitals.
+    int size;      // The most it can be.
+    float width;   // Smaller or narrower letters are used to fit in it.
+    Align align = Align::center;
+    float angle = 0;   // Clockwise, in degrees.
+    float dance = 0;   // How far from the line the letters are, one after the other.
+};
+
+// Letters are drawn from larger ones, to be turned and narrowed smoothly.
+constexpr int kEnlarged = 4;
+
+float widthOf(const engine::TrueTypeFont& font, const std::string& text, int size) {
+    return static_cast<float>(font.width(text, size * kEnlarged)) / kEnlarged;
+}
+
+void letter(IndexedImage& image, const engine::TrueTypeFont& font, const std::string& text,
+            const Lettering& place, const Color& color, float dx = 0, float dy = 0) {
+    constexpr float kNarrowest = 0.8F;
+    constexpr float kCapitalHeight = 0.72F;
+    if (text.empty()) {
+        return;
+    }
+    int size = place.size;
+    while (size > 6 && widthOf(font, text, size) * kNarrowest > place.width) {
+        --size;
+    }
+    const float full = widthOf(font, text, size);
+    const float squeeze = std::min(1.0F, place.width / full);
+    const float width = full * squeeze;
+    const float turn = place.angle * std::numbers::pi_v<float> / 180;
+    const float cosine = std::cos(turn);
+    const float sine = std::sin(turn);
+    float pen = place.align == Align::left     ? 0
+                : place.align == Align::center ? -width / 2
+                                               : -width;
+    const float base = static_cast<float>(size) * kCapitalHeight / 2;
+    int index = 0;
+    for (const char character : text) {
+        const auto& glyph = font.glyph(character, size * kEnlarged);
+        const float shift = index++ % 2 == 0 ? -place.dance : place.dance;
+        const auto cover = [&](float px, float py) {
+            const float x = px - place.x - dx;
+            const float y = py - place.y - dy;
+            const float across = (x * cosine + y * sine - pen) / squeeze * kEnlarged;
+            const float along = (y * cosine - x * sine - base - shift) * kEnlarged;
+            const int column = static_cast<int>(std::floor(across)) - glyph.left;
+            const int row = static_cast<int>(std::floor(along)) + glyph.top;
+            if (column < 0 || row < 0 || column >= glyph.width || row >= glyph.height) {
+                return 0.0F;
+            }
+            return static_cast<float>(
+                       glyph.coverage[static_cast<std::size_t>(row * glyph.width + column)]) /
+                   255;
+        };
+        const float advance = glyph.advance / kEnlarged * squeeze;
+        const float middle = pen + advance / 2;
+        const int reach = size + 4;
+        paint(image,
+              {static_cast<int>(place.x + dx + middle * cosine) - reach,
+               static_cast<int>(place.y + dy + middle * sine) - reach, 2 * reach, 2 * reach},
+              cover, [&color](float, float) { return color; });
+        pen += advance;
+    }
+}
+
+// The turquoise plate of the options of the original, in another size.
+void paintPlate(IndexedImage& image, const Ellipse& plate, int state) {
+    constexpr Color kTop{24, 231, 231};
+    constexpr Color kMiddle{16, 165, 165};
+    constexpr Color kBottom{33, 115, 107};
+    constexpr Color kEdge{57, 66, 66};
+    constexpr int kThickness = 4;
+    for (int depth = kThickness; depth > 0; --depth) {
+        Ellipse edge = plate;
+        edge.x += static_cast<float>(depth) * 0.5F;
+        edge.y += static_cast<float>(depth);
+        paint(image, edge.bounds(), edge.cover(),
+              [&](float, float) { return lit(kEdge, state); });
+    }
+    paint(image, plate.bounds(), plate.cover(), [&](float x, float y) {
+        float height = 0;
+        plate.distance(x, y, &height);
+        const Color color = height < 0 ? mix(kMiddle, kTop, ramp(-height, 0.7F))
+                                       : mix(kMiddle, kBottom, ramp(height, 0.8F));
+        return lit(color, state);
+    });
+}
+
+// Repeatable grain, from -1 to 1.
+float noise(int x, int y) {
+    std::uint32_t value =
+        static_cast<std::uint32_t>(x) * 374761393U + static_cast<std::uint32_t>(y) * 668265263U;
+    value = (value ^ value >> 13) * 1274126177U;
+    return static_cast<float>((value ^ value >> 16) & 0xffff) / 32767.5F - 1;
+}
+
+// The vertical streaks of the painted boards.
+float streaks(float x, float y) {
+    const auto wave = [y](float position, int seed) {
+        const int start = static_cast<int>(std::floor(position));
+        const float along = position - static_cast<float>(start);
+        const int band = seed + static_cast<int>(std::floor(y / 90 + noise(start, seed)));
+        return noise(start, band) * (1 - along) + noise(start + 1, band) * along;
+    };
+    return 0.6F * wave(x / 11, 100) + 0.4F * wave(x / 3, 200);
+}
+
+// The outline of the cream board, every 12 rows from kPanelTop.
+constexpr int kPanelTop = 78;
+constexpr int kPanelStep = 12;
+constexpr std::array<int, 29> kPanelLeft = {96,  87,  85,  92,  106, 113, 122, 129, 134, 142,
+                                            146, 151, 155, 158, 159, 158, 157, 154, 152, 148,
+                                            145, 142, 139, 137, 136, 137, 141, 157, 172};
+constexpr std::array<int, 29> kPanelRight = {271, 325, 371, 414, 439, 537, 537, 537, 537, 537,
+                                             537, 537, 537, 537, 537, 537, 537, 537, 537, 537,
+                                             535, 533, 531, 528, 525, 522, 516, 509, 467};
+
+float outline(const std::array<int, 29>& edge, float y) {
+    const float row = std::clamp((y - kPanelTop) / kPanelStep, 0.0F,
+                                 static_cast<float>(edge.size()) - 1.001F);
+    const auto index = static_cast<std::size_t>(row);
+    const float along = row - static_cast<float>(index);
+    return static_cast<float>(edge[index]) * (1 - along) +
+           static_cast<float>(edge[index + 1]) * along;
+}
+
+float lowerEdge(float x) {
+    constexpr std::array<std::array<float, 2>, 9> kPoints = {{
+        {140, 392}, {160, 406}, {180, 414}, {213, 420}, {313, 421}, {413, 417}, {463, 414},
+        {500, 408}, {520, 398},
+    }};
+    if (x <= kPoints.front()[0]) {
+        return kPoints.front()[1];
+    }
+    for (std::size_t index = 1; index < kPoints.size(); ++index) {
+        const auto& [left, start] = kPoints[index - 1];
+        const auto& [right, end] = kPoints[index];
+        if (x < right) {
+            return start + (end - start) * (x - left) / (right - left);
+        }
+    }
+    // Then the right edge is the limit.
+    return kPoints.back()[1];
+}
+
+// The round sign: its rim, the board inside, and its shadow on the cream one.
+constexpr Ellipse kRoundRim{534, 116, 94, 98};
+constexpr Ellipse kRoundShadow{540, 128, 93, 97};
+constexpr Ellipse kRoundHole{534.5F, 116, 82.5F, 89};
+constexpr Ellipse kRoundBoard{537.5F, 120.5F, 82, 88};
+
+// Where the bulb is in its original picture and on the sign.
+constexpr Ellipse kBulbGlass{26, 22, 21, 21};
+constexpr Rect kBulbPart{2, 0, 48, 46};
+
+// The switch and its two words, in the picture of the announcer.
+constexpr Rect kSwitchPart{17, 25, 101, 22};
+
+constexpr int kLabelSize = 14;
+constexpr int kPlateWidth = 112;
+constexpr float kPlateHalf = 9;  // Of its height.
+
+// Paints the five pictures of a button over what is behind it.
+template <typename Painter>
+IndexedImage makeButton(const IndexedImage& behind, const Rect& area, const Painter& painter) {
+    IndexedImage result = blank(area.width * kStates, area.height);
+    for (int state = 0; state < kStates; ++state) {
+        IndexedImage picture = part(behind, area);
+        painter(picture, state);
+        copy(picture, {0, 0, area.width, area.height}, result, state * area.width, 0);
+    }
+    return result;
+}
+
+void label(IndexedImage& image, const engine::TrueTypeFont& font, const std::string& text,
+           float width, int state) {
+    const bool focused = state == withFocus || state == downWithFocus;
+    const Color color = state == disabled ? Color{165, 156, 125} : focused ? kCyan : kNavy;
+    letter(image, font, text,
+           {2, static_cast<float>(image.height) / 2, kLabelSize, width - 4, Align::left}, color);
+}
+
+}  // namespace
+
+std::string capitals(std::string text) {
+    for (char& character : text) {
+        const auto code = static_cast<unsigned char>(character);
+        const bool accented = code >= 0xe0 && code != 0xf7 && code != 0xff;
+        if ((code >= 'a' && code <= 'z') || accented) {
+            character = static_cast<char>(code - 0x20);
+        }
+    }
+    return text;
+}
+
+IndexedImage paintEnhancementsSign(const Assets& assets, const std::string& text) {
+    const IndexedImage& board = assets.image("PRBACK");
+    return makeButton(board, kEnhancementsSign, [&](IndexedImage& picture, int state) {
+        constexpr Ellipse kPlate{93, 30, 89, 22, -5};
+        constexpr int kPost = 86;
+        constexpr int kPostWidth = 14;
+        paint(picture, {kPost, 40, kPostWidth, 40}, [](float, float) { return 1.0F; },
+              [](float x, float) {
+                  const float across = (x - kPost) / kPostWidth;
+                  return mix({41, 41, 49}, {115, 115, 123}, 1 - std::abs(across - 0.3F) * 1.6F);
+              });
+        paintPlate(picture, kPlate, state);
+        const Lettering place{kPlate.x, kPlate.y, 19, 142, Align::center, kPlate.angle, 0.7F};
+        const std::string words = capitals(text);
+        letter(picture, assets.signFont(), words, place, {8, 74, 82}, 1.5F, 1.5F);
+        letter(picture, assets.signFont(), words, place, lit(kWhite, state));
+    });
+}
+
+EnhancementsBoard::EnhancementsBoard(const Assets& assets, const std::string& title,
+                                     const std::string& main)
+    : assets_(assets),
+      background_(part(assets.image("PRBACK"), {0, 0, Canvas::kWidth, Canvas::kHeight})) {
+    clearPanel();
+    paintRoundSign(main);
+    paintTitle(title);
+    makeBulb();
+}
+
+// Paints the board again, over what the original shows on it.
+void EnhancementsBoard::clearPanel() {
+    constexpr Color kLight{239, 222, 156};
+    constexpr Color kDark{214, 198, 140};
+    constexpr Color kShadow{198, 178, 78};
+    for (int row = kPanelTop; row < 422; ++row) {
+        const auto y = static_cast<float>(row);
+        const float left = outline(kPanelLeft, y);
+        const float right = outline(kPanelRight, y);
+        for (int column = static_cast<int>(left); column < static_cast<int>(right); ++column) {
+            const auto x = static_cast<float>(column);
+            if (kRoundRim.distance(x, y) < 1) {
+                continue;
+            }
+            const float amount = std::min({ramp(x - left - 2, 3), ramp(right + 1 - x, 2),
+                                           ramp(lowerEdge(x) - y, 2)});
+            const float darker = ramp(x - 290, 170) * ramp(y - 110, 150);
+            Color color = mix(kLight, kDark, darker);
+            color = mix(color, kDark, 0.35F * std::max(streaks(x, y), 0.0F));
+            color = mix(color, {180, 160, 110}, 0.12F * std::max(-streaks(x + 500, y), 0.0F));
+            color = mix(color, kShadow, 0.9F * ramp(1 - kRoundShadow.distance(x, y), 0.03F));
+            color = mix(color, {0, 0, 0}, 0.012F * (1 + noise(column, row)));
+            Color& pixel = at(background_, column, row);
+            pixel = mix(pixel, color, amount);
+        }
+    }
+}
+
+void EnhancementsBoard::paintRoundSign(const std::string& text) {
+    constexpr Color kSide{107, 107, 115};
+    constexpr Color kBoard{160, 149, 163};
+    paint(background_, kRoundHole.bounds(), kRoundHole.cover(),
+          [&](float, float) { return kSide; });
+    paint(
+        background_, kRoundHole.bounds(),
+        [](float x, float y) {
+            return kRoundHole.distance(x, y) <= 1 && kRoundBoard.distance(x, y) <= 1 ? 1.0F : 0.0F;
+        },
+        [&](float x, float y) {
+            return mix(kBoard, {132, 123, 140}, 0.3F + 0.3F * streaks(x, y));
+        });
+
+    // A burst with uneven rays, like the original one.
+    constexpr float kX = 537;
+    constexpr float kY = 110;
+    constexpr std::array<float, 17> kRays = {75, 66, 72, 62, 74, 68, 60, 73, 65,
+                                             76, 63, 70, 74, 61, 72, 66, 71};
+    constexpr float kHollow = 47;
+    paint(
+        background_, kRoundHole.bounds(),
+        [&](float x, float y) {
+            const float distance = std::hypot(x - kX, y - kY);
+            if (distance > 77) {
+                return 0.0F;
+            }
+            const float turn = (std::atan2(y - kY, x - kX) / (2 * std::numbers::pi_v<float>) + 1) *
+                               static_cast<float>(kRays.size());
+            const auto ray = static_cast<std::size_t>(turn);
+            // From the hollow (1) to the point of the ray (0), along a straight line.
+            const float aside = std::abs(turn - static_cast<float>(ray) - 0.5F) * 2;
+            const float point = kRays[ray % kRays.size()];
+            const float edge = kHollow * point / (kHollow + (point - kHollow) * aside);
+            return distance <= edge ? 1.0F : 0.0F;
+        },
+        [](float x, float y) {
+            return mix({239, 222, 74}, {222, 198, 66}, 0.4F + 0.4F * streaks(x, y));
+        });
+
+    // The first word is the largest, like on the original.
+    const std::size_t space = text.find(' ');
+    const std::string first = capitals(text.substr(0, space));
+    const std::string second = space == std::string::npos ? "" : capitals(text.substr(space + 1));
+    constexpr float kAngle = -13;
+    const engine::TrueTypeFont& font = assets_.signFont();
+    letter(background_, font, first, {535, 88, 27, 122, Align::center, kAngle}, kCrimson);
+    letter(background_, font, second, {541, 117, 20, 108, Align::center, kAngle}, kBlack);
+}
+
+// The plate hides the title of the original.
+void EnhancementsBoard::paintTitle(const std::string& text) {
+    constexpr Ellipse kPlate{260, 55, 169, 37, 9.5F};
+    paintPlate(background_, kPlate, normal);
+    const std::string words = capitals(text);
+    const Lettering place{kPlate.x, kPlate.y, 33, 268, Align::center, kPlate.angle, 1.5F};
+    for (float depth = 3; depth > 0; --depth) {
+        letter(background_, assets_.signFont(), words, place, {8, 74, 82}, depth, depth);
+    }
+    letter(background_, assets_.signFont(), words, place, kWhite);
+}
+
+// The bulb of the animations, on the new burst.
+void EnhancementsBoard::makeBulb() {
+    Ellipse shadow = kBulbGlass;
+    shadow.x += static_cast<float>(kBulb.x - kBulbPart.x) + 6;
+    shadow.y += static_cast<float>(kBulb.y - kBulbPart.y) + 7;
+    paint(
+        background_, shadow.bounds(),
+        [&](float x, float y) {
+            return shadow.distance(x, y) <= 1 && kRoundHole.distance(x, y) <= 1 ? 0.75F : 0.0F;
+        },
+        [](float, float) { return Color{107, 90, 82}; });
+    const IndexedImage& original = assets_.image("PRAMBIENT");
+    const int width = original.width / kStates;
+    bulb_ = makeButton(background_, kBulb, [&](IndexedImage& picture, int state) {
+        Ellipse glass = kBulbGlass;
+        glass.x -= static_cast<float>(kBulbPart.x);
+        paint(picture, {0, 0, kBulb.width, kBulb.height}, glass.cover(),
+              [&](float x, float y) {
+                  return colorOf(original, state * width + kBulbPart.x + static_cast<int>(x),
+                                 static_cast<int>(y));
+              });
+    });
+}
+
+const IndexedImage& EnhancementsBoard::switchRow(const Rect& area, const std::string& text) {
+    IndexedImage& row = rows_[std::to_string(area.y) + ' ' + text];
+    if (row.width != 0) {
+        return row;
+    }
+    const IndexedImage& original = assets_.image("PRANNOUNCER");
+    const int width = original.width / kStates;
+    row = makeButton(background_, area, [&](IndexedImage& picture, int state) {
+        const int left = area.width - kSwitchPart.width;
+        const int top = area.height - kSwitchPart.height;  // On the line of the text.
+        label(picture, assets_.signFont(), text, static_cast<float>(left), state);
+        for (int y = 0; y < kSwitchPart.height; ++y) {
+            for (int x = 0; x < kSwitchPart.width; ++x) {
+                const Color color = colorOf(original, state * width + kSwitchPart.x + x,
+                                            kSwitchPart.y + y);
+                // Without the board behind it, whose colors go from one to the other.
+                constexpr std::array<float, 3> kFrom = {196, 176, 128};
+                constexpr std::array<float, 3> kAlong = {30, 34, 20};
+                const std::array<float, 3> offset = {static_cast<float>(color.red) - kFrom[0],
+                                                     static_cast<float>(color.green) - kFrom[1],
+                                                     static_cast<float>(color.blue) - kFrom[2]};
+                float place = 0;
+                float length = 0;
+                for (std::size_t index = 0; index < 3; ++index) {
+                    place += offset[index] * kAlong[index];
+                    length += kAlong[index] * kAlong[index];
+                }
+                place = std::clamp(place / length, 0.0F, 1.0F);
+                const float distance =
+                    std::hypot(offset[0] - place * kAlong[0], offset[1] - place * kAlong[1],
+                               offset[2] - place * kAlong[2]);
+                const float amount =
+                    ramp(distance - 14, 28) * (state == disabled ? 0.4F : 1.0F);
+                Color& pixel = at(picture, left + x, top + y);
+                pixel = mix(pixel, color, amount);
+            }
+        }
+    });
+    return row;
+}
+
+const IndexedImage& EnhancementsBoard::plateRow(const Rect& area, const std::string& text,
+                                                const std::string& value) {
+    IndexedImage& row = rows_[std::to_string(area.y) + ' ' + text + '\n' + value];
+    if (row.width != 0) {
+        return row;
+    }
+    row = makeButton(background_, area, [&](IndexedImage& picture, int state) {
+        const auto left = static_cast<float>(area.width - kPlateWidth);
+        const float middle = static_cast<float>(area.height) / 2 - 1;
+        label(picture, assets_.signFont(), text, left, state);
+        const auto capsule = [&](float shift) {
+            return [=](float x, float y) {
+                const float inside = std::clamp(x - shift, left + kPlateHalf + 1,
+                                                left + kPlateWidth - kPlateHalf - 4);
+                const float away = std::hypot(x - shift - inside, y - shift - middle);
+                return away <= kPlateHalf ? 1.0F : 0.0F;
+            };
+        };
+        const Rect whole{static_cast<int>(left), 0, kPlateWidth, area.height};
+        const IndexedImage behind = picture;
+        for (int depth = 3; depth > 0; --depth) {
+            paint(picture, whole, capsule(static_cast<float>(depth)),
+                  [](float, float) { return Color{74, 33, 16}; });
+        }
+        paint(picture, whole, capsule(0), [&](float x, float y) {
+            const Color color = mix({222, 115, 41}, {181, 82, 24},
+                                    ramp(y - middle + kPlateHalf, 2 * kPlateHalf));
+            return lit(mix(color, {165, 74, 24}, 0.15F + 0.15F * streaks(x + area.x, y)), state);
+        });
+        letter(picture, assets_.signFont(), value,
+               {left + kPlateWidth / 2.0F - 1, middle, 13, kPlateWidth - 20},
+               lit(kYellow, state));
+        if (state == disabled) {
+            for (std::size_t index = 0; index < picture.colors.size(); ++index) {
+                picture.colors[index] = mix(behind.colors[index], picture.colors[index], 0.4F);
+            }
+        }
+    });
+    return row;
+}
+
+}  // namespace minigolf::ui

@@ -174,7 +174,7 @@ public:
                   [this](const ui::Canvas& shown) {
                       restartIf(ui::showUpdate(assets_, window_, updates_, shown));
                   },
-                  [this](const ui::Canvas& shown) { showEnhancements(shown); }}),
+                  [this] { showEnhancements(); }}),
           menuBar_(assets_, assets_.text(kGameTitle)),
           introduction_(options.introduction),
           scripted_(!options.script.empty()),
@@ -305,14 +305,14 @@ private:
         }
     }
 
-    void showEnhancements(const ui::Canvas& shown) {
+    void showEnhancements() {
         enhancements_.fullscreen = window_.fullscreen();
         const auto apply = [this] {
             fullscreenOption_ = false;
             applyEnhancements();
             game::saveEnhancements(enhancementsPath_, enhancements_);
         };
-        restartIf(ui::showEnhancements(assets_, window_, enhancements_, updates_, apply, shown));
+        restartIf(ui::showEnhancements(assets_, window_, enhancements_, updates_, apply));
     }
 
     std::string updateNotice() const {
@@ -441,7 +441,7 @@ private:
                 }
                 return;
             case kAbout: ui::showAbout(assets_, window_, shown); return;
-            case kEnhancements: showEnhancements(shown); return;
+            case kEnhancements: showEnhancements(); return;
             case kPuttingFilm: playFilm("Data\\PUTTING.AVI"); return;
             case kIntroduction: playFilm("Data\\INTRO_2.AVI"); return;
             case kManual: return;  // A help file of Windows, which cannot be shown.

@@ -76,6 +76,11 @@ console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
   dossier jetable : téléchargement, somme de contrôle, remplacement, ancien programme
   gardé en `.old`, `data/` intact ; de même par ses fenêtres, avec un faux affichage. Le
   redémarrage du jeu et Linux n'ont pas encore été essayés.
+- Panneau des améliorations : captures regardées dans les cinq langues ; souris, clavier,
+  changement de langue, annulation des préférences et ouverture pendant une partie
+  essayés par des scripts. Dans la version « originale », menu principal, préférences et
+  début de l'entraînement sont identiques au pixel près à ceux d'avant, dans les deux
+  éditions. Pas essayés : la manette et la recherche de mise à jour depuis ce panneau.
 - Langues : menus relus en français et en allemand sur des captures. L'allemand,
   l'espagnol et l'italien n'ont pas été relus par des personnes dont c'est la langue.
 

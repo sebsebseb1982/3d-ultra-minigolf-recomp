@@ -20,7 +20,6 @@ Close = Cerrar
 Web page = Página web
 Install = Instalar
 Later = Más tarde
-OK = Aceptar
 Version %s = Versión %s
 Version %s is available = Versión %s disponible
 Version %s is available. = La versión %s está disponible.
