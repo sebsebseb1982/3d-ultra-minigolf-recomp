@@ -179,8 +179,8 @@ void testWax() {
               adpcm.sampleRate == 11025,
           "ADPCM");
     const auto stereo = decodeWax(makeWax(4, 2, 16, {0x07, 0x0f}, 8));
-    check(stereo.channels == 2 && stereo.samples.size() == 4 && stereo.samples[1] == 0,
-          "stereo ADPCM");
+    check(stereo.channels == 2 && stereo.samples == adpcm.samples,
+          "a single ADPCM stream holds both channels");
     const auto pcm = decodeWax(makeWax(1, 1, 8, {0, 128, 255}, 3));
     check(pcm.samples == std::vector<std::int16_t>{-32768, 0, 32512}, "8-bit PCM");
     checkRejected([] { decodeWax(makeWax(2, 1, 8, {}, 0)); }, "unknown type");

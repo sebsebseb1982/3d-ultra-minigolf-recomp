@@ -28,7 +28,7 @@ std::uint32_t readU32(std::span<const std::uint8_t> data, std::size_t offset) {
            std::uint32_t{data[offset + 2]} << 16 | std::uint32_t{data[offset + 3]} << 24;
 }
 
-struct AdpcmChannel {
+struct AdpcmState {
     int predictor = 0;
     int index = 0;
 
@@ -66,13 +66,13 @@ Sound decodeWax(std::span<const std::uint8_t> data) {
 
     const auto payload = data.subspan(kHeaderSize);
     if (type == kAdpcm) {
-        std::array<AdpcmChannel, 2> states;
+        // FUN_004313d0 decodes a single stream, even for a sound of two channels
+        // (WINDMILL.014): the samples it gives are then left and right in turn.
+        AdpcmState state;
         sound.samples.reserve(payload.size() * 2);
-        std::size_t channel = 0;
         for (const std::uint8_t byte : payload) {
             for (const int code : {byte & 0xf, byte >> 4}) {
-                sound.samples.push_back(states[channel].decode(code));
-                channel = (channel + 1) % static_cast<std::size_t>(channels);
+                sound.samples.push_back(state.decode(code));
             }
         }
     } else if (bits == 8) {
