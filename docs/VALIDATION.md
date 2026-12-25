@@ -50,7 +50,16 @@ constante du jeu ne diffère. Ce n'est pas une preuve pour le reste du programme
 | Anglais 1.1 inchangé | 23 captures et les simulations identiques à celles d'avant |
 
 Non vérifié : partie jouée par une personne, voix et musiques à l'oreille, Linux et
-console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
+console.
+
+### Musique du CD
+
+Vérifiée avec l'image `.bin`/`.cue` du CD français (17 pistes audio), en enregistrant
+le son du jeu avec le pilote `disk` de SDL : au menu, la piste 2 est identique à celle
+du CD, au volume réglé ; passer au MIDI puis revenir au CD la relance du début ;
+*Windmill* joue la piste 3. La table des pistes est la même dans les programmes
+français 1.0 et anglais 1.1. Le CD anglais n'a pas été essayé, faute d'image avec ses
+pistes audio.
 
 ## Ajouts du portage
 

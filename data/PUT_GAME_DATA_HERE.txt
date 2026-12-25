@@ -9,6 +9,9 @@ Expected layout:
   *.TTF
   *.BMP
 
+Optional, for the music of the CD instead of the MIDI files: an image of the CD,
+as a .cue file and its .bin files (an .iso file has no audio tracks).
+
 The original game files are not included in this project and must not be
 committed or redistributed. The case of the file names does not matter, even on
 Linux and PortMaster.

@@ -153,7 +153,7 @@ def main() -> int:
                 for path in (port / "minigolf.aarch64", port / "minigolf-data.aarch64")
             )
             (port / "SHA256SUMS").write_text(sums, encoding="ascii", newline="\n")
-            forbidden = {".iso", ".rbx", ".dlx", ".avi", ".mid", ".wax", ".bmx", ".mod", ".cs"}
+            forbidden = {".iso", ".cue", ".bin", ".rbx", ".dlx", ".avi", ".mid", ".wax", ".bmx", ".mod", ".cs"}
             with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
                 for path in sorted(staging.rglob("*")):
                     if not path.is_file():

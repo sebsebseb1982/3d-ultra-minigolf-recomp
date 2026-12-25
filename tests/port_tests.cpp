@@ -110,12 +110,15 @@ void testEnhancements() {
     first.checkUpdates = false;
     first.computerSpeed = 4;
     first.longAimLine = false;
+    check(first.cdMusic, "The CD does not come first, as in the original");
+    first.cdMusic = false;
     first.language = "fr";
     first.networkAddress = "golf.example:19971";
     Enhancements second;
     second.read(first.write());
     check(second.enhanced() && second.checkUpdates == false && second.computerSpeed == 4 &&
-              !second.longAimLine && second.language == "fr" && second.inUse().computers &&
+              !second.longAimLine && !second.cdMusic && second.language == "fr" &&
+              second.inUse().computers &&
               second.networkAddress == first.networkAddress,
           "The choices are not kept");
     second.read("Edition=original\r\nComputerSpeed=3\r\nComputers=maybe\r\nnothing\r\n");

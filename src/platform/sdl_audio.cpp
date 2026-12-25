@@ -9,6 +9,7 @@
 #include <iostream>
 #include <iterator>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace minigolf {
@@ -54,9 +55,11 @@ private:
 
 }  // namespace
 
-SdlAudio::SdlAudio(const std::filesystem::path& gameDirectory, bool synthesizer)
+SdlAudio::SdlAudio(const std::filesystem::path& gameDirectory, bool synthesizer,
+                   std::optional<engine::CdImage> cd)
     : resources_(engine::openGameResources(gameDirectory)),
       files_(gameDirectory),
+      cd_(std::move(cd)),
       synthesizer_(kSampleRate) {
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) {
         SDL_AudioSpec wanted{};
@@ -212,7 +215,7 @@ void SdlAudio::setOptions(const Options& options) {
     {
         const DeviceLock lock(device_);
         options_ = options;
-        musicGain_ = static_cast<float>(options.musicVolume) / 100 * kSynthesizerGain;
+        musicGain_ = static_cast<float>(options.musicVolume) / 100;
         if (!options.sound) {
             voices_.fill({});
         }
@@ -222,15 +225,49 @@ void SdlAudio::setOptions(const Options& options) {
     }
 }
 
-// FUN_00422b00, without CD tracks.
+void SdlAudio::setCdMusic(bool used) {
+    if (used != cdMusic_) {
+        cdMusic_ = used;
+        if (cd_) {
+            startMusic();
+        }
+    }
+}
+
+// FUN_00422b00: the CD first, then the MIDI file.
 void SdlAudio::playMusic(const std::string& course) {
     musicCourse_ = course;
     startMusic();
 }
 
+// Null if the music has to come from a MIDI file.
+SdlAudio::SoundPointer SdlAudio::loadCdTrack() const {
+    if (!cd_ || !cdMusic_ || !options_.music || musicCourse_.empty() || device_ == 0) {
+        return nullptr;
+    }
+    const int track = engine::cdTrack(musicCourse_);
+    if (!cd_->hasTrack(track)) {
+        return nullptr;
+    }
+    try {
+        return std::make_shared<engine::Sound>(cd_->read(track));
+    } catch (const std::runtime_error& error) {
+        std::cerr << "Music of the CD: " << error.what() << '\n';
+        return nullptr;
+    }
+}
+
 void SdlAudio::startMusic() {
+    Voice voice;
+    voice.sound = loadCdTrack();
+    voice.loop = true;
+    const bool fromCd = voice.sound != nullptr;
+    {
+        const DeviceLock lock(device_);
+        std::swap(cdVoice_, voice);  // The old track is freed after the lock.
+    }
     std::optional<std::filesystem::path> file;
-    if (options_.music && !musicCourse_.empty()) {
+    if (!fromCd && options_.music && !musicCourse_.empty()) {
         file = files_.find("Mid\\" + musicCourse_ + ".mid");
         if (!file) {
             file = files_.find("Mid\\" + std::string(kDefaultSong) + ".mid");
@@ -294,7 +331,11 @@ void SdlAudio::mixVoice(Voice& voice, std::span<float> output) {
 
 void SdlAudio::mix(std::span<float> output) {
     std::fill(output.begin(), output.end(), 0.0F);
-    synthesizer_.render(output, musicGain_);
+    synthesizer_.render(output, musicGain_ * kSynthesizerGain);
+    if (cdVoice_.sound != nullptr) {
+        cdVoice_.gain = musicGain_;  // Like auxSetVolume in FUN_00415150.
+        mixVoice(cdVoice_, output);
+    }
     for (Voice& voice : voices_) {
         if (voice.id != 0) {
             mixVoice(voice, output);

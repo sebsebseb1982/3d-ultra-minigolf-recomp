@@ -228,9 +228,9 @@ bool showUpdate(const Assets& assets, Host& host, const Updates& updates,
 }
 
 bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancements,
-                      const Updates& updates, const std::function<void()>& apply) {
+                      const Updates& updates, bool hasCd, const std::function<void()>& apply) {
     enum : int { enhanced = 100, firstOption = 101, speed = 120, fullscreen, askAgain,
-                 automatic, check, language };
+                 automatic, check, language, music };
     constexpr std::uint32_t kSaveTip = 9430;
     using Type = Control::Type;
     struct Option {
@@ -281,13 +281,15 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
                 addPlate(speed, row(124, 129, 440));
             }
         }
-        addSwitch(fullscreen, row(160, 284, 528), tr("Full screen"));
-        addPlate(language, row(156, 308, 524));
-        addSwitch(askAgain, row(152, 332, 522), tr("Ask original or enhanced at each start"));
+        addSwitch(fullscreen, row(160, 278, 528), tr("Full screen"));
+        addPlate(music, row(158, 301, 528));
+        dialog[music].enabled = hasCd;
+        addPlate(language, row(154, 324, 524));
+        addSwitch(askAgain, row(151, 347, 520), tr("Ask original or enhanced at each start"));
         const bool online = updates.checker != nullptr && updates.checker->supported();
-        addSwitch(automatic, row(150, 356, 518), tr("Look for updates at each start")).enabled =
+        addSwitch(automatic, row(150, 370, 515), tr("Look for updates at each start")).enabled =
             online;
-        addPlate(check, row(156, 380, 512));
+        addPlate(check, row(174, 393, 506));
         dialog[check].enabled = online;
 
         const std::vector<Language> languages = availableLanguages();
@@ -331,6 +333,8 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
                          ? tr("Normal")
                          : "x " + std::to_string(enhancements.computerSpeed));
             dialog[fullscreen].checked = enhancements.fullscreen;
+            setPlate(music, tr("Music"),
+                     !hasCd ? tr("No CD") : enhancements.cdMusic ? "CD" : "MIDI");
             dialog[askAgain].checked = enhancements.askEdition;
             dialog[automatic].checked = enhancements.checkUpdates.value_or(false);
             dialog.everyFrame();
@@ -347,6 +351,7 @@ bool showEnhancements(const Assets& assets, Host& host, Enhancements& enhancemen
                         enhancements.computerSpeed == 4 ? 1 : 2 * enhancements.computerSpeed;
                     break;
                 case fullscreen: enhancements.fullscreen = !enhancements.fullscreen; break;
+                case music: enhancements.cdMusic = !enhancements.cdMusic; break;
                 case askAgain: enhancements.askEdition = !enhancements.askEdition; break;
                 case automatic:
                     enhancements.checkUpdates = !enhancements.checkUpdates.value_or(false);

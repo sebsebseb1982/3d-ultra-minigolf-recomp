@@ -119,6 +119,10 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
   L'original vise un point à 25 pixels de la balle, arrondi au pixel : le club et le
   coup tournent par crans, jusqu'à 3,3°. L'ajout garde les décimales, y compris celles
   de la souris dans une fenêtre agrandie (`Mouse::offsetX`) et du stick de la manette.
+- **Musique du CD** (`src/engine/cd_music.cpp`). L'original demande au lecteur la piste
+  de sa table (`0x4578d8`, `0x44c6c0` en français), et ne joue le MIDI que si elle manque.
+  Le portage lit la piste dans une image `.cue`/`.bin` du dossier des données et la garde
+  en mémoire. Le choix entre CD et MIDI est un ajout (`Enhancements::cdMusic`).
 - **Panneau des améliorations** (`src/ui/signs.cpp`). Il est peint à l'exécution avec
   les images des préférences (panneau, interrupteurs, ampoule) et la police
   `MGFONT1.TTF` du jeu : le dépôt ne contient donc aucune de ses images, et les textes

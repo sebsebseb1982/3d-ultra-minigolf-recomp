@@ -27,6 +27,7 @@ void visit(Self& self, Visitor&& visitor) {
     visitor("LongAimLine", self.longAimLine);
     visitor("PreciseAim", self.preciseAim);
     visitor("Smoothing", self.smoothing);
+    visitor("CdMusic", self.cdMusic);
     visitor("Fullscreen", self.fullscreen);
 }
 

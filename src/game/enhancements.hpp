@@ -26,6 +26,7 @@ struct Enhancements {
     bool smoothing = true;         // Of the picture, when it fills a larger window.
 
     // Those that do not change the game.
+    bool cdMusic = true;               // Instead of MIDI, if there is an image of the CD.
     bool fullscreen = false;
     std::string language;              // Empty: that of the game files.
     std::optional<bool> checkUpdates;  // Never goes online before being asked.

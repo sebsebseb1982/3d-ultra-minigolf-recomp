@@ -1,4 +1,5 @@
 #include "core/palette.hpp"
+#include "engine/cd_music.hpp"
 #include "engine/font.hpp"
 #include "engine/midi.hpp"
 #include "engine/screen.hpp"
@@ -9,7 +10,10 @@
 #include <cmath>
 #include <cstdint>
 #include <exception>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -19,6 +23,7 @@ namespace {
 using Bytes = std::vector<std::uint8_t>;
 using minigolf::Color;
 using minigolf::Palette;
+using minigolf::engine::CdImage;
 using minigolf::engine::Font;
 using minigolf::engine::MidiSong;
 using minigolf::engine::Screen;
@@ -233,6 +238,95 @@ void testMidi() {
     check(loudest() == 0, "stopped song");
 }
 
+namespace fs = std::filesystem;
+
+struct TemporaryDirectory {
+    fs::path path = fs::temp_directory_path() /
+                    ("minigolf-media-" + std::to_string(std::random_device{}()));
+    TemporaryDirectory() { fs::create_directories(path); }
+    ~TemporaryDirectory() {
+        std::error_code error;
+        fs::remove_all(path, error);
+    }
+    void write(const char* name, const std::string& text) const {
+        std::ofstream(path / name, std::ios::binary) << text;
+    }
+};
+
+// Sectors that hold their number.
+std::string sectors(int first, int count, std::size_t size = 2352) {
+    std::string result;
+    for (int sector = first; sector < first + count; ++sector) {
+        for (std::size_t sample = 0; sample < size / 2; ++sample) {
+            result += static_cast<char>(sector);
+            result += '\0';
+        }
+    }
+    return result;
+}
+
+void testCdImage() {
+    const auto holds = [](const CdImage& image, int track, int first, int last) {
+        const minigolf::engine::Sound sound = image.read(track);
+        return sound.channels == 2 && sound.sampleRate == 44100 &&
+               sound.samples.size() == static_cast<std::size_t>(last - first + 1) * 1176 &&
+               sound.samples.front() == first && sound.samples.back() == last;
+    };
+    const TemporaryDirectory directory;
+    check(!CdImage::find(directory.path), "a CD in an empty directory");
+    check(!CdImage::find(directory.path / "missing"), "a CD in a missing directory");
+
+    // One file, in another case than on the sheet, with a pause before track 2.
+    directory.write("GAME.BIN", sectors(0, 10));
+    directory.write("game.cue",
+                    "FILE \"Game.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n"
+                    "  TRACK 02 AUDIO\r\n    INDEX 00 00:00:03\r\n    INDEX 01 00:00:05\r\n"
+                    "  TRACK 03 AUDIO\r\n    INDEX 00 00:00:07\r\n    INDEX 01 00:00:08\r\n");
+    const auto image = CdImage::find(directory.path);
+    check(image && image->trackCount() == 2 && !image->hasTrack(1), "tracks of an image");
+    check(holds(*image, 2, 5, 6) && holds(*image, 3, 8, 9), "samples of the tracks");
+    checkRejected([&] { image->read(1); }, "data played as music");
+
+    // Smaller sectors for the data, and a file that was renamed.
+    directory.write("renamed.bin", sectors(0, 2, 2048) + sectors(2, 3));
+    directory.write("renamed.cue",
+                    "FILE before.bin BINARY\nTRACK 01 MODE1/2048\nINDEX 01 00:00:00\n"
+                    "TRACK 02 AUDIO\nINDEX 01 00:00:02\n");
+    check(holds(CdImage(directory.path / "renamed.cue"), 2, 2, 4), "sectors of two sizes");
+
+    // One file for each track.
+    directory.write("a.bin", sectors(0, 2));
+    directory.write("b.bin", sectors(20, 4));
+    directory.write("split.cue",
+                    "FILE a.bin BINARY\nTRACK 01 MODE1/2352\nINDEX 01 00:00:00\n"
+                    "FILE b.bin BINARY\nTRACK 02 AUDIO\nINDEX 00 00:00:00\nINDEX 01 00:00:01\n");
+    check(holds(CdImage(directory.path / "split.cue"), 2, 21, 23), "one file for each track");
+
+    // Tracks after the end of a cut file cannot be played.
+    directory.write("cut.bin", sectors(0, 4));
+    directory.write("cut.cue", "FILE cut.bin BINARY\nTRACK 01 AUDIO\nINDEX 01 00:00:00\n"
+                               "TRACK 02 AUDIO\nINDEX 01 00:00:04\n");
+    const CdImage cut(directory.path / "cut.cue");
+    check(cut.trackCount() == 1 && holds(cut, 1, 0, 3), "a cut file");
+
+    for (const char* sheet :
+         {"FILE missing.bin BINARY\n", "FILE cut.bin MP3\n", "TRACK 01 AUDIO\n",
+          "INDEX 01 00:00:00\n", "FILE cut.bin BINARY\nTRACK 01 AUDIO\nINDEX 01 later\n",
+          "FILE cut.bin BINARY\nTRACK 01 CDG\nINDEX 01 00:00:00\n",
+          "FILE cut.bin BINARY\nTRACK 01 AUDIO\nINDEX 01 00:00:02\nINDEX 02 00:00:01\n"}) {
+        directory.write("wrong.cue", sheet);
+        checkRejected([&] { CdImage(directory.path / "wrong.cue"); }, sheet);
+    }
+    // A wrong sheet does not hide the good ones.
+    directory.write("0.cue", "FILE missing.bin BINARY\n");
+    check(CdImage::find(directory.path).has_value(), "a wrong sheet stops the search");
+
+    using minigolf::engine::cdTrack;
+    check(cdTrack("Windmill") == 3 && cdTrack("BIGSHOE") == 8 && cdTrack("wackytim") == 18 &&
+              cdTrack("theme") == 2 && cdTrack("practice") == 2,
+          "tracks of the courses");
+}
+
 }  // namespace
 
 int main() {
@@ -243,6 +337,7 @@ int main() {
         testPalette();
         testWax();
         testMidi();
+        testCdImage();
         std::cout << "All media tests passed\n";
         return 0;
     } catch (const std::exception& error) {

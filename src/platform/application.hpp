@@ -12,6 +12,7 @@ namespace minigolf {
 
 struct ApplicationOptions {
     std::filesystem::path gameDirectory;
+    std::filesystem::path dataDirectory;  // That one or its parent: may hold the CD image.
     Edition edition = Edition::english11;
     std::filesystem::path userDirectory;  // Settings and best scores.
     bool fullscreen = false;

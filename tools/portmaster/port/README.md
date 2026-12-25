@@ -15,6 +15,8 @@ updated to version 1.1 or the French one (version 1.0).
    French CD (`MINIGOLF.EXE`, `*.DLX`, `*.TTF`,
    `*.BMP`, `DATA/`, `MID/`) into `ports/3d-ultra-minigolf/data/`. Their parent
    directory containing `MINIGOLF/` works too.
+3. Optional: add an image of the CD (a `.cue` file and its `.bin` files, not an
+   `.iso`) to the same directory to hear its music instead of the synthesizer.
 
 If the files are missing or are those of another version, the launcher says so
 and `log.txt` gives the details. Settings and best scores are kept in `conf/`.
@@ -38,8 +40,8 @@ screen for a second to show the menu bar.
 
 The help file, and typing without a keyboard: choose one of the names offered
 instead. Network games were never tried on a console; without a keyboard, only
-those of the local network can be joined. The music is played by a simple synthesizer, not
-with the sounds of a PC of that time.
+those of the local network can be joined. Without an image of the CD, the music is
+played by a simple synthesizer, not with the sounds of a PC of that time.
 
 ## Build
 

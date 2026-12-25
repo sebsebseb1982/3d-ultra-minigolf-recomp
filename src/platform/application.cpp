@@ -169,7 +169,8 @@ public:
           enhancements_(game::loadEnhancements(enhancementsPath_)),
           assets_(options.gameDirectory, options.edition),
           configuration_(game::loadConfiguration(configurationPath_, assets_.edition().player)),
-          audio_(options.gameDirectory, options.synthesizer),
+          audio_(options.gameDirectory, options.synthesizer,
+                 engine::findCdImage(options.dataDirectory, options.gameDirectory)),
           window_({options.fullscreen, options.script}, audio_),
           menus_(assets_, window_, configuration_, options.userDirectory,
                  {enhancements_, [this] { return updateNotice(); },
@@ -301,6 +302,7 @@ private:
         useLanguage(enhancements_.language, gameLanguage_);
         const game::Enhancements used = enhancements_.inUse();
         window_.setSmoothing(used.smoothing);
+        audio_.setCdMusic(used.cdMusic);
         if (!scripted_) {
             window_.setFullscreen(enhancements_.fullscreen);
         }
@@ -322,7 +324,8 @@ private:
             applyEnhancements();
             game::saveEnhancements(enhancementsPath_, enhancements_);
         };
-        restartIf(ui::showEnhancements(assets_, window_, enhancements_, updates_, apply));
+        restartIf(ui::showEnhancements(assets_, window_, enhancements_, updates_,
+                                       audio_.hasCd(), apply));
     }
 
     std::string updateNotice() const {

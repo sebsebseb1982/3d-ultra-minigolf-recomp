@@ -1,4 +1,5 @@
 #include "core/data_locator.hpp"
+#include "engine/cd_music.hpp"
 #include "platform/application.hpp"
 #include "platform/course_viewer.hpp"
 #include "platform/process.hpp"
@@ -102,6 +103,7 @@ int playGame(int argc, char** argv) {
             "use --play GAME_DIRECTORY");
     }
     options.gameDirectory = found->root / found->prefix;
+    options.dataDirectory = found->root;
     options.edition = found->edition;
     if (options.userDirectory.empty()) {
         options.userDirectory = takePath(SDL_GetPrefPath("", "3d-ultra-minigolf"));
@@ -155,6 +157,11 @@ int checkData(const std::string& root) {
     }
     std::cout << "Data layout: " << (report.ok() ? "ok" : "failed")
               << " (sizes only; use tools/verify_release.py for SHA-256)\n";
+    if (const auto cd = minigolf::engine::findCdImage(report.root, report.root / report.prefix)) {
+        std::cout << "CD music: " << cd->trackCount() << " tracks\n";
+    } else {
+        std::cout << "CD music: none (optional .cue and .bin files)\n";
+    }
     return report.ok() ? 0 : 1;
 }
 

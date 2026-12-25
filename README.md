@@ -63,10 +63,13 @@ data/
 ├── *.DLX               MENGLISH and MENGDIBS, or MFRENCH and MFREDIBS
 ├── *.TTF, *.BMP
 ├── DATA/               *.RBX, *.AVI, *.CS
-└── MID/                *.MID
+├── MID/                *.MID
+└── *.cue, *.bin        optional: image of the CD, for its music
 ```
 
-To check them (names and sizes only):
+The CD also holds the music as audio tracks. To hear them, add an image of the CD as a `.cue` file and its `.bin` files, straight into `data`. An `.iso` file is not enough: it has no audio tracks. Without them, the game plays its MIDI files.
+
+To check the files (names and sizes only) and see whether the music of the CD is found:
 
 ```sh
 ./minigolf --check-data data
@@ -127,6 +130,7 @@ In both versions:
 
 - **Languages**: English, French, German, Spanish and Italian, whatever the version of the game files. Most words of the original menus are drawn in its pictures and keep their language, like the voices. See [docs/TRANSLATING.md](docs/TRANSLATING.md) to correct a language or add one.
 - **Updates**: if you agree, the game asks GitHub for the latest release when it starts, and can install it. It sends nothing about you, checks the SHA-256 of the file, and never touches the `data` folder. PortMaster updates its own games.
+- **Music**: that of the CD or the MIDI files, if there is an [image of the CD](#2-provide-the-game-data). The CD comes first, as in the original.
 - **Full screen** is remembered.
 
 ## Known differences from the original
@@ -134,7 +138,7 @@ In both versions:
 - **Network games**: those of the English version used services that no longer exist (SIGS, DirectPlay). The enhanced version has [its own](#playing-on-a-network), which cannot talk to the original program. In the original version, the button is greyed out. The French version 1.0 has a quick game there instead, which works.
 - **Web Site**: the site of Sierra no longer exists; the button opens this repository.
 - **Help** (`MGHELP.HLP`, "On-Line Manual"): not shown; the help buttons do nothing.
-- **Music:** on Linux and handhelds, a simple synthesizer replaces the sound card. Any music on the CD itself is not played.
+- **Music:** on Linux and handhelds, a simple synthesizer replaces the sound card. The music of the CD is played from an image, not from a disc in a drive.
 - **Text:** same fonts, but the letters are drawn and smoothed by the project, not by Windows. The menu bar and the "About" box use the game's font instead of the system's.
 - **Quick game** (French version): never enters the best scores. In the original, it could after another game, in the list of that game.
 - **Loading:** the progress bar of the scoreboard is simulated, as loading is almost instant.

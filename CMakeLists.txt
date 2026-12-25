@@ -32,6 +32,7 @@ find_package(Threads REQUIRED)
 target_link_libraries(minigolf_core PUBLIC Threads::Threads)
 
 add_library(minigolf_engine STATIC
+    src/engine/cd_music.cpp
     src/engine/course.cpp
     src/engine/font.cpp
     src/engine/midi.cpp
