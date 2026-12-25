@@ -291,6 +291,17 @@ bool Simulation::bounces(const Ball& target) {
            length(target.velocity) + impact > kStill;
 }
 
+// The moving objects that the ball is inside of (port addition).
+std::vector<std::uint32_t> Simulation::objectsHolding(const Ball& target) {
+    std::vector<std::uint32_t> holding;
+    for (std::uint32_t index = 1; index < geometry_.objects().size(); ++index) {
+        if (data_.objects[index].stateCount != 0 && collider_.touches(index, target.position)) {
+            holding.push_back(index);
+        }
+    }
+    return holding;
+}
+
 // FUN_0041b1e0: when the ball hits something at the very beginning of its
 // movement, tries in turn several small displacements to free it.
 bool Simulation::bounce(Ball& target) {
@@ -310,8 +321,11 @@ bool Simulation::bounce(Ball& target) {
                   double{target.lastVelocity.x} * target.lastVelocity.x));
     // 0: ignore the object, 1: raise the whole movement, 2: raise the ball
     // and use its previous velocity, 3: move away from the surface.
+    // 4 (port addition): ignore all the objects that hold the ball.
     const std::string attempts =
-        std::string(stuckInMovingObject ? "0" : "") + (speed <= kFastBall ? "321" : "123");
+        std::string(stuckInMovingObject ? "0" : "") + (speed <= kFastBall ? "321" : "123") +
+        (stuckInMovingObject && settings_.freeHeldBalls ? "4" : "");
+    std::vector<std::uint32_t> ignored;
 
     bool freed = false;
     for (const char attempt : attempts) {
@@ -325,6 +339,14 @@ bool Simulation::bounce(Ball& target) {
             case '2':
                 start.z += kLift;
                 target.nextPosition = start + target.lastVelocity;
+                break;
+            case '4':  // The first one is still ignored since the attempt 0.
+                ignored = objectsHolding(target);
+                for (const std::uint32_t index : ignored) {
+                    data_.objects[index].flags |= CourseObject::kDisabled;
+                }
+                target.velocity = target.lastVelocity;
+                target.nextPosition = target.position + target.velocity;
                 break;
             default:
                 target.normalSpeed = target.contact.normal * kNudge;
@@ -352,6 +374,9 @@ bool Simulation::bounce(Ball& target) {
         target.contact.type = ContactType::none;
     }
     hit.flags &= ~std::uint32_t{CourseObject::kDisabled};
+    for (const std::uint32_t index : ignored) {
+        data_.objects[index].flags &= ~std::uint32_t{CourseObject::kDisabled};
+    }
     target.flags |= Ball::kBounced;
     target.surface.type = ContactType::none;
     target.contact.time = 0;

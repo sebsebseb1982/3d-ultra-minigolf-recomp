@@ -79,6 +79,10 @@ pistes audio.
   balle ; le club bouge 150 fois, contre 38 sans l'ajout. Les 155 captures de la même
   partie, coup compris, sont identiques à celles d'avant dans la version « originale »
   et dans la version améliorée sans cet ajout. Pas essayée à la main, ni à la manette.
+- Balle retenue par la porte de *Jungle* : 9 000 tirs simulés vers la porte, à tous les
+  moments de son mouvement. 95 balles ne pouvaient plus partir (24 directions essayées) ;
+  avec l'ajout, aucune. Sur 100 parties au hasard par parcours, l'ajout ne change rien
+  ailleurs. Pas essayé à la main.
 - Linux x64 et ARM64 (PortMaster) : compilés sans avertissement depuis Windows, mais
   pas exécutés.
 - Mise à jour : essayée contre le vrai GitHub, de « 0.1.0 » vers 0.2.0, dans un

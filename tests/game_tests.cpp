@@ -344,6 +344,28 @@ void testMovedFloor() {
     check(course->undoShot(ball) && ball.position.x == 0, "The shot was not undone at once");
 }
 
+// The door has closed on the ball, which is inside both of its leaves.
+float leaveDoor(bool freeHeldBalls, const Vec3& velocity) {
+    World world;
+    world.settings.freeHeldBalls = freeHeldBalls;
+    const auto course = world.single();
+    Ball& ball = course->ball(1);
+    ball.flags &= ~std::uint32_t{Ball::kHidden};
+    ball.position.y = kDoor - 0.3F;
+    course->shoot(ball, velocity);
+    for (int tick = 0; tick < 1000 && !ball.has(Ball::kResting); ++tick) {
+        course->tick();
+    }
+    check(ball.has(Ball::kResting), "The ball near the door never stops");
+    return ball.position.y - kDoor;
+}
+
+void testHeldBall() {
+    check(std::abs(leaveDoor(false, {0, -1, 0})) < 0.5F, "The original does not free the ball");
+    check(leaveDoor(true, {0, -1, 0}) < -5, "The ball is still held by the door");
+    check(leaveDoor(true, {0, 1, 0}) > 5, "The ball does not leave where it is shot");
+}
+
 void testBallCollision() {
     World world;
     world.players.count = 2;
@@ -566,6 +588,7 @@ int main() {
         testScript();
         testBall();
         testMovedFloor();
+        testHeldBall();
         testBallCollision();
         testAim();
         testMatch(GameMode::strokes, 32);
