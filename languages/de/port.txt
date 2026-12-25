@@ -56,6 +56,44 @@ Amateur = Amateur
 Professional = Profi
 Champion = Meister
 
+# The network games
+Network game = Netzwerkspiel
+Your name: = Ihr Name:
+Create = Erstellen
+Join = Beitreten
+Back = Zurück
+Join a game = Einem Spiel beitreten
+Games on this network: = Spiele in diesem Netzwerk:
+or the address of another one: = oder die Adresse eines anderen:
+Other version of the game = Andere Version des Spiels
+not open = nicht offen
+Connecting to %s... = Verbindung mit %s...
+No game answers at this address. = Unter dieser Adresse antwortet kein Spiel.
+All the players need the same version of this program. = Alle Spieler brauchen dieselbe Version dieses Programms.
+All the players need the same edition of the game: English or French. = Alle Spieler brauchen dieselbe Ausgabe des Spiels: die englische oder die französische.
+There are already four players. = Es sind schon vier Spieler da.
+This game has already started. = Dieses Spiel hat schon begonnen.
+The connection with the other players is lost. = Die Verbindung zu den anderen Spielern ist unterbrochen.
+or = oder
+This computer is not on a network. = Dieser Computer ist in keinem Netzwerk.
+Address of this game: %s = Adresse dieses Spiels: %s
+Start = Starten
+Courses = Bahnen
+Leave = Verlassen
+Waiting for the other players... = Warten auf die anderen Spieler...
+%s will start the game. = %s startet das Spiel.
+Another game is already open on this computer. = Auf diesem Computer ist schon ein anderes Spiel offen.
+The first nine holes = Die ersten neun Löcher
+The last nine holes = Die letzten neun Löcher
+The 18 holes = Die 18 Löcher
+hole by hole = Loch für Loch
+race against the clock = Rennen gegen die Uhr
+fewest strokes = wenigste Schläge
+The files of this game are not the same on all the computers. = Die Dateien dieses Spiels sind nicht auf allen Computern gleich.
+The computers do not show the same game any more. = Die Computer zeigen nicht mehr dasselbe Spiel.
+%s has left the game = %s hat das Spiel verlassen
+Waiting for %s... = Warten auf %s...
+
 # The original game, when its files are in another language
 
 # Tips of the main menu

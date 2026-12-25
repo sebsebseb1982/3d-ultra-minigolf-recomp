@@ -56,6 +56,44 @@ Amateur = Amateur
 Professional = Professional
 Champion = Champion
 
+# The network games
+Network game = Network game
+Your name: = Your name:
+Create = Create
+Join = Join
+Back = Back
+Join a game = Join a game
+Games on this network: = Games on this network:
+or the address of another one: = or the address of another one:
+Other version of the game = Other version of the game
+not open = not open
+Connecting to %s... = Connecting to %s...
+No game answers at this address. = No game answers at this address.
+All the players need the same version of this program. = All the players need the same version of this program.
+All the players need the same edition of the game: English or French. = All the players need the same edition of the game: English or French.
+There are already four players. = There are already four players.
+This game has already started. = This game has already started.
+The connection with the other players is lost. = The connection with the other players is lost.
+or = or
+This computer is not on a network. = This computer is not on a network.
+Address of this game: %s = Address of this game: %s
+Start = Start
+Courses = Courses
+Leave = Leave
+Waiting for the other players... = Waiting for the other players...
+%s will start the game. = %s will start the game.
+Another game is already open on this computer. = Another game is already open on this computer.
+The first nine holes = The first nine holes
+The last nine holes = The last nine holes
+The 18 holes = The 18 holes
+hole by hole = hole by hole
+race against the clock = race against the clock
+fewest strokes = fewest strokes
+The files of this game are not the same on all the computers. = The files of this game are not the same on all the computers.
+The computers do not show the same game any more. = The computers do not show the same game any more.
+%s has left the game = %s has left the game
+Waiting for %s... = Waiting for %s...
+
 # The original game, when its files are in another language
 
 # Tips of the main menu

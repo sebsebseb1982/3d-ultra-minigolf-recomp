@@ -29,6 +29,11 @@ IndexedImage paintSkillSign(const Assets& assets, game::Skill skill, const std::
 inline constexpr Rect kUpdateSign{2, 28, 220, 74};
 IndexedImage paintUpdateSign(const Assets& assets, const std::string& text);
 
+// The sign of the network games in the main menu, for the edition of the game
+// that has no button for them.
+inline constexpr Rect kNetworkSign{186, 424, 254, 40};
+IndexedImage paintNetworkSign(const Assets& assets, const std::string& text);
+
 enum class SignColor { turquoise, orange, red };
 
 // A window with the sky and the lawn of that of the names. Its buttons are
@@ -73,8 +78,12 @@ public:
     };
     Rect switchArea(const SwitchTexts& texts, int top) const;
     const IndexedImage& switchRow(const Rect& area, const SwitchTexts& texts);
-    // The ball, when the left of its picture is there.
-    IndexedImage ball(int left) const;
+    // The ball, when the left of its picture is there. Its colors are those of
+    // the players, from 1 to 4.
+    IndexedImage ball(int left, int color = 4) const;
+    // A line in the middle of an area, for what changes while it is shown.
+    IndexedImage line(const Rect& area, const std::string& text, int size,
+                      const Color& color) const;
     IndexedImage percentage(int value) const;
 
 private:

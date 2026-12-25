@@ -70,7 +70,8 @@ pas des sources à ajouter au build.
 4. `Model`, `Ball`, `Hole`, `Putter`, `Camera`, `Anim` : scène et physique.
 5. `script` : VM CS et scripts de parcours.
 6. `cdrb`, `midi`, AVI : audio et cinématiques.
-7. `packet`, `NET_DPlay` : réseau local éventuel, séparément du défunt SIGS.
+7. `packet`, `NET_DPlay` : non reconstruits, car liés à DirectPlay et au défunt SIGS. Le
+   jeu en réseau du portage (`src/network/`) est un ajout, avec son propre protocole.
 
 ## Premier module C++ reconstruit
 

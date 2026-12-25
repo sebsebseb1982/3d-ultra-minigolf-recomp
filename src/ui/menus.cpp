@@ -5,6 +5,8 @@
 #include "core/translation.hpp"
 #include "game/session.hpp"
 #include "engine/course.hpp"
+#include "network/online_game.hpp"
+#include "ui/network_menus.hpp"
 #include "ui/port_menus.hpp"
 #include "ui/scorecard.hpp"
 #include "ui/signs.hpp"
@@ -14,6 +16,7 @@
 #include <cctype>
 #include <ctime>
 #include <iostream>
+#include <random>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -43,6 +46,14 @@ std::string today(const char* format) {
     std::array<char, 16> text{};
     std::strftime(text.data(), text.size(), format, &date);
     return text.data();
+}
+
+std::string translatedTitle(const game::HoleInfo& hole) {
+    std::string file = hole.file;
+    std::transform(file.begin(), file.end(), file.begin(), [](unsigned char character) {
+        return static_cast<char>(std::tolower(character));
+    });
+    return translateGameText("@hole." + file, hole.title);
 }
 
 }  // namespace
@@ -89,18 +100,29 @@ std::optional<GameRequest> Menus::chooseGame(Screen first) {
             case Screen::records: screen = showRecords(); break;
             case Screen::game: translateTitles(); return request_;
             case Screen::exit: return std::nullopt;
-            case Screen::signIn: screen = showSignIn().value_or(Screen::game); break;
+            case Screen::signIn:
+                if (room_ != nullptr) {
+                    network::Plan plan;
+                    for (const game::HoleInfo& hole : request_.holes) {
+                        plan.holes.push_back(hole.file);
+                    }
+                    plan.mode = static_cast<std::uint8_t>(request_.mode);
+                    plan.round = static_cast<std::uint8_t>(request_.round);
+                    room_->setPlan(plan);
+                    screen = Screen::lobby;
+                } else {
+                    screen = showSignIn().value_or(Screen::game);
+                }
+                break;
+            case Screen::network: screen = showNetworkGame(); break;
+            case Screen::lobby: screen = showNetworkLobby(); break;
         }
     }
 }
 
 void Menus::translateTitles() {
     for (game::HoleInfo& hole : request_.holes) {
-        std::string file = hole.file;
-        std::transform(file.begin(), file.end(), file.begin(), [](unsigned char character) {
-            return static_cast<char>(std::tolower(character));
-        });
-        hole.title = translateGameText("@hole." + file, hole.title);
+        hole.title = translatedTitle(hole);
     }
 }
 
@@ -116,14 +138,15 @@ bool Menus::confirm(std::uint32_t id, const Dialog* below, const Canvas* backdro
 
 Menus::Screen Menus::showMain() {
     enum : int { play = 101, quick, website, scores, help, preferences, quit, multiplayer,
-                 practice = 1121, update = 60000 };
+                 practice = 1121, update = 60000, online };
+    room_.reset();  // Nobody plays from here.
     Dialog dialog(assets_, host_, 100, kWidth, kHeight);
     dialog.place(play, {201, 208, 176, 163});
     constexpr Rect kFirstButton{13, 233, 188, 68};
     if (assets_.edition().quickGame) {
         dialog.place(quick, kFirstButton);
     } else {
-        dialog.place(multiplayer, kFirstButton).enabled = false;
+        dialog.place(multiplayer, kFirstButton);
     }
     dialog.place(practice, {379, 184, 216, 67});
     dialog.place(scores, {422, 297, 189, 89});
@@ -133,6 +156,11 @@ Menus::Screen Menus::showMain() {
     dialog.place(quit, {61, 357, 96, 111});
     dialog.place(help, {6, 417, 56, 56});
     dialog.focus(play);
+    IndexedImage networkSign;
+    if (assets_.edition().quickGame) {
+        networkSign = paintNetworkSign(assets_, tr("Network game"));
+        dialog.addPicture(online, kNetworkSign, networkSign, Control::Type::button);
+    }
     std::string notice;
     IndexedImage sign;
     dialog.addPicture(update, kUpdateSign, sign, Control::Type::button).visible = false;
@@ -147,6 +175,13 @@ Menus::Screen Menus::showMain() {
             sign = paintUpdateSign(assets_, notice);
         }
         dialog[update].visible = !notice.empty();
+        // The original version only has a button for services that are gone.
+        const bool enhanced = port_.enhancements.enhanced();
+        if (assets_.edition().quickGame) {
+            dialog[online].visible = enhanced;
+        } else {
+            dialog[multiplayer].enabled = enhanced;
+        }
         return 0;
     };
     dialog.everyFrame();
@@ -154,6 +189,8 @@ Menus::Screen Menus::showMain() {
         switch (dialog.wait()) {
             case update: port_.showUpdate(shown()); break;
             case play: return Screen::newGame;
+            case multiplayer:
+            case online: return Screen::network;
             case scores: return Screen::records;
             case preferences: return Screen::preferences;
             case website: host_.openAddress(kProjectPage); break;
@@ -207,7 +244,7 @@ Menus::Screen Menus::showNewGame() {
             case race: request_.mode = GameMode::time; break;
             case select: return Screen::holes;
             case mainMenu:
-            case Dialog::kCancel: return Screen::main;
+            case Dialog::kCancel: return room_ != nullptr ? Screen::lobby : Screen::main;
             case whole:
             case front:
             case back:
@@ -307,6 +344,129 @@ Menus::Screen Menus::showMoreHoles() {
             request_.practice = false;
             return Screen::signIn;
         }
+    }
+}
+
+Menus::Screen Menus::showNetworkGame() {
+    room_.reset();
+    for (;;) {
+        std::string name = configuration_.names.front();
+        const NetworkChoice choice = askNetworkGame(
+            assets_, host_, name, {configuration_.names.begin(), configuration_.names.end()});
+        if (choice == NetworkChoice::back) {
+            return Screen::main;
+        }
+        configuration_.rename(0, name);
+        saveConfiguration();
+        network::Identity identity = port_.identity;
+        identity.name = name;
+        if (choice == NetworkChoice::join) {
+            room_ = joinRoom(assets_, host_, identity, port_.networkAddress);
+        } else {
+            try {
+                room_ = network::Room::host(identity);
+                network::Plan plan;
+                for (const game::HoleInfo& hole : game::fullGame(holes_)) {
+                    plan.holes.push_back(hole.file);
+                }
+                room_->setPlan(plan);
+            } catch (const network::NetworkError& error) {
+                std::cerr << error.what() << '\n';
+                tellNetworkProblem(assets_, host_,
+                                   tr("Another game is already open on this computer."));
+            }
+        }
+        if (room_ != nullptr) {
+            return Screen::lobby;
+        }
+    }
+}
+
+const game::HoleInfo* Menus::findHole(const std::string& file) {
+    if (allHoles_.empty()) {
+        allHoles_ = holes_;
+        for (game::ExtraCourse& extra :
+             game::findExtraCourses(assets_.gameDirectory(), holes_)) {
+            allHoles_.push_back(std::move(extra.hole));
+        }
+    }
+    const auto found =
+        std::find_if(allHoles_.begin(), allHoles_.end(),
+                     [&](const game::HoleInfo& hole) { return hole.file == file; });
+    return found != allHoles_.end() ? &*found : nullptr;
+}
+
+std::string Menus::describe(const network::Plan& plan) {
+    if (plan.holes.empty()) {
+        return {};
+    }
+    std::string text;
+    if (plan.holes.size() == 1) {
+        const game::HoleInfo* const hole = findHole(plan.holes.front());
+        text = hole != nullptr ? translatedTitle(*hole) : plan.holes.front();
+    } else {
+        const auto round = static_cast<Round>(plan.round);
+        text = round == Round::front  ? tr("The first nine holes")
+               : round == Round::back ? tr("The last nine holes")
+                                      : tr("The 18 holes");
+    }
+    const auto mode = static_cast<GameMode>(plan.mode);
+    return text + "  -  " +
+           (mode == GameMode::skins  ? tr("hole by hole")
+            : mode == GameMode::time ? tr("race against the clock")
+                                     : tr("fewest strokes"));
+}
+
+bool Menus::prepareOnline(const network::Start& start) {
+    request_ = {};
+    request_.mode = static_cast<GameMode>(start.plan.mode);
+    request_.round = static_cast<Round>(start.plan.round);
+    for (const std::string& file : start.plan.holes) {
+        const game::HoleInfo* const hole = findHole(file);
+        if (hole == nullptr) {
+            return false;
+        }
+        request_.holes.push_back(*hole);
+    }
+    for (const network::Member& member : start.players) {
+        request_.players.push_back({member.name, member.id});
+    }
+    request_.online = start;
+    return network::courseFingerprint(assets_.gameDirectory(), start.plan.holes) == start.courses;
+}
+
+Menus::Screen Menus::showNetworkLobby() {
+    room_->reopen();
+    for (;;) {
+        LobbyResult result = showLobby(
+            assets_, host_, *room_, [this](const network::Plan& plan) { return describe(plan); });
+        switch (result.choice) {
+            case LobbyResult::Choice::leave: return Screen::network;
+            case LobbyResult::Choice::courses: return Screen::newGame;
+            case LobbyResult::Choice::closed:
+                tellNetworkProblem(assets_, host_, failureText(room_->failure()));
+                return Screen::network;
+            case LobbyResult::Choice::start: break;
+        }
+        if (!result.started) {
+            network::Start start;
+            start.plan = room_->plan();
+            start.players = room_->members();
+            if (start.players.size() < 2) {
+                continue;  // Someone has just left.
+            }
+            start.seed = std::random_device{}();
+            start.quickTransitions = port_.enhancements.inUse().quickTransitions;
+            start.courses = network::courseFingerprint(assets_.gameDirectory(), start.plan.holes);
+            room_->start(start);
+            result.started = std::move(start);
+        }
+        if (prepareOnline(*result.started)) {
+            return Screen::game;
+        }
+        tellNetworkProblem(assets_, host_,
+                           tr("The files of this game are not the same on all the computers."));
+        return Screen::network;
     }
 }
 
@@ -563,7 +723,7 @@ Menus::Screen Menus::showRecords() {
     }
 }
 
-Menus::Action Menus::showOptions(const game::Match& match, bool practice) {
+Menus::Action Menus::showOptions(const game::Match& match, const OptionsRules& rules) {
     enum : int { resume = 201, mainMenu, restart, otherHole, realPutting, barPutting, aimLine,
                  powerBar, giveUp };
     Dialog dialog(assets_, host_, 200, 373, 230);
@@ -571,19 +731,18 @@ Menus::Action Menus::showOptions(const game::Match& match, bool practice) {
     const auto& places = assets_.edition().options;
     dialog.place(resume, places.resume);
     dialog.place(mainMenu, places.mainMenu);
-    dialog.place(restart, places.restart);
+    dialog.place(restart, places.restart).enabled = !rules.online;
     if (singleHole) {
-        dialog.place(otherHole, places.otherHole).enabled = !practice;
+        dialog.place(otherHole, places.otherHole).enabled = !rules.practice && !rules.online;
     } else {
-        dialog.place(giveUp, {52, 134, 196, 26});
+        dialog.place(giveUp, {52, 134, 196, 26}).enabled = rules.canGiveUp;
     }
     dialog.place(realPutting, places.realPutting);
     dialog.place(barPutting, places.barPutting);
     dialog.place(aimLine, places.aimLine);
     dialog.place(powerBar, places.powerBar);
     dialog.focus(resume);
-    auto& player =
-        configuration_.settings.players.at(static_cast<std::size_t>(match.players().current));
+    auto& player = configuration_.settings.players.at(static_cast<std::size_t>(rules.settings));
     for (;;) {
         dialog[realPutting].checked = !player.barControl;
         dialog[barPutting].checked = player.barControl;
@@ -595,7 +754,7 @@ Menus::Action Menus::showOptions(const game::Match& match, bool practice) {
             case Dialog::kOk:
             case Dialog::kCancel: saveConfiguration(); return Action::resume;
             case mainMenu:
-                if (practice || confirm(373, &dialog)) {
+                if (rules.practice || confirm(373, &dialog)) {
                     saveConfiguration();
                     return Action::mainMenu;
                 }

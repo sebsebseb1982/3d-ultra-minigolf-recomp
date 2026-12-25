@@ -132,6 +132,21 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
   téléchargement, une balle roule vers le trou.
 - **Annonce d'une mise à jour** (`paintUpdateSign`) : une enseigne sur le titre du menu
   principal.
+- **Jeu en réseau** (`src/network/`, fenêtres dans `src/ui/network_menus.cpp`), sans
+  rapport avec le protocole d'origine.
+  - Chaque ordinateur joue toute la partie. Celui du joueur dont c'est le tour envoie
+    ses images (`Frame` : entrées, ticks, réglages utiles), que les autres rejouent
+    environ 90 ms plus tard. Les règles désignent le joueur suivant : rien n'est négocié.
+  - Une somme de contrôle de l'état est comparée à chaque image ; si elle diffère, la
+    partie s'arrête avec un message.
+  - Le jeu doit donc rester **déterministe**. Ce qui dépend de l'ordinateur ne doit pas
+    changer la simulation, sauf à passer par `Frame` : `SceneLog` pour ce que voit la
+    caméra, `Settings::sameSounds` pour les scripts qui attendent la fin d'un son.
+  - `Room` : l'hôte relaie tout en TCP (port 19970, quatre membres), dans un fil séparé.
+    `Browser` : recherche des parties en UDP sur le réseau local. Même version du
+    portage, même édition et mêmes fichiers de parcours exigés.
+  - Changer un message ou la simulation demande une nouvelle version du portage : c'est
+    elle qui garantit que tous jouent la même chose.
 - **Mises à jour** : `src/core/release.cpp`, `update_checker.cpp` et
   `self_update.cpp`, repris de crusader-no-remorse-decomp.
 - **Langues** : `src/core/translation.cpp` ; voir [TRANSLATING.md](TRANSLATING.md).
@@ -141,7 +156,14 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
 .\build\Release\minigolf-data.exe computer-verify .\patched-game-1.1\MINIGOLF 2
 .\build\Release\minigolf-data.exe computer-maps .\patched-game-1.1\MINIGOLF src\game\known_course_maps.cpp
 python tools/update_languages.py
+# Trois ordinateurs imités, reliés par de vraies connexions, sur tous les parcours ou certains
+.\build\Release\minigolf-data.exe network-verify .\patched-game-1.1\MINIGOLF WINDMILL
 ```
+
+Pour essayer le vrai jeu en réseau sur un seul PC, lancer deux instances avec des
+`--user-directory` différents, puis rejoindre `127.0.0.1`. Dans un fichier `--script`,
+l'action `pace` garde la cadence réelle, sans quoi les deux instances n'avancent pas
+ensemble.
 
 ## Commandes
 
@@ -280,6 +302,7 @@ réservés à un usage debug explicite.
 - `src/core/` : formats et données, sans SDL ;
 - `src/engine/` : moteur indépendant de la plateforme, ressources, scènes et rendu ;
 - `src/game/` : règles, physique, scripts, scores et réglages ;
+- `src/network/` : parties en réseau, sans SDL ;
 - `src/ui/` : menus, dialogues et tableaux, sans SDL ;
 - `src/platform/` : SDL2, présentation, entrées et audio ;
 - `tools/` : inventaire, analyse, extracteurs et builds ;

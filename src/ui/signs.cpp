@@ -454,11 +454,12 @@ std::vector<std::string> cutLines(const engine::TrueTypeFont& font, const std::s
     return lines;
 }
 
+constexpr std::array<const char*, 4> kBalls = {"SIRED", "SIBLUE", "SIYELLOW", "SIWHITE"};
+
 // The window of the names, without what is written and laid on it.
 IndexedImage emptyLawn(const Assets& assets) {
     IndexedImage result = part(assets.image("SIBACK2"), {0, 0, Lawn::kWidth, Lawn::kHeight});
     // The balls are not there when their color is taken.
-    constexpr std::array<const char*, 4> kBalls = {"SIRED", "SIBLUE", "SIYELLOW", "SIWHITE"};
     constexpr std::array<int, 4> kPlaces = {92, 175, 257, 339};
     constexpr int kSide = Lawn::kBallSide;
     for (std::size_t index = 0; index < kBalls.size(); ++index) {
@@ -537,6 +538,13 @@ IndexedImage paintUpdateSign(const Assets& assets, const std::string& text) {
         paintStar(picture, 202, 17, state);
         paintSign(picture, assets.signFont(), kPlate, SignColor::turquoise, text, {16, 164}, state);
         paintBulbs(picture, kPlate, kBulbs, kBulbs, 22, state);
+    });
+}
+
+IndexedImage paintNetworkSign(const Assets& assets, const std::string& text) {
+    return makeButton(assets.image("MMBACK"), kNetworkSign, [&](IndexedImage& picture, int state) {
+        constexpr Ellipse kPlate{125, 18, 118, 14};
+        paintSign(picture, assets.signFont(), kPlate, SignColor::orange, text, {15, 190}, state);
     });
 }
 
@@ -667,17 +675,28 @@ const IndexedImage& Lawn::switchRow(const Rect& area, const SwitchTexts& texts) 
 }
 
 // The ball and its shadow are what the picture of an empty place does not have.
-IndexedImage Lawn::ball(int left) const {
-    const IndexedImage& original = assets_.image("SIWHITE");
+IndexedImage Lawn::ball(int left, int color) const {
+    const IndexedImage& original =
+        assets_.image(kBalls.at(static_cast<std::size_t>(color - 1)));
     IndexedImage result = part(background_, moved({left, kBallTop, kBallSide, kBallSide}));
     for (int y = 0; y < kBallSide; ++y) {
         for (int x = 0; x < kBallSide; ++x) {
-            const Color color = colorOf(original, x, y);
-            if (color != colorOf(original, disabled * kBallSide + x, y)) {
-                at(result, x, y) = color;
+            const Color pixel = colorOf(original, x, y);
+            if (pixel != colorOf(original, disabled * kBallSide + x, y)) {
+                at(result, x, y) = pixel;
             }
         }
     }
+    return result;
+}
+
+IndexedImage Lawn::line(const Rect& area, const std::string& text, int size,
+                        const Color& color) const {
+    IndexedImage result = part(background_, area);
+    letter(result, assets_.signFont(), text,
+           {static_cast<float>(area.width) / 2, static_cast<float>(area.height) / 2, size,
+            static_cast<float>(area.width - 4)},
+           color);
     return result;
 }
 

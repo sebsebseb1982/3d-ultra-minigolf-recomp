@@ -98,10 +98,24 @@ Settings (`MINIGOLF.INI`, and `ENHANCEMENTS.INI` for the additions) and best sco
 - **Mouse:** as in the original. Keep the pointer at the top of the screen for a second to show the menu bar.
 - **Controller:** sticks to move the pointer, directional pad for the buttons of the menus or fine moves, **A** to click, **X** for the right click, **B** or **Start** for the options, **Y** held to go faster (enhanced version).
 
+## Playing on a network
+
+In the enhanced version, up to four players can play together, each on their own computer. In the main menu, use **Multi-Player** in the English version, or the **Network game** sign in the French one.
+
+1. One player chooses *Create*, then the holes with *Courses*. The window shows the address of the game.
+2. The others choose *Join*. Games on the same local network appear in the list; for another one, type its address.
+3. The first player starts the game when everyone is there.
+
+- Everyone needs the same release of the port, and the same edition of the game: English or French.
+- The computer that creates the game uses port **19970**: TCP to play, UDP to be found on the local network. If Windows asks, let the game through the firewall.
+- To play over the Internet, forward TCP port 19970 of the router to that computer, and give the others the public address. Nothing is encrypted: only open the port to people you trust, and close it afterwards. The project has no server of its own.
+- A hole cannot be restarted, computer players cannot join, and the results do not enter the best scores. If the player who created the game leaves, it ends for everyone.
+
 ## Enhancements
 
 In the enhanced version, the **Enhancements** sign of the *Preferences* screen; in both versions, *Preferences > Enhancements* in the menu bar. Each one can be turned off, and the original version has none of them.
 
+- **Network games**: see [above](#playing-on-a-network).
 - **Computer players**, in four levels: *Beginner*, *Amateur*, *Professional*, *Champion*. When a player signs in, click the *Human* sign to change it: its bulbs show the level. They play every course with the same physics as you, and never enter the best scores. A champion needs about 52 strokes for the 19 courses (par 55), a professional 61, a beginner 142.
 - **Faster game**: hold the space bar while the balls roll or a computer plays; their speed can also be set.
 - **Short waits** between the holes.
@@ -117,7 +131,7 @@ In both versions:
 
 ## Known differences from the original
 
-- **Network games** (SIGS, DirectPlay) of the English version: missing, the button is greyed out. The French version 1.0 has a quick game there instead, which works.
+- **Network games**: those of the English version used services that no longer exist (SIGS, DirectPlay). The enhanced version has [its own](#playing-on-a-network), which cannot talk to the original program. In the original version, the button is greyed out. The French version 1.0 has a quick game there instead, which works.
 - **Web Site**: the site of Sierra no longer exists; the button opens this repository.
 - **Help** (`MGHELP.HLP`, "On-Line Manual"): not shown; the help buttons do nothing.
 - **Music:** on Linux and handhelds, a simple synthesizer replaces the sound card. Any music on the CD itself is not played.
@@ -132,6 +146,7 @@ As the original is never run, faithfulness relies on reading its code and on com
 
 - Try the game on an RG40XX H: controller, sound, speed, saved settings.
 - Play it on Linux.
+- Play a network game between separate computers: so far, it was only tried with several copies on one computer.
 - Listen closely to the music and sounds.
 
 If you can help with any of these, please [open an issue](https://github.com/sebsebseb1982/3d-ultra-minigolf-recomp/issues/new/choose). To support the project, see [SPONSORING.md](SPONSORING.md).

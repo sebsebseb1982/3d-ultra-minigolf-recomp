@@ -4,12 +4,14 @@
 #include "core/translation.hpp"
 #include "engine/video.hpp"
 #include "game/session.hpp"
+#include "network/online_game.hpp"
 #include "platform/game_window.hpp"
 #include "platform/http_get.hpp"
 #include "platform/sdl_audio.hpp"
 #include "ui/about.hpp"
 #include "ui/menu_bar.hpp"
 #include "ui/menus.hpp"
+#include "ui/network_menus.hpp"
 #include "ui/port_menus.hpp"
 
 #include <deque>
@@ -174,7 +176,9 @@ public:
                   [this](const ui::Canvas& shown) {
                       restartIf(ui::showUpdate(assets_, window_, updates_, shown));
                   },
-                  [this] { showEnhancements(); }}),
+                  [this] { showEnhancements(); },
+                  {{}, options.edition, options.version},
+                  enhancements_.networkAddress}),
           menuBar_(assets_, assets_.text(kGameTitle)),
           introduction_(options.introduction),
           scripted_(!options.script.empty()),
@@ -205,7 +209,11 @@ public:
         Menus::Screen screen = Menus::Screen::main;
         for (;;) {
             audio_.playMusic(kMenuMusic);
+            const std::string address = enhancements_.networkAddress;
             const std::optional<ui::GameRequest> request = menus_.chooseGame(screen);
+            if (enhancements_.networkAddress != address) {
+                game::saveEnhancements(enhancementsPath_, enhancements_);
+            }
             if (!request) {
                 return;
             }
@@ -301,7 +309,9 @@ private:
         if (session_ != nullptr) {
             session_->settings().longAimLine = used.longAimLine;
             session_->settings().preciseAim = used.preciseAim;
-            session_->match().setQuickTransitions(used.quickTransitions);
+            if (online_ == nullptr) {  // Else all the computers do the same.
+                session_->match().setQuickTransitions(used.quickTransitions);
+            }
         }
     }
 
@@ -349,8 +359,14 @@ private:
         return used.fastForward && !aiming && window_.fasterHeld() ? kFast : usual;
     }
 
+    // The player whose settings can be changed: in a network game, that of this
+    // computer, whoever plays.
+    int settingsPlayer(const game::Match& match) const {
+        return online_ != nullptr ? network::OnlineGame::kOwnSettings : match.players().current;
+    }
+
     game::Settings::PlayerSettings& currentPlayerSettings() {
-        const int player = session_->match().players().current;
+        const int player = settingsPlayer(session_->match());
         return configuration_.settings.players.at(static_cast<std::size_t>(player));
     }
 
@@ -364,7 +380,9 @@ private:
                 std::string text = translateGameText("@named." + std::to_string(index),
                                                      assets_.programText(address));
                 if (const std::size_t place = text.find("%s"); place != std::string::npos) {
-                    text.replace(place, 2, players[players.current].name);
+                    text.replace(place, 2,
+                                 online_ != nullptr ? configuration_.names.front()
+                                                    : players[players.current].name);
                 }
                 menus.at(kOptionsMenu).entries.at(index++).text = text;
             }
@@ -398,8 +416,13 @@ private:
                 case kBallTrail: entry.checked = settings.ballTrail; break;
                 case kNewHole:
                 case kRestartHole:
-                case kMainMenu:
+                    entry.enabled = session_ != nullptr && online_ == nullptr;
+                    break;
                 case kUndo:
+                    entry.enabled =
+                        session_ != nullptr && (online_ == nullptr || online_->mine());
+                    break;
+                case kMainMenu:
                 case kScorecard: entry.enabled = session_ != nullptr; break;
                 case kTruePutt:
                 case kEasyPutt:
@@ -460,7 +483,7 @@ private:
             case kTruePutt:
             case kEasyPutt:
                 currentPlayerSettings().barControl = command == kEasyPutt;
-                if (session_->match().course() != nullptr) {
+                if (session_->match().course() != nullptr && online_ == nullptr) {
                     session_->match().course()->setRealPutting(command == kTruePutt);
                 }
                 break;
@@ -535,10 +558,10 @@ private:
 
     // Returns the menu to show next, or nothing to play the same game again.
     std::optional<Menus::Screen> play(const ui::GameRequest& request) {
-        game::Session session(
-            {gameDirectory_, request.holes, request.players, request.mode,
-             static_cast<std::uint32_t>(random_())},
-            audio_);
+        const auto seed = static_cast<std::uint32_t>(random_());
+        game::Session session({gameDirectory_, request.holes, request.players, request.mode,
+                               request.online ? request.online->seed : seed},
+                              audio_);
         game::Match& match = session.match();
         match.setPractice(request.practice);
         match.setQuickTransitions(enhancements_.inUse().quickTransitions);
@@ -546,6 +569,13 @@ private:
         session.setBrightness(configuration_.brightness);
         session.settings() = configuration_.settings;
         window_.useDirectionsAsPointer(true);
+        std::optional<network::OnlineGame> online;
+        if (request.online) {
+            online.emplace(session, menus_.room(), *request.online);
+        }
+        // Whether what this player does changes the game.
+        const auto mine = [&] { return !online || online->mine(); };
+        NetworkNotice notice;
 
         GameClock clock(window_.milliseconds());
         InputQueue inputs;
@@ -563,11 +593,14 @@ private:
             }
             command_ = 0;
             session_ = &session;
+            online_ = online ? &*online : nullptr;
             const std::vector<Event>& events = window_.nextFrame(canvas, pointer);
             session_ = nullptr;
             for (const Event& event : events) {
                 inputs.add(event);
-                if (event.type == Event::Type::move) {
+                if (event.type == Event::Type::move && online) {
+                    online->addMove(event.x, event.y, event.milliseconds);
+                } else if (event.type == Event::Type::move) {
                     session.mouseTrail().add(event.x, event.y, event.milliseconds);
                 }
             }
@@ -577,7 +610,13 @@ private:
                 case kMainMenu: next = Menus::Screen::main; break;
                 case kNewHole: next = Menus::Screen::holes; break;
                 case kRestartHole: match.restartHole(); break;
-                case kUndo: match.undoShot(); break;
+                case kUndo:
+                    if (online) {
+                        online->undoShot();
+                    } else {
+                        match.undoShot();
+                    }
+                    break;
                 case kScorecard:
                     window_.useDirectionsAsPointer(false);
                     menus_.showScorecard(match, request);
@@ -610,15 +649,36 @@ private:
             if (next) {
                 break;
             }
-            session.update(input, clock.advance(window_.milliseconds()) * speed(session),
-                           menuUsed);
+            const int ticks = clock.advance(window_.milliseconds()) * speed(session);
+            if (online) {
+                const bool played = online->mine();
+                online->setSettings(configuration_.settings);
+                online->update(input, ticks, menuUsed);
+                if (online->mine() && !played) {
+                    inputs.clear();  // Clicks made while someone else was playing.
+                }
+                if (online->problem() != network::OnlineGame::Problem::none) {
+                    window_.confinePointer(false);
+                    window_.useDirectionsAsPointer(false);
+                    ui::tellNetworkProblem(
+                        assets_, window_,
+                        online->problem() == network::OnlineGame::Problem::lost
+                            ? ui::failureText(menus_.room().failure())
+                            : tr("The computers do not show the same game any more."));
+                    online_ = nullptr;
+                    return Menus::Screen::main;
+                }
+            } else {
+                session.update(input, ticks, menuUsed);
+            }
             if (match.course() != nullptr && match.course()->takePointerReset() &&
-                !session.computerPlays()) {
+                !session.computerPlays() && mine()) {
                 window_.movePointer(ui::Canvas::kWidth / 2, ui::Canvas::kHeight / 2);
             }
             if (match.stage() == game::Match::Stage::finished) {
                 window_.confinePointer(confined = false);
                 window_.useDirectionsAsPointer(false);
+                online_ = nullptr;
                 if (!request.practice) {
                     return showResults(match, request);
                 }
@@ -635,19 +695,69 @@ private:
             if (match.stage() != game::Match::Stage::fadeIn) {
                 session.render(screen);
                 canvas.draw(screen, session.palette());
+                if (online) {
+                    notice.draw(canvas, assets_, *online, match, window_.milliseconds());
+                }
             }
         }
+        online_ = nullptr;
         window_.confinePointer(false);
         window_.useDirectionsAsPointer(false);
         return next;
     }
+
+    // A line under the course: who left, or who the others wait for.
+    class NetworkNotice {
+    public:
+        void draw(ui::Canvas& canvas, const ui::Assets& assets, network::OnlineGame& online,
+                  const game::Match& match, std::uint32_t now) {
+            constexpr std::uint32_t kDuration = 5000;
+            constexpr std::uint32_t kLongSilence = 3000;
+            constexpr int kSize = 16;
+            constexpr ui::Rect kArea{0, 448, ui::Canvas::kWidth, 24};
+            if (const std::string name = online.takeDeparture(); !name.empty()) {
+                left_ = with(tr("%s has left the game"), name);
+                until_ = now + kDuration;
+            }
+            std::string text;
+            if (!left_.empty() && static_cast<std::int32_t>(until_ - now) > 0) {
+                text = left_;
+            } else if (!online.mine() &&
+                       ((match.stage() == game::Match::Stage::leaderboard &&
+                         match.loadingProgress() >= 1) ||
+                        online.silence(now) >= kLongSilence)) {
+                text = with(tr("Waiting for %s..."), online.playerName());
+            }
+            if (text.empty()) {
+                return;
+            }
+            for (const auto& [x, y] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}}) {
+                canvas.text(assets.signFont(), kSize, {0, 0, 0},
+                            {kArea.x + x, kArea.y + y, kArea.width, kArea.height},
+                            ui::Align::center, text);
+            }
+            canvas.text(assets.signFont(), kSize, {255, 231, 66}, kArea, ui::Align::center, text);
+        }
+
+    private:
+        static std::string with(std::string text, const std::string& name) {
+            if (const std::size_t place = text.find("%s"); place != std::string::npos) {
+                text.replace(place, 2, name);
+            }
+            return text;
+        }
+
+        std::string left_;
+        std::uint32_t until_ = 0;
+    };
 
     std::optional<Menus::Screen> showResults(const game::Match& match,
                                              const ui::GameRequest& request) {
         audio_.stopAll();  // FUN_00407500
         audio_.playMusic(kMenuMusic);
         switch (menus_.showResults(match, request)) {
-            case Menus::Next::sameGame: return std::nullopt;
+            case Menus::Next::sameGame:
+                return request.online ? std::optional(Menus::Screen::lobby) : std::nullopt;
             case Menus::Next::records: return Menus::Screen::records;
             case Menus::Next::mainMenu: break;
         }
@@ -658,9 +768,19 @@ private:
     std::optional<Menus::Screen> useOptions(game::Session& session,
                                             const ui::GameRequest& request) {
         game::Match& match = session.match();
-        const auto player = static_cast<std::size_t>(match.players().current);
+        const int number = settingsPlayer(match);
+        const auto player = static_cast<std::size_t>(number);
         const bool wasReal = !configuration_.settings.players[player].barControl;
-        const Menus::Action action = menus_.showOptions(match, request.practice);
+        const Menus::Action action = menus_.showOptions(
+            match, {number, request.practice, online_ != nullptr,
+                    online_ == nullptr || online_->mine()});
+        if (online_ != nullptr) {  // It takes the settings at each frame.
+            if (action == Menus::Action::giveUp) {
+                online_->giveUp();
+            }
+            return action == Menus::Action::mainMenu ? std::optional(Menus::Screen::main)
+                                                     : std::nullopt;
+        }
         session.settings() = configuration_.settings;
         const bool real = !configuration_.settings.players[player].barControl;
         if (real != wasReal && match.course() != nullptr) {
@@ -685,7 +805,8 @@ private:
                 int y = kOutOfScreen;
                 window_.pointerPosition(x, y);
                 const game::Cursor cursor = match.course()->cursor();
-                if (cursor == game::Cursor::hidden && !session.computerPlays()) {
+                const bool mine = online_ == nullptr || online_->mine();
+                if (cursor == game::Cursor::hidden && !session.computerPlays() && mine) {
                     return nullptr;
                 }
                 if (kOptionsButton.contains(x, y) || kScoreButton.contains(x, y) ||
@@ -712,6 +833,7 @@ private:
     Menus menus_;
     ui::MenuBar menuBar_;
     game::Session* session_ = nullptr;  // Being played, unless a dialog covers it.
+    network::OnlineGame* online_ = nullptr;  // Of the session, for a network game.
     std::uint32_t command_ = 0;         // Chosen in the menu bar for the session.
     bool introduction_;
     bool scripted_;

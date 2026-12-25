@@ -256,11 +256,10 @@ void Simulation::playSound(std::int32_t index, const SoundParameters* given) {
             defaultSound_ = parameters;
         }
     }
-    if ((target.type == CourseSound::kAnnouncer && !settings_.announcer) ||
-        (target.type == CourseSound::kAmbient && !settings_.ambientSounds)) {
-        return;
-    }
-    if (output_.play(-target.resource, parameters)) {
+    const bool wanted = (target.type != CourseSound::kAnnouncer || settings_.announcer) &&
+                        (target.type != CourseSound::kAmbient || settings_.ambientSounds);
+    const bool played = wanted && output_.play(-target.resource, parameters);
+    if (settings_.sameSounds ? parameters.volume > 0 : played) {
         target.flags |= CourseSound::kPlaying;
         target.endTick = soundTicks_ + output_.duration(-target.resource);
         playingSounds_.push_back(static_cast<std::uint32_t>(index));
@@ -345,7 +344,12 @@ void Simulation::tickCamera() {
         return;
     }
     ScreenPoint place;
-    if (!project(target.position, kBallRadius * 2, place) || hiddenByScenery(place)) {
+    if (!project(target.position, kBallRadius * 2, place)) {
+        returnCamera();
+        return;
+    }
+    const bool hidden = (sceneLog_ == nullptr || !sceneLog_->replayed) && hiddenByScenery(place);
+    if (sceneLog_ != nullptr ? sceneLog_->next(hidden) : hidden) {
         returnCamera();
     }
 }

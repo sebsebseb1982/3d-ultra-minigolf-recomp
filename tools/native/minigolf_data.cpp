@@ -5,6 +5,7 @@
 #include "engine/resource.hpp"
 #include "engine/wax.hpp"
 #include "computer_check.hpp"
+#include "network_check.hpp"
 #include "play_check.hpp"
 
 #include <algorithm>
@@ -33,6 +34,7 @@ void usage(const char* executable) {
               << "  " << executable << " wax-verify ARCHIVE.RBX...\n"
               << "  " << executable << " scene-verify GAME_DIRECTORY [COURSE...]\n"
               << "  " << executable << " play-verify GAME_DIRECTORY ROUNDS [COURSE...]\n"
+              << "  " << executable << " network-verify GAME_DIRECTORY [COURSE...]\n"
               << "  " << executable << " computer-verify GAME_DIRECTORY ROUNDS [COURSE...]\n"
               << "  " << executable << " computer-maps GAME_DIRECTORY OUTPUT.cpp [COURSE...]\n"
               << "  " << executable << " check-data GAME_DIRECTORY\n"
@@ -293,6 +295,9 @@ int main(int argc, char** argv) {
         }
         if (command == "computer-maps" && argc >= 4) {
             return writeCourseMaps(argv[2], {argv + 4, argv + argc}, argv[3]) ? 0 : 1;
+        }
+        if (command == "network-verify" && argc >= 3) {
+            return checkNetworkGames(argv[2], {argv + 3, argv + argc}) ? 0 : 1;
         }
         if (command == "play-verify" && argc >= 4) {
             return playCourses(argv[2], {argv + 4, argv + argc}, std::stoi(argv[3])) ? 0 : 1;

@@ -138,6 +138,30 @@ struct Settings {
     std::array<PlayerSettings, kMaximumPlayers + 1> players;
     bool longAimLine = false;  // Port addition, like the next one.
     bool preciseAim = false;   // Else the putter turns by steps of up to 3 degrees.
+    // Scripts wait for the end of the sounds that were really played, which
+    // depends on the volume and on the sound card. With this, they wait for all
+    // of them, so that the course does the same on several computers.
+    bool sameSounds = false;
+};
+
+// Whether the scenery hid the ball at each tick, which depends on the last
+// picture that was drawn: kept by the computer of the player who plays, and
+// replayed by those of the others (port addition).
+struct SceneLog {
+    static constexpr int kMost = 32;
+
+    bool replayed = false;
+    std::uint32_t hidden = 0;  // One bit for each time.
+    int count = 0;             // Of those already kept or replayed.
+
+    bool next(bool now) noexcept {
+        const std::uint32_t bit = count < kMost ? std::uint32_t{1} << count : 0;
+        ++count;
+        if (!replayed && now) {
+            hidden |= bit;
+        }
+        return replayed ? (hidden & bit) != 0 : now;
+    }
 };
 
 // One course being played: the state that the original keeps in global
@@ -180,6 +204,8 @@ public:
     void startTurn();
     // Depths of the last displayed frame, to know whether the ball is hidden.
     void setSceneDepth(const std::vector<std::uint16_t>* depth) noexcept { sceneDepth_ = depth; }
+    // Must stay valid until the next call (port addition).
+    void setSceneLog(SceneLog* log) noexcept { sceneLog_ = log; }
 
     std::uint32_t ticks() const noexcept { return clock_; }
     std::uint32_t camera() const noexcept { return camera_; }
@@ -359,6 +385,7 @@ private:
     int lipBall_ = 0;
     std::uint32_t lipTick_ = 0;
     const std::vector<std::uint16_t>* sceneDepth_ = nullptr;
+    SceneLog* sceneLog_ = nullptr;
     Cursor cursor_ = Cursor::arrow;
     bool pointerReset_ = false;
     int mouseX_ = 320;

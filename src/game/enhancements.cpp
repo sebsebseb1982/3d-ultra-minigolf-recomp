@@ -66,6 +66,8 @@ void Enhancements::read(std::string_view text) {
                 edition = Edition::enhanced;
             } else if (key == "Language") {
                 language = value;
+            } else if (key == "NetworkAddress") {
+                networkAddress = value;
             } else if (key == "ComputerSpeed" && (value == "2" || value == "4")) {
                 computerSpeed = value.front() - '0';
             }
@@ -91,6 +93,7 @@ std::string Enhancements::write() const {
     if (checkUpdates) {
         text << "CheckUpdates=" << (*checkUpdates ? 1 : 0) << '\n';
     }
+    text << "NetworkAddress=" << networkAddress << '\n';
     text << "Language=" << language << '\n' << "ComputerSpeed=" << computerSpeed << '\n';
     visit(*this, [&text](std::string_view name, bool variable) {
         text << name << '=' << (variable ? 1 : 0) << '\n';

@@ -19,8 +19,9 @@ namespace minigolf {
 // Actions replayed instead of those of a player, to test the program. Each
 // line of the file is one of:
 //   move X Y | click X Y | right X Y | press X Y | release X Y
-//   key NUMBER | type TEXT | wait FRAMES | shot NEW_FILE.bmp | quit
-// The clock then only depends on the number of frames.
+//   key NUMBER | type TEXT | wait FRAMES | shot NEW_FILE.bmp | pace | quit
+// The clock then only depends on the number of frames. They follow each other
+// at once, or as fast as in a game after "pace", for the network games.
 class InputScript {
 public:
     struct Action {
@@ -106,6 +107,7 @@ private:
     std::vector<std::uint32_t> frame_;
     std::optional<InputScript> script_;
     std::uint32_t scriptTime_ = 0;
+    bool paced_ = false;
     int x_ = SdlDisplay::kWidth / 2;
     int y_ = SdlDisplay::kHeight / 2;
     // The same position without rounding, from the mouse or a controller.

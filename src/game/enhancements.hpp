@@ -29,6 +29,7 @@ struct Enhancements {
     bool fullscreen = false;
     std::string language;              // Empty: that of the game files.
     std::optional<bool> checkUpdates;  // Never goes online before being asked.
+    std::string networkAddress;        // Of the last network game that was joined.
 
     bool enhanced() const noexcept { return edition == Edition::enhanced; }
     // Without what the original edition does not have.

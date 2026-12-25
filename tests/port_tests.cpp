@@ -111,10 +111,12 @@ void testEnhancements() {
     first.computerSpeed = 4;
     first.longAimLine = false;
     first.language = "fr";
+    first.networkAddress = "golf.example:19971";
     Enhancements second;
     second.read(first.write());
     check(second.enhanced() && second.checkUpdates == false && second.computerSpeed == 4 &&
-              !second.longAimLine && second.language == "fr" && second.inUse().computers,
+              !second.longAimLine && second.language == "fr" && second.inUse().computers &&
+              second.networkAddress == first.networkAddress,
           "The choices are not kept");
     second.read("Edition=original\r\nComputerSpeed=3\r\nComputers=maybe\r\nnothing\r\n");
     check(!second.enhanced() && second.computerSpeed == 4 && second.computers,

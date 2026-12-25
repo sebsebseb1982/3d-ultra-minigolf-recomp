@@ -71,6 +71,8 @@ public:
     // or a check has five pictures, which the caller keeps.
     Control& addPicture(std::uint32_t id, const Rect& area, const IndexedImage& image,
                         Control::Type type);
+    Control& addEdit(std::uint32_t id, const Rect& area);
+    Control& addList(std::uint32_t id, const Rect& area);
 
     // Shows the dialog until a control is used, and returns its number.
     // Checks and buttons do not change by themselves.

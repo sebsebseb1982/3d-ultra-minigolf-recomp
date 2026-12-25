@@ -90,6 +90,20 @@ console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
   essayé avec cette présentation : le vrai GitHub et la manette.
 - Questions du premier lancement (version, mises à jour) : regardées dans les cinq langues ;
   souris et clavier essayés par des scripts, mais pas la manette.
+- Jeu en réseau : `network-verify` fait jouer trois ordinateurs imités, reliés par de
+  vraies connexions, avec des sons, des images et des vitesses différents. Sur les 19
+  parcours des deux éditions, leur état reste identique à chaque image, départ d'un
+  joueur compris (un parcours sur deux). Ce contrôle échoue bien si l'on retire l'une des
+  protections : sons, caméra ou visée partagée.
+  - Avec le vrai programme, deux à quatre instances sur un même PC, pilotées par des
+    scripts : création, recherche, adresse, neuf trous jusqu'aux résultats, retour au
+    salon et seconde partie, départs, partie déjà commencée, adresse sans réponse.
+    Fenêtres regardées dans les cinq langues ; rien n'entre dans les meilleurs scores.
+  - Dans la version « originale », dix captures (menu, entraînement, options) sont
+    identiques au pixel près à celles d'avant, dans les deux éditions, comme les
+    simulations de `play-verify`.
+  - **Pas essayés** : deux ordinateurs séparés, le pare-feu de Windows, Internet et ses
+    délais, Linux (compilé seulement, x64 et ARM64) et la manette.
 - Langues : menus relus en français et en allemand sur des captures. L'allemand,
   l'espagnol et l'italien n'ont pas été relus par des personnes dont c'est la langue.
 
@@ -135,7 +149,7 @@ console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
 
 | Cible | Résultat | Limite |
 |---|---|---|
-| Windows x64, `build` | Compilation réussie ; **11/11 CTest** | Pas d'essai sur d'autres PC |
+| Windows x64, `build` | Compilation réussie ; **14/14 CTest** | Pas d'essai sur d'autres PC |
 | Python | **187 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
 | Linux x86_64, Zig | `minigolf-data`, `minigolf-core-tests`, `minigolf-resource-tests` compilés ; ELF x86-64, PT_INTERP et tous les namespaces lus, GLIBC 2.17 max | **Aucun binaire Linux exécuté** |
 | Linux AArch64, Zig | Jeu complet et `minigolf-data` compilés et strippés ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.27 max | **Aucun test sur RG40XX H** |
@@ -177,7 +191,7 @@ identiques, ainsi que leurs ZIP. L'essai n'a pas été refait avec le jeu comple
   seul le job CI Linux pourra confirmer l'exécution.
 - Pas de firmware/RG40XX H testé : SDL système, manette, GPU, audio,
   performances et stockage restent à valider sur l'appareil.
-- Jeu en réseau et fichier d'aide non reconstruits ; voir les différences connues
+- Jeu en réseau d'origine (DirectPlay, SIGS) et fichier d'aide non reconstruits ; voir les différences connues
   dans `README.md`.
 - REA 7.1.0 est bloqué par Node 24.14.0, Ghidra 12.1.4 et l'absence de `javac` ;
   Java 21 est accepté par ce Ghidra et l'architecture AMD64 est valide. Le CLI

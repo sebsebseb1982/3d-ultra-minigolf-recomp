@@ -56,6 +56,44 @@ Amateur = Amateur
 Professional = Professionnel
 Champion = Champion
 
+# The network games
+Network game = Partie en réseau
+Your name: = Votre nom :
+Create = Créer
+Join = Rejoindre
+Back = Retour
+Join a game = Rejoindre une partie
+Games on this network: = Parties sur ce réseau :
+or the address of another one: = ou l'adresse d'une autre :
+Other version of the game = Autre version du jeu
+not open = pas ouverte
+Connecting to %s... = Connexion à %s...
+No game answers at this address. = Aucune partie ne répond à cette adresse.
+All the players need the same version of this program. = Tous les joueurs doivent avoir la même version de ce programme.
+All the players need the same edition of the game: English or French. = Tous les joueurs doivent avoir la même édition du jeu : anglaise ou française.
+There are already four players. = Il y a déjà quatre joueurs.
+This game has already started. = Cette partie a déjà commencé.
+The connection with the other players is lost. = La connexion avec les autres joueurs est perdue.
+or = ou
+This computer is not on a network. = Cet ordinateur n'est sur aucun réseau.
+Address of this game: %s = Adresse de cette partie : %s
+Start = Jouer
+Courses = Parcours
+Leave = Quitter
+Waiting for the other players... = En attente des autres joueurs...
+%s will start the game. = %s lancera la partie.
+Another game is already open on this computer. = Une autre partie est déjà ouverte sur cet ordinateur.
+The first nine holes = Les neuf premiers trous
+The last nine holes = Les neuf derniers trous
+The 18 holes = Les 18 trous
+hole by hole = trou par trou
+race against the clock = course contre la montre
+fewest strokes = le moins de coups
+The files of this game are not the same on all the computers. = Les fichiers de cette partie ne sont pas les mêmes sur tous les ordinateurs.
+The computers do not show the same game any more. = Les ordinateurs ne montrent plus la même partie.
+%s has left the game = %s a quitté la partie
+Waiting for %s... = En attente de %s...
+
 # The original game, when its files are in another language
 
 # Tips of the main menu

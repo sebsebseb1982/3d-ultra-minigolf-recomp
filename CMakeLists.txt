@@ -71,6 +71,17 @@ add_library(minigolf_game STATIC
 )
 target_link_libraries(minigolf_game PUBLIC minigolf_engine)
 
+add_library(minigolf_network STATIC
+    src/network/frame.cpp
+    src/network/online_game.cpp
+    src/network/room.cpp
+    src/network/socket.cpp
+)
+target_link_libraries(minigolf_network PUBLIC minigolf_game)
+if(WIN32)
+    target_link_libraries(minigolf_network PUBLIC ws2_32)
+endif()
+
 add_library(minigolf_ui STATIC
     src/ui/about.cpp
     src/ui/assets.cpp
@@ -79,23 +90,25 @@ add_library(minigolf_ui STATIC
     src/ui/edition.cpp
     src/ui/menu_bar.cpp
     src/ui/menus.cpp
+    src/ui/network_menus.cpp
     src/ui/port_menus.cpp
     src/ui/scorecard.cpp
     src/ui/signs.cpp
 )
-target_link_libraries(minigolf_ui PUBLIC minigolf_game)
+target_link_libraries(minigolf_ui PUBLIC minigolf_network)
 
 add_executable(minigolf-data
     tools/native/computer_check.cpp
     tools/native/minigolf_data.cpp
+    tools/native/network_check.cpp
     tools/native/play_check.cpp
 )
-target_link_libraries(minigolf-data PRIVATE minigolf_game)
+target_link_libraries(minigolf-data PRIVATE minigolf_network)
 
 if(NOT MSVC)
     # Merged multiplications and additions, usual on ARM, round differently:
     # the balls would not follow the same paths everywhere.
-    foreach(library minigolf_core minigolf_engine minigolf_game minigolf_ui)
+    foreach(library minigolf_core minigolf_engine minigolf_game minigolf_network minigolf_ui)
         target_compile_options(${library} PUBLIC -ffp-contract=off)
     endforeach()
 endif()
@@ -103,12 +116,14 @@ if(MSVC)
     target_compile_options(minigolf_core PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_engine PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_game PRIVATE /W4 /permissive-)
+    target_compile_options(minigolf_network PRIVATE /W4 /permissive-)
     target_compile_options(minigolf_ui PRIVATE /W4 /permissive-)
     target_compile_options(minigolf-data PRIVATE /W4 /permissive-)
 else()
     target_compile_options(minigolf_core PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf_engine PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf_game PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(minigolf_network PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf_ui PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(minigolf-data PRIVATE -Wall -Wextra -Wpedantic)
 endif()
@@ -229,6 +244,10 @@ if(MINIGOLF_BUILD_TESTS)
     add_executable(minigolf-game-tests tests/game_tests.cpp)
     target_link_libraries(minigolf-game-tests PRIVATE minigolf_game)
     add_test(NAME game COMMAND minigolf-game-tests)
+
+    add_executable(minigolf-network-tests tests/network_tests.cpp)
+    target_link_libraries(minigolf-network-tests PRIVATE minigolf_network)
+    add_test(NAME network COMMAND minigolf-network-tests)
 
     add_executable(minigolf-ui-tests tests/ui_tests.cpp)
     target_link_libraries(minigolf-ui-tests PRIVATE minigolf_ui)

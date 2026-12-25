@@ -151,6 +151,18 @@ Control& Dialog::addPicture(std::uint32_t id, const Rect& area, const IndexedIma
     return control;
 }
 
+Control& Dialog::addEdit(std::uint32_t id, const Rect& area) {
+    Control& control = add(id, area, Control::Type::edit);
+    control.fontSize = 16;
+    return control;
+}
+
+Control& Dialog::addList(std::uint32_t id, const Rect& area) {
+    Control& control = add(id, area, Control::Type::list);
+    control.fontSize = 14;
+    return control;
+}
+
 void Dialog::placeImage(std::uint32_t id, const Rect& area, const IndexedImage* image) {
     place(id, area, Control::Type::image).image = image;
 }
@@ -645,8 +657,10 @@ void Dialog::drawEdit(Canvas& canvas, const Control& control, const Rect& area) 
     canvas.frame({area.x + 1, area.y + 1, area.width - 2, area.height - 2}, kBlack, kFace);
     const Rect button{area.x + area.width - kArrowWidth, area.y + 2, kArrowWidth - 2,
                       area.height - 4};
-    drawRaised(canvas, button);
-    drawArrow(canvas, button.x + button.width / 2, button.y + button.height / 2 - 1, true);
+    if (!control.choices.empty()) {
+        drawRaised(canvas, button);
+        drawArrow(canvas, button.x + button.width / 2, button.y + button.height / 2 - 1, true);
+    }
     const Rect line{area.x + 4, area.y + 2, button.x - area.x - 6, area.height - 4};
     const int width = std::min(assets_.font().width(control.text, control.fontSize), line.width);
     const bool selected = control.replaceText && !control.text.empty();

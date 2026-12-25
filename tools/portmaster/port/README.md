@@ -36,8 +36,9 @@ screen for a second to show the menu bar.
 
 ## Not supported
 
-Network games, the help file, and typing names without a keyboard: choose one
-of the names offered instead. The music is played by a simple synthesizer, not
+The help file, and typing without a keyboard: choose one of the names offered
+instead. Network games were never tried on a console; without a keyboard, only
+those of the local network can be joined. The music is played by a simple synthesizer, not
 with the sounds of a PC of that time.
 
 ## Build

@@ -82,7 +82,7 @@ InputScript::InputScript(const std::filesystem::path& path) {
         }
         if (action.name == "type" || action.name == "shot") {
             std::getline(words >> std::ws, action.text);
-        } else if (action.name != "quit") {
+        } else if (action.name != "quit" && action.name != "pace") {
             words >> action.x;
             if (action.name != "key" && action.name != "wait") {
                 words >> action.y;
@@ -273,6 +273,9 @@ void GameWindow::showFrame(const ui::Canvas& canvas, const PointerImage* pointer
     events_.clear();
     if (script_) {
         scriptTime_ += kFrameDuration;
+        if (paced_) {
+            waitForNextFrame();
+        }
         SDL_Event event{};
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) {
@@ -307,6 +310,10 @@ void GameWindow::waitForNextFrame() {
 void GameWindow::replay(const InputScript::Action& action) {
     if (action.name == "quit") {
         throw ui::WindowClosed();
+    }
+    if (action.name == "pace") {
+        paced_ = true;
+        return;
     }
     if (action.name == "key") {
         add(Event::Type::key, action.x);

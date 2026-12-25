@@ -56,6 +56,44 @@ Amateur = Aficionado
 Professional = Profesional
 Champion = Campeón
 
+# The network games
+Network game = Partida en red
+Your name: = Su nombre:
+Create = Crear
+Join = Unirse
+Back = Volver
+Join a game = Unirse a una partida
+Games on this network: = Partidas en esta red:
+or the address of another one: = o la dirección de otra:
+Other version of the game = Otra versión del juego
+not open = no abierta
+Connecting to %s... = Conectando con %s...
+No game answers at this address. = Ninguna partida responde en esta dirección.
+All the players need the same version of this program. = Todos los jugadores necesitan la misma versión de este programa.
+All the players need the same edition of the game: English or French. = Todos los jugadores necesitan la misma edición del juego: inglesa o francesa.
+There are already four players. = Ya hay cuatro jugadores.
+This game has already started. = Esta partida ya ha empezado.
+The connection with the other players is lost. = Se ha perdido la conexión con los otros jugadores.
+or = o
+This computer is not on a network. = Este ordenador no está en ninguna red.
+Address of this game: %s = Dirección de esta partida: %s
+Start = Empezar
+Courses = Hoyos
+Leave = Salir
+Waiting for the other players... = Esperando a los otros jugadores...
+%s will start the game. = %s empezará la partida.
+Another game is already open on this computer. = Ya hay otra partida abierta en este ordenador.
+The first nine holes = Los nueve primeros hoyos
+The last nine holes = Los nueve últimos hoyos
+The 18 holes = Los 18 hoyos
+hole by hole = hoyo por hoyo
+race against the clock = carrera contra el reloj
+fewest strokes = menos golpes
+The files of this game are not the same on all the computers. = Los archivos de esta partida no son iguales en todos los ordenadores.
+The computers do not show the same game any more. = Los ordenadores ya no muestran la misma partida.
+%s has left the game = %s ha salido de la partida
+Waiting for %s... = Esperando a %s...
+
 # The original game, when its files are in another language
 
 # Tips of the main menu
