@@ -217,13 +217,18 @@ void paintPlate(IndexedImage& image, const Ellipse& plate, int state,
     });
 }
 
-// A round metal post.
-void paintPost(IndexedImage& image, const Rect& area) {
-    paint(image, area, [](float, float) { return 1.0F; },
+// A round metal post, cut where what hides its foot begins: end(x) is that row.
+template <typename End>
+void paintPost(IndexedImage& image, const Rect& area, const End& end) {
+    paint(image, area, [&](float x, float y) { return y < end(x) ? 1.0F : 0.0F; },
           [&](float x, float) {
               const float across = (x - static_cast<float>(area.x)) / static_cast<float>(area.width);
               return mix({41, 41, 49}, {115, 115, 123}, 1 - std::abs(across - 0.3F) * 1.6F);
           });
+}
+
+void paintPost(IndexedImage& image, const Rect& area) {
+    paintPost(image, area, [&](float) { return static_cast<float>(area.y + area.height); });
 }
 
 // Repeatable grain, from -1 to 1.
@@ -531,11 +536,14 @@ IndexedImage paintSkillSign(const Assets& assets, game::Skill skill, const std::
 
 IndexedImage paintUpdateSign(const Assets& assets, const std::string& text) {
     return makeButton(assets.image("MMBACK"), kUpdateSign, [&](IndexedImage& picture, int state) {
-        constexpr Ellipse kPlate{108, 38, 97, 18, -11};
+        constexpr Ellipse kPlate{108, 46, 97, 18, -11};
         constexpr int kBulbs = 7;
-        paintPost(picture, {59, 50, 8, 23});  // Down to the beam of the title.
-        paintPost(picture, {153, 32, 8, 23});
-        paintStar(picture, 202, 17, state);
+        // Down to the upper edge of the beam of the title, which is not level.
+        const auto beam = [](float x) { return 83 - 0.184F * (x - 68); };
+        paintPost(picture, {59, 58, 8, 28}, beam);
+        paintPost(picture, {153, 40, 8, 30}, beam);
+        // Its lower rays are behind the plate: none may come out below.
+        paintStar(picture, 196, 18, state);
         paintSign(picture, assets.signFont(), kPlate, SignColor::turquoise, text, {16, 164}, state);
         paintBulbs(picture, kPlate, kBulbs, kBulbs, 22, state);
     });
