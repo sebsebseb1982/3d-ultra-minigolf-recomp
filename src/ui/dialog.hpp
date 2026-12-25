@@ -13,8 +13,7 @@
 namespace minigolf::ui {
 
 struct Control {
-    // The last one is a port addition.
-    enum class Type { image, text, button, check, slider, edit, list, progress };
+    enum class Type { image, text, button, check, slider, edit, list };
 
     Type type = Type::image;
     std::uint32_t id = 0;
@@ -27,7 +26,7 @@ struct Control {
     bool visible = true;
     bool enabled = true;
     bool checked = false;
-    // Position of a slider, selected line of a list, or percentage.
+    // Position of a slider, or selected line of a list.
     int value = 0;
     std::vector<std::string> choices;  // Of a list, or those an edit suggests.
     std::size_t longestText = 0;       // Of an edit.
@@ -50,7 +49,7 @@ public:
     // original are pictures, which its files only have for its own texts.
     Dialog(const Assets& assets, Host& host, const std::string& caption, int width, int height,
            const Dialog* below = nullptr);
-    // A dialog of the port that is a picture of the whole screen.
+    // A dialog of the port that is a picture, as large as the screen or not.
     Dialog(const Assets& assets, Host& host, const IndexedImage& background);
     Dialog(const Dialog&) = delete;
     Dialog& operator=(const Dialog&) = delete;
@@ -78,7 +77,6 @@ public:
     // A button or a check with five pictures, which the caller keeps.
     Control& addPicture(std::uint32_t id, const Rect& area, const IndexedImage& image,
                         Control::Type type);
-    void addProgress(std::uint32_t id, const Rect& area);
     // Cuts the text between its words, and at its line breaks.
     void addParagraph(const Rect& area, const std::string& text, Align align = Align::left);
 

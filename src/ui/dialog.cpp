@@ -95,9 +95,10 @@ Dialog::Dialog(const Assets& assets, Host& host, const IndexedImage& background)
     : assets_(assets),
       host_(host),
       below_(nullptr),
-      area_{0, 0, Canvas::kWidth, Canvas::kHeight},
+      area_{(Canvas::kWidth - background.width) / 2, (Canvas::kHeight - background.height) / 2,
+            background.width, background.height},
       ofPort_(true) {
-    add(kBackgroundId, area_, Control::Type::image).image = &background;
+    add(kBackgroundId, {0, 0, area_.width, area_.height}, Control::Type::image).image = &background;
     host_.pointerPosition(pointerX_, pointerY_);
 }
 
@@ -175,10 +176,6 @@ Control& Dialog::addPicture(std::uint32_t id, const Rect& area, const IndexedIma
     return control;
 }
 
-void Dialog::addProgress(std::uint32_t id, const Rect& area) {
-    add(id, area, Control::Type::progress);
-}
-
 void Dialog::addParagraph(const Rect& area, const std::string& text, Align align) {
     std::vector<std::string> lines(1);
     const auto fits = [&](const std::string& line) {
@@ -247,8 +244,7 @@ void Dialog::focus(std::uint32_t id) { focus_ = id; }
 bool Dialog::takesFocus(const Slot& slot) {
     return slot.shown && slot.control.visible && slot.control.enabled &&
            slot.control.type != Control::Type::image &&
-           slot.control.type != Control::Type::text &&
-           slot.control.type != Control::Type::progress;
+           slot.control.type != Control::Type::text;
 }
 
 Control* Dialog::focused() { return const_cast<Control*>(std::as_const(*this).focused()); }
@@ -646,12 +642,6 @@ void Dialog::drawControl(Canvas& canvas, const Control& control) const {
         case Control::Type::slider: drawSlider(canvas, control, area); break;
         case Control::Type::edit: drawEdit(canvas, control, area); break;
         case Control::Type::list: drawList(canvas, control, area); break;
-        case Control::Type::progress:
-            canvas.fill(area, kWhite);
-            canvas.fill({area.x, area.y, area.width * control.value / 100, area.height},
-                        kSelection);
-            canvas.frame(area, kShadow, kWhite);
-            break;
     }
 }
 

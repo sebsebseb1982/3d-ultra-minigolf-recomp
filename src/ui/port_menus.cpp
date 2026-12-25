@@ -33,23 +33,42 @@ std::string failureText(UpdateFailure failure) {
     return {};
 }
 
+void addSign(Dialog& dialog, std::uint32_t id, Lawn& lawn, const Rect& area, SignColor color,
+             const std::string& text, bool star = false) {
+    dialog.addPicture(id, area, lawn.sign(area, color, text, star), Control::Type::button);
+}
+
 // Downloads and installs a release; returns true when it is done.
 bool install(const Assets& assets, Host& host, SelfUpdater& updater, const ReleaseInfo& release,
              const Canvas& backdrop) {
-    enum : int { cancel = 100, progress, finished, failed };
+    enum : int { cancel = 100, progress, percentage, finished, failed };
     updater.start(release);
     {
-        Dialog dialog(assets, host, tr("Update"), 360, 116);
+        Lawn lawn(assets, fill(tr("Downloading version %s..."), release.version.text()), {});
+        IndexedImage ball = lawn.ball(0);
+        IndexedImage number = lawn.percentage(0);
+        Dialog dialog(assets, host, lawn.background());
         dialog.setBackdrop(backdrop);
-        dialog.addParagraph({20, 14, 320, 34},
-                            fill(tr("Downloading version %s..."), release.version.text()));
-        dialog.addProgress(progress, {20, 44, 320, 18});
-        dialog.addButton(cancel, {130, 76, 100, 26}, tr("Cancel"));
+        dialog.addPicture(progress, {0, Lawn::kBallTop, Lawn::kBallSide, Lawn::kBallSide}, ball,
+                          Control::Type::image);
+        dialog.addPicture(percentage, Lawn::kPercentage, number, Control::Type::image);
+        addSign(dialog, cancel, lawn, Lawn::kHoleSign, SignColor::red, tr("Cancel"));
+        int shown = 0;
         dialog.everyFrame = [&]() -> int {
             const UpdateStatus status = updater.status();
             const std::uint64_t total = std::max<std::uint64_t>(status.total, 1);
-            dialog[progress].value =
-                static_cast<int>(std::min<std::uint64_t>(status.done * 100 / total, 100));
+            // The ball only waits once the files are being replaced.
+            const int done =
+                status.phase == UpdatePhase::kInstalling || status.phase == UpdatePhase::kDone
+                    ? 100
+                    : static_cast<int>(std::min<std::uint64_t>(status.done * 100 / total, 100));
+            if (done != shown) {
+                shown = done;
+                Control& moving = dialog[progress];
+                moving.area.x = Lawn::kBallTravel * done / 100;
+                ball = lawn.ball(moving.area.x);
+                number = lawn.percentage(done);
+            }
             dialog[cancel].enabled = status.phase == UpdatePhase::kDownloading;
             return status.phase == UpdatePhase::kDone     ? finished
                    : status.phase == UpdatePhase::kFailed ? failed
@@ -71,12 +90,12 @@ bool install(const Assets& assets, Host& host, SelfUpdater& updater, const Relea
         }
     }
     enum : int { page = 100 };
-    Dialog dialog(assets, host, tr("Update"), 380, 126);
+    Lawn lawn(assets, tr("Update"),
+              {failureText(updater.status().failure), tr("The installed version was not changed.")});
+    Dialog dialog(assets, host, lawn.background());
     dialog.setBackdrop(backdrop);
-    dialog.addParagraph({20, 16, 340, 51}, failureText(updater.status().failure) + '\n' +
-                                               tr("The installed version was not changed."));
-    dialog.addButton(page, {70, 86, 110, 26}, tr("Web page"));
-    dialog.addButton(Dialog::kOk, {200, 86, 110, 26}, tr("Close"));
+    addSign(dialog, page, lawn, Lawn::kMiddleSign, SignColor::turquoise, tr("Web page"));
+    addSign(dialog, Dialog::kOk, lawn, Lawn::kHoleSign, SignColor::red, tr("Close"));
     if (dialog.wait() == page) {
         host.openAddress(release.url);
     }
@@ -157,15 +176,16 @@ bool showUpdate(const Assets& assets, Host& host, const Updates& updates,
         return false;
     }
     const bool possible = updates.updater != nullptr && updates.updater->canInstall(*release);
-    Dialog dialog(assets, host, tr("Update"), 420, 128);
+    Lawn lawn(assets, fill(tr("Version %s is available"), release->version.text()),
+              {possible ? tr("The game will start again once it is installed.")
+                        : tr("It has to be installed from its web page.")});
+    Dialog dialog(assets, host, lawn.background());
     dialog.setBackdrop(backdrop);
-    dialog.addParagraph({20, 16, 380, 51},
-                        fill(tr("Version %s is available."), release->version.text()) + '\n' +
-                            (possible ? tr("The game will start again once it is installed.")
-                                      : tr("It has to be installed from its web page.")));
-    dialog.addButton(now, {20, 86, 120, 28}, tr("Install")).enabled = possible;
-    dialog.addButton(page, {150, 86, 120, 28}, tr("Web page"));
-    dialog.addButton(later, {280, 86, 120, 28}, tr("Later"));
+    if (possible) {
+        addSign(dialog, now, lawn, Lawn::kLeftSign, SignColor::orange, tr("Install"), true);
+    }
+    addSign(dialog, page, lawn, Lawn::kMiddleSign, SignColor::turquoise, tr("Web page"));
+    addSign(dialog, later, lawn, Lawn::kHoleSign, SignColor::red, tr("Later"));
     dialog.focus(possible ? now : page);
     for (;;) {
         switch (dialog.wait()) {

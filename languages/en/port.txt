@@ -22,7 +22,6 @@ Install = Install
 Later = Later
 Version %s = Version %s
 Version %s is available = Version %s is available
-Version %s is available. = Version %s is available.
 The game will start again once it is installed. = The game will start again once it is installed.
 It has to be installed from its web page. = It has to be installed from its web page.
 This release has no file for this system. = This release has no file for this system.

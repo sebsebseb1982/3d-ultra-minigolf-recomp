@@ -8,8 +8,10 @@
 #include "ui/assets.hpp"
 #include "ui/canvas.hpp"
 
+#include <deque>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace minigolf::ui {
 
@@ -22,6 +24,43 @@ IndexedImage paintEnhancementsSign(const Assets& assets, const std::string& text
 // players give their names. Its bulbs show the level of the computer.
 inline constexpr Rect kSkillSign{421, 153, 115, 64};
 IndexedImage paintSkillSign(const Assets& assets, game::Skill skill, const std::string& text);
+
+// The sign that tells about a new version, on the title of the main menu.
+inline constexpr Rect kUpdateSign{2, 28, 220, 74};
+IndexedImage paintUpdateSign(const Assets& assets, const std::string& text);
+
+enum class SignColor { turquoise, orange, red };
+
+// A window with the sky and the lawn of that of the names. Its buttons are
+// signs, the last of them planted in the hole.
+class Lawn {
+public:
+    static constexpr int kWidth = 537;
+    static constexpr int kHeight = 249;
+    static constexpr Rect kLeftSign{14, 153, 124, 68};
+    static constexpr Rect kMiddleSign{212, 153, 124, 68};
+    static constexpr Rect kHoleSign{413, 153, 124, 68};
+    static constexpr Rect kPercentage{208, 70, 120, 40};
+    // A ball can roll from the left to the last sign.
+    static constexpr int kBallSide = 80;
+    static constexpr int kBallTop = 155;
+    static constexpr int kBallTravel = kHoleSign.x - kBallSide;
+
+    Lawn(const Assets& assets, const std::string& title, const std::vector<std::string>& lines);
+
+    const IndexedImage& background() const noexcept { return background_; }
+    // The window keeps the picture.
+    const IndexedImage& sign(const Rect& area, SignColor color, const std::string& text,
+                             bool star = false);
+    // The ball, when the left of its picture is there.
+    IndexedImage ball(int left) const;
+    IndexedImage percentage(int value) const;
+
+private:
+    const Assets& assets_;
+    IndexedImage background_;
+    std::deque<IndexedImage> signs_;  // Dialogs keep their addresses.
+};
 
 // The sign of the enhancements: that of the preferences, with other contents.
 class EnhancementsBoard {

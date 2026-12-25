@@ -10,7 +10,7 @@ English and French were written with the port. **German, Spanish and Italian hav
 # a comment
 @name = Deutsch
 Yes = Ja
-Version %s is available. = Version %s ist verfügbar.
+Version %s is available = Version %s ist verfügbar
 @text.8101 = Ein Spiel beginnen
 ```
 

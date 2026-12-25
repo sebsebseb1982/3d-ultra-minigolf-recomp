@@ -193,12 +193,8 @@ void letter(IndexedImage& image, const engine::TrueTypeFont& font, const std::st
 struct PlateColors {
     Color top, middle, bottom, edge;
 };
-// Those of the options and of the putting practice of the original.
+// Of the title of the options of the original.
 constexpr PlateColors kTurquoise{{24, 231, 231}, {16, 165, 165}, {33, 115, 107}, {57, 66, 66}};
-constexpr PlateColors kOrange{{239, 132, 49}, {214, 99, 33}, {165, 66, 16}, {74, 33, 16}};
-// White would make the orange too pale for its words.
-constexpr PlateColors kBrightOrange{{255, 173, 74}, {247, 132, 41}, {214, 99, 24}, {115, 57, 33}};
-
 // An oval plate, seen from slightly above.
 void paintPlate(IndexedImage& image, const Ellipse& plate, int state,
                 const PlateColors& colors = kTurquoise) {
@@ -302,6 +298,107 @@ constexpr int kLabelSize = 14;
 constexpr int kPlateWidth = 112;
 constexpr float kPlateHalf = 9;  // Of its height.
 
+struct SignStyle {
+    PlateColors plate;
+    PlateColors focused;  // White would make them too pale for the words.
+    Color words;
+    Color shadow;
+};
+
+// Turquoise like the title of the options, orange like the putting practice,
+// red like the arrows.
+const SignStyle& styleOf(SignColor color) {
+    static constexpr SignStyle kTurquoiseSign{
+        kTurquoise,
+        {{99, 247, 247}, {41, 198, 198}, {41, 148, 140}, {90, 107, 107}},
+        kWhite,
+        {8, 74, 82}};
+    static constexpr SignStyle kOrangeSign{
+        {{239, 132, 49}, {214, 99, 33}, {165, 66, 16}, {74, 33, 16}},
+        {{255, 173, 74}, {247, 132, 41}, {214, 99, 24}, {115, 57, 33}},
+        kYellow,
+        {74, 33, 16}};
+    static constexpr SignStyle kRedSign{
+        {{231, 49, 49}, {189, 16, 24}, {123, 0, 16}, {57, 8, 8}},
+        {{255, 115, 99}, {231, 57, 49}, {181, 24, 33}, {99, 24, 24}},
+        kWhite,
+        {66, 0, 8}};
+    switch (color) {
+        case SignColor::orange: return kOrangeSign;
+        case SignColor::red: return kRedSign;
+        case SignColor::turquoise: break;
+    }
+    return kTurquoiseSign;
+}
+
+struct WordSize {
+    int size;
+    float width;
+};
+
+// A plate with its words.
+void paintSign(IndexedImage& image, const engine::TrueTypeFont& font, const Ellipse& plate,
+               SignColor color, const std::string& text, const WordSize& words, int state) {
+    const SignStyle& style = styleOf(color);
+    const bool focused = state == withFocus;
+    paintPlate(image, plate, focused ? normal : state, focused ? style.focused : style.plate);
+    const Lettering place{plate.x,       plate.y + 1,   words.size,
+                          words.width,   Align::center, plate.angle};
+    const std::string capital = capitals(text);
+    letter(image, font, capital, place, style.shadow, 1, 1);
+    letter(image, font, capital, place, focused ? kWhite : lit(style.words, state));
+}
+
+// A star with long and short rays.
+void paintStar(IndexedImage& image, float centerX, float centerY, int state) {
+    const auto star = [&](float shift) {
+        return [=](float x, float y) {
+            constexpr int kRays = 8;
+            const float dx = x - centerX - shift;
+            const float dy = y - centerY - shift;
+            const float turn = (std::atan2(dy, dx) / (2 * std::numbers::pi_v<float>) + 1) * kRays;
+            const auto ray = static_cast<int>(std::lround(turn));
+            const float aside = std::abs(turn - static_cast<float>(ray)) * 2;
+            const float point = ray % 2 == 0 ? 14.0F : 9.0F;
+            constexpr float kHollow = 3;
+            const float edge = kHollow * point / (kHollow + (point - kHollow) * aside);
+            return std::hypot(dx, dy) <= edge ? 1.0F : 0.0F;
+        };
+    };
+    const Rect area = Ellipse{centerX, centerY, 15, 15}.bounds();
+    paint(image, area, star(1.5F), [](float, float) { return Color{74, 33, 16}; });
+    paint(image, area, star(0), [&](float, float) { return lit(kYellow, state); });
+}
+
+// Bulbs along the upper edge of a plate, of which the first ones are lit.
+void paintBulbs(IndexedImage& image, const Ellipse& plate, int count, int lighted, float step,
+                int state) {
+    for (int index = 0; index < count; ++index) {
+        const bool on = index < lighted;
+        const float across = (static_cast<float>(index) - static_cast<float>(count - 1) / 2) * step;
+        const float up = -plate.halfHeight *
+                         std::sqrt(1 - across * across / (plate.halfWidth * plate.halfWidth));
+        const float turn = plate.angle * std::numbers::pi_v<float> / 180;
+        const Ellipse bulb{plate.x + across * std::cos(turn) - up * std::sin(turn),
+                           plate.y + across * std::sin(turn) + up * std::cos(turn), 3.6F, 3.6F};
+        if (on) {
+            const Ellipse glow{bulb.x, bulb.y, 7, 7};
+            paint(image, glow.bounds(),
+                  [&](float x, float y) { return 0.7F * ramp(1 - glow.distance(x, y), 0.6F); },
+                  [](float, float) { return Color{255, 247, 165}; });
+        }
+        const Ellipse socket{bulb.x + 0.7F, bulb.y + 0.9F, 4, 4};
+        paint(image, socket.bounds(), socket.cover(),
+              [](float, float) { return Color{66, 41, 33}; });
+        paint(image, bulb.bounds(), bulb.cover(), [&](float x, float y) {
+            const float shine = ramp(std::hypot(x - bulb.x + 1.5F, y - bulb.y + 1.5F), 4.5F);
+            return lit(on ? mix({255, 255, 247}, {255, 214, 57}, shine)
+                          : mix({206, 206, 198}, {107, 99, 99}, shine),
+                       state == withFocus ? normal : state);
+        });
+    }
+}
+
 // Paints the five pictures of a button over what is behind it.
 template <typename Painter>
 IndexedImage makeButton(const IndexedImage& behind, const Rect& area, const Painter& painter) {
@@ -349,72 +446,107 @@ IndexedImage paintEnhancementsSign(const Assets& assets, const std::string& text
 }
 
 IndexedImage paintSkillSign(const Assets& assets, game::Skill skill, const std::string& text) {
-    const bool human = skill == game::Skill::human;
-    const int level = static_cast<int>(skill);
+    const SignColor color = skill == game::Skill::human ? SignColor::turquoise : SignColor::orange;
     return makeButton(assets.image("SIBACK2"), kSkillSign, [&](IndexedImage& picture, int state) {
         constexpr Ellipse kPlate{55, 32, 51, 17, -6};
         paintPost(picture, {70, 40, 6, 22});  // Down to the dark of the hole.
-
-        // A star with long and short rays, behind the plate.
-        const auto star = [&](float shift) {
-            return [=](float x, float y) {
-                constexpr int kRays = 8;
-                const float dx = x - 97 - shift;
-                const float dy = y - 15 - shift;
-                const float turn =
-                    (std::atan2(dy, dx) / (2 * std::numbers::pi_v<float>) + 1) * kRays;
-                const auto ray = static_cast<int>(std::lround(turn));
-                const float aside = std::abs(turn - static_cast<float>(ray)) * 2;
-                const float point = ray % 2 == 0 ? 14.0F : 9.0F;
-                constexpr float kHollow = 3;
-                const float edge = kHollow * point / (kHollow + (point - kHollow) * aside);
-                return std::hypot(dx, dy) <= edge ? 1.0F : 0.0F;
-            };
-        };
-        const Rect whole{0, 0, kSkillSign.width, kSkillSign.height};
-        paint(picture, whole, star(1.5F), [](float, float) { return Color{74, 33, 16}; });
-        paint(picture, whole, star(0), [&](float, float) { return lit(kYellow, state); });
-
-        const bool bright = !human && state == withFocus;
-        paintPlate(picture, kPlate, bright ? normal : state,
-                   human    ? kTurquoise
-                   : bright ? kBrightOrange
-                            : kOrange);
-        const Lettering place{kPlate.x, kPlate.y + 1, 15, 84, Align::center, kPlate.angle};
-        const std::string words = capitals(text);
-        letter(picture, assets.signFont(), words, place,
-               human ? Color{8, 74, 82} : Color{74, 33, 16}, 1, 1);
-        letter(picture, assets.signFont(), words, place,
-               lit(human || bright ? kWhite : kYellow, state));
-
-        // As many bulbs are lit as the level of the computer, along the upper edge.
-        constexpr int kBulbs = game::kSkills - 1;
-        for (int index = 0; index < kBulbs; ++index) {
-            const bool on = index < level;
-            const float across = -27.0F + 18.0F * static_cast<float>(index);
-            const float up = -kPlate.halfHeight *
-                             std::sqrt(1 - across * across / (kPlate.halfWidth * kPlate.halfWidth));
-            const float turn = kPlate.angle * std::numbers::pi_v<float> / 180;
-            const Ellipse bulb{kPlate.x + across * std::cos(turn) - up * std::sin(turn),
-                               kPlate.y + across * std::sin(turn) + up * std::cos(turn), 3.6F,
-                               3.6F};
-            if (on) {
-                const Ellipse glow{bulb.x, bulb.y, 7, 7};
-                paint(picture, glow.bounds(),
-                      [&](float x, float y) { return 0.7F * ramp(1 - glow.distance(x, y), 0.6F); },
-                      [](float, float) { return Color{255, 247, 165}; });
-            }
-            const Ellipse socket{bulb.x + 0.7F, bulb.y + 0.9F, 4, 4};
-            paint(picture, socket.bounds(), socket.cover(),
-                  [](float, float) { return Color{66, 41, 33}; });
-            paint(picture, bulb.bounds(), bulb.cover(), [&](float x, float y) {
-                const float shine = ramp(std::hypot(x - bulb.x + 1.5F, y - bulb.y + 1.5F), 4.5F);
-                return lit(on ? mix({255, 255, 247}, {255, 214, 57}, shine)
-                              : mix({206, 206, 198}, {107, 99, 99}, shine),
-                           state == withFocus ? normal : state);
-            });
-        }
+        paintStar(picture, 97, 15, state);
+        paintSign(picture, assets.signFont(), kPlate, color, text, {15, 84}, state);
+        paintBulbs(picture, kPlate, game::kSkills - 1, static_cast<int>(skill), 18, state);
     });
+}
+
+IndexedImage paintUpdateSign(const Assets& assets, const std::string& text) {
+    return makeButton(assets.image("MMBACK"), kUpdateSign, [&](IndexedImage& picture, int state) {
+        constexpr Ellipse kPlate{108, 38, 97, 18, -11};
+        constexpr int kBulbs = 7;
+        paintPost(picture, {59, 50, 8, 23});  // Down to the beam of the title.
+        paintPost(picture, {153, 32, 8, 23});
+        paintStar(picture, 202, 17, state);
+        paintSign(picture, assets.signFont(), kPlate, SignColor::turquoise, text, {16, 164}, state);
+        paintBulbs(picture, kPlate, kBulbs, kBulbs, 22, state);
+    });
+}
+
+// The window of the names, without what is written and laid on it.
+Lawn::Lawn(const Assets& assets, const std::string& title, const std::vector<std::string>& lines)
+    : assets_(assets), background_(part(assets.image("SIBACK2"), {0, 0, kWidth, kHeight})) {
+    // The balls are not there when their color is taken.
+    constexpr std::array<const char*, 4> kBalls = {"SIRED", "SIBLUE", "SIYELLOW", "SIWHITE"};
+    constexpr std::array<int, 4> kPlaces = {92, 175, 257, 339};
+    for (std::size_t index = 0; index < kBalls.size(); ++index) {
+        copy(assets.image(kBalls[index]), {disabled * kBallSide, 0, kBallSide, kBallSide},
+             background_, kPlaces[index], kBallTop);
+    }
+    // Nothing covers the sky at its right edge.
+    constexpr int kEdge = 4;
+    const IndexedImage original = background_;
+    for (int y = 0; y < kBallTop; ++y) {
+        Color sky = colorOf(original, kWidth - 1, y);
+        int count = 1;
+        for (int row = std::max(y - 2, 0); row <= std::min(y + 2, kBallTop - 1); ++row) {
+            for (int x = kWidth - kEdge; x < kWidth; ++x) {
+                sky = mix(sky, colorOf(original, x, row), 1.0F / static_cast<float>(++count));
+            }
+        }
+        for (int x = 0; x < kWidth; ++x) {
+            at(background_, x, y) = sky;
+        }
+    }
+    constexpr float kMiddle = kWidth / 2.0F;
+    letter(background_, assets.signFont(), capitals(title), {kMiddle, 36, 28, kWidth - 40}, kBlack);
+    float y = 78;
+    for (const std::string& line : lines) {
+        letter(background_, assets.signFont(), line, {kMiddle, y, 17, kWidth - 40}, kNavy);
+        y += 25;
+    }
+}
+
+const IndexedImage& Lawn::sign(const Rect& area, SignColor color, const std::string& text,
+                               bool star) {
+    signs_.push_back(makeButton(background_, area, [&](IndexedImage& picture, int state) {
+        const Ellipse plate{61, 32, 57, 17, -6};
+        const Ellipse foot{83, 62, 11, 3};
+        const IndexedImage behind = picture;
+        paint(picture, foot.bounds(),
+              [&](float x, float y) { return 0.6F * foot.cover()(x, y); },
+              [](float, float) { return Color{0, 16, 0}; });
+        paintPost(picture, {75, 40, 6, 22});
+        if (star) {
+            paintStar(picture, 108, 15, state);
+        }
+        paintSign(picture, assets_.signFont(), plate, color, text, {15, 94}, state);
+        if (state == disabled) {
+            for (std::size_t index = 0; index < picture.colors.size(); ++index) {
+                picture.colors[index] = mix(behind.colors[index], picture.colors[index], 0.4F);
+            }
+        }
+    }));
+    return signs_.back();
+}
+
+// The ball and its shadow are what the picture of an empty place does not have.
+IndexedImage Lawn::ball(int left) const {
+    const IndexedImage& original = assets_.image("SIWHITE");
+    IndexedImage result = part(background_, {left, kBallTop, kBallSide, kBallSide});
+    for (int y = 0; y < kBallSide; ++y) {
+        for (int x = 0; x < kBallSide; ++x) {
+            const Color color = colorOf(original, x, y);
+            if (color != colorOf(original, disabled * kBallSide + x, y)) {
+                at(result, x, y) = color;
+            }
+        }
+    }
+    return result;
+}
+
+IndexedImage Lawn::percentage(int value) const {
+    IndexedImage result = part(background_, kPercentage);
+    letter(result, assets_.signFont(), std::to_string(value) + " %",
+           {kPercentage.width / 2.0F, kPercentage.height / 2.0F, 30,
+            static_cast<float>(kPercentage.width)},
+           kCrimson);
+    return result;
 }
 
 EnhancementsBoard::EnhancementsBoard(const Assets& assets, const std::string& title,

@@ -84,6 +84,10 @@ console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
 - Enseigne du joueur : les cinq niveaux regardés dans les cinq langues ; souris, clavier
   et début d'une partie avec l'ordinateur essayés par des scripts. Elle est absente de la
   version « originale ». Pas essayée à la manette.
+- Annonce d'une mise à jour : enseigne et fenêtres regardées dans les cinq langues, avec un
+  faux affichage et un faux GitHub ; installation, annulation, archive abîmée, page web et
+  report essayés. Sans mise à jour, le menu principal est identique au pixel près. Pas
+  essayé avec cette présentation : le vrai GitHub et la manette.
 - Langues : menus relus en français et en allemand sur des captures. L'allemand,
   l'espagnol et l'italien n'ont pas été relus par des personnes dont c'est la langue.
 

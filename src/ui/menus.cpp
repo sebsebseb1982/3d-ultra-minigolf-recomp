@@ -133,15 +133,21 @@ Menus::Screen Menus::showMain() {
     dialog.place(quit, {61, 357, 96, 111});
     dialog.place(help, {6, 417, 56, 56});
     dialog.focus(play);
-    dialog.addButton(update, {4, 40, 230, 24}, {});
+    dialog.addButton(update, kUpdateSign, {});
+    std::string notice;
+    IndexedImage sign;
     const auto shown = [&dialog] {
         Canvas canvas;
         dialog.draw(canvas);
         return canvas;
     };
     dialog.everyFrame = [&] {
-        dialog[update].text = port_.notice();
-        dialog[update].visible = !dialog[update].text.empty();
+        if (std::string text = port_.notice(); text != notice) {
+            notice = std::move(text);
+            sign = paintUpdateSign(assets_, notice);
+        }
+        dialog[update].image = &sign;
+        dialog[update].visible = !notice.empty();
         return 0;
     };
     dialog.everyFrame();

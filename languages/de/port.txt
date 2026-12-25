@@ -22,7 +22,6 @@ Install = Installieren
 Later = Später
 Version %s = Version %s
 Version %s is available = Version %s ist verfügbar
-Version %s is available. = Version %s ist verfügbar.
 The game will start again once it is installed. = Nach der Installation startet das Spiel neu.
 It has to be installed from its web page. = Sie muss von ihrer Webseite installiert werden.
 This release has no file for this system. = Diese Version hat keine Datei für dieses System.
