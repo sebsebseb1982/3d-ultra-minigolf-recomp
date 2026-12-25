@@ -26,7 +26,7 @@ inline constexpr Rect kSkillSign{421, 153, 115, 64};
 IndexedImage paintSkillSign(const Assets& assets, game::Skill skill, const std::string& text);
 
 // The sign that tells about a new version, on the title of the main menu.
-inline constexpr Rect kUpdateSign{2, 28, 220, 74};
+inline constexpr Rect kUpdateSign{2, 20, 220, 86};
 IndexedImage paintUpdateSign(const Assets& assets, const std::string& text);
 
 // The sign of the network games in the main menu, for the edition of the game
