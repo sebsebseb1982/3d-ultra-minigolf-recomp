@@ -45,10 +45,6 @@ public:
     // The dialog is centered, and drawn over another one if given.
     Dialog(const Assets& assets, Host& host, std::uint32_t id, int width, int height,
            const Dialog* below = nullptr);
-    // A dialog of the port, with a title and gray buttons: those of the
-    // original are pictures, which its files only have for its own texts.
-    Dialog(const Assets& assets, Host& host, const std::string& caption, int width, int height,
-           const Dialog* below = nullptr);
     // A dialog of the port that is a picture, as large as the screen or not.
     Dialog(const Assets& assets, Host& host, const IndexedImage& background);
     Dialog(const Dialog&) = delete;
@@ -71,14 +67,10 @@ public:
     // Gives the dialog the look of Windows: a title and gray buttons.
     void setCaption(const std::string& caption) { caption_ = caption; }
     Control& placePlainButton(std::uint32_t id, const Rect& area);
-    // Controls that the original dialog does not have (port additions).
-    Control& addButton(std::uint32_t id, const Rect& area, const std::string& text);
-    Control& addCheck(std::uint32_t id, const Rect& area, const std::string& text);
-    // A button or a check with five pictures, which the caller keeps.
+    // A control that the original dialog does not have (port addition). A button
+    // or a check has five pictures, which the caller keeps.
     Control& addPicture(std::uint32_t id, const Rect& area, const IndexedImage& image,
                         Control::Type type);
-    // Cuts the text between its words, and at its line breaks.
-    void addParagraph(const Rect& area, const std::string& text, Align align = Align::left);
 
     // Shows the dialog until a control is used, and returns its number.
     // Checks and buttons do not change by themselves.
@@ -115,7 +107,6 @@ private:
     void drawControl(Canvas& canvas, const Control& control) const;
     void drawButton(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawPlainButton(Canvas& canvas, const Control& control, const Rect& area) const;
-    void drawPlainCheck(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawSlider(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawEdit(Canvas& canvas, const Control& control, const Rect& area) const;
     void drawList(Canvas& canvas, const Control& control, const Rect& area) const;

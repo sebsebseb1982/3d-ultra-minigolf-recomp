@@ -126,9 +126,12 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
 - **Enseigne du joueur** (`paintSkillSign`, même fichier), plantée dans le trou de la
   fenêtre des noms : turquoise pour une personne, orange pour l'ordinateur, avec autant
   d'ampoules allumées que son niveau.
-- **Annonce d'une mise à jour** : une enseigne sur le titre du menu principal
-  (`paintUpdateSign`), puis des fenêtres faites du ciel et de la pelouse de celle des
-  noms (`Lawn`). Pendant le téléchargement, une balle roule vers le trou.
+- **Fenêtres du portage** (`Lawn`) : choix de la version, recherche des mises à jour et
+  installation. Elles sont faites du ciel et de la pelouse de la fenêtre des noms, avec
+  plus de rangées si le texte est long ; leurs boutons sont des enseignes. Pendant un
+  téléchargement, une balle roule vers le trou.
+- **Annonce d'une mise à jour** (`paintUpdateSign`) : une enseigne sur le titre du menu
+  principal.
 - **Mises à jour** : `src/core/release.cpp`, `update_checker.cpp` et
   `self_update.cpp`, repris de crusader-no-remorse-decomp.
 - **Langues** : `src/core/translation.cpp` ; voir [TRANSLATING.md](TRANSLATING.md).

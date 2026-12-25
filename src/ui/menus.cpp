@@ -133,9 +133,9 @@ Menus::Screen Menus::showMain() {
     dialog.place(quit, {61, 357, 96, 111});
     dialog.place(help, {6, 417, 56, 56});
     dialog.focus(play);
-    dialog.addButton(update, kUpdateSign, {});
     std::string notice;
     IndexedImage sign;
+    dialog.addPicture(update, kUpdateSign, sign, Control::Type::button).visible = false;
     const auto shown = [&dialog] {
         Canvas canvas;
         dialog.draw(canvas);
@@ -146,7 +146,6 @@ Menus::Screen Menus::showMain() {
             notice = std::move(text);
             sign = paintUpdateSign(assets_, notice);
         }
-        dialog[update].image = &sign;
         dialog[update].visible = !notice.empty();
         return 0;
     };

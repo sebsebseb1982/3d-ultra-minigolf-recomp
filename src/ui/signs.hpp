@@ -32,7 +32,8 @@ IndexedImage paintUpdateSign(const Assets& assets, const std::string& text);
 enum class SignColor { turquoise, orange, red };
 
 // A window with the sky and the lawn of that of the names. Its buttons are
-// signs, the last of them planted in the hole.
+// signs; one of them can be planted in the hole. The places are those of the
+// smallest window: more sky moves the lawn down.
 class Lawn {
 public:
     static constexpr int kWidth = 537;
@@ -40,24 +41,45 @@ public:
     static constexpr Rect kLeftSign{14, 153, 124, 68};
     static constexpr Rect kMiddleSign{212, 153, 124, 68};
     static constexpr Rect kHoleSign{413, 153, 124, 68};
+    static constexpr Rect kFirstOfTwo{77, 153, 124, 68};
+    static constexpr Rect kSecondOfTwo{338, 153, 124, 68};
     static constexpr Rect kPercentage{208, 70, 120, 40};
     // A ball can roll from the left to the last sign.
     static constexpr int kBallSide = 80;
     static constexpr int kBallTop = 155;
     static constexpr int kBallTravel = kHoleSign.x - kBallSide;
 
-    Lawn(const Assets& assets, const std::string& title, const std::vector<std::string>& lines);
+    // With more rows of sky and of grass than the smallest window.
+    Lawn(const Assets& assets, const std::string& title, int sky = 0, int grass = 0);
 
+    // Writes a text between two columns, cut between its words, and returns
+    // the row below it. To be done before the signs are made.
+    int write(const std::string& text, int left, int right, int top, int size,
+              const Color& color);
+    // A line on the grass, at a row counted from the top of the window.
+    void writeOnGrass(const std::string& text, int middle, int size);
     const IndexedImage& background() const noexcept { return background_; }
-    // The window keeps the picture.
+    // Where a sign is once the lawn has moved down.
+    Rect moved(Rect area) const {
+        area.y += sky_;
+        return area;
+    }
+    // The window keeps the pictures.
     const IndexedImage& sign(const Rect& area, SignColor color, const std::string& text,
                              bool star = false);
+    // A text and the switch of the announcer between two words, on the grass.
+    struct SwitchTexts {
+        std::string label, on, off;
+    };
+    Rect switchArea(const SwitchTexts& texts, int top) const;
+    const IndexedImage& switchRow(const Rect& area, const SwitchTexts& texts);
     // The ball, when the left of its picture is there.
     IndexedImage ball(int left) const;
     IndexedImage percentage(int value) const;
 
 private:
     const Assets& assets_;
+    int sky_;
     IndexedImage background_;
     std::deque<IndexedImage> signs_;  // Dialogs keep their addresses.
 };

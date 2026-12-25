@@ -33,9 +33,23 @@ std::string failureText(UpdateFailure failure) {
     return {};
 }
 
+constexpr Color kTextColor{33, 57, 107};
+constexpr Color kQuestionColor{156, 0, 24};
+constexpr int kTextTop = 66;
+constexpr int kTextSize = 17;
+
+// Short lines, one below the other.
+void writeLines(Lawn& lawn, const std::vector<std::string>& lines) {
+    int top = kTextTop;
+    for (const std::string& line : lines) {
+        top = lawn.write(line, 20, Lawn::kWidth - 20, top, kTextSize, kTextColor) + 3;
+    }
+}
+
 void addSign(Dialog& dialog, std::uint32_t id, Lawn& lawn, const Rect& area, SignColor color,
              const std::string& text, bool star = false) {
-    dialog.addPicture(id, area, lawn.sign(area, color, text, star), Control::Type::button);
+    const Rect place = lawn.moved(area);
+    dialog.addPicture(id, place, lawn.sign(place, color, text, star), Control::Type::button);
 }
 
 // Downloads and installs a release; returns true when it is done.
@@ -44,7 +58,7 @@ bool install(const Assets& assets, Host& host, SelfUpdater& updater, const Relea
     enum : int { cancel = 100, progress, percentage, finished, failed };
     updater.start(release);
     {
-        Lawn lawn(assets, fill(tr("Downloading version %s..."), release.version.text()), {});
+        Lawn lawn(assets, fill(tr("Downloading version %s..."), release.version.text()));
         IndexedImage ball = lawn.ball(0);
         IndexedImage number = lawn.percentage(0);
         Dialog dialog(assets, host, lawn.background());
@@ -90,8 +104,9 @@ bool install(const Assets& assets, Host& host, SelfUpdater& updater, const Relea
         }
     }
     enum : int { page = 100 };
-    Lawn lawn(assets, tr("Update"),
-              {failureText(updater.status().failure), tr("The installed version was not changed.")});
+    Lawn lawn(assets, tr("Update"));
+    writeLines(lawn, {failureText(updater.status().failure),
+                      tr("The installed version was not changed.")});
     Dialog dialog(assets, host, lawn.background());
     dialog.setBackdrop(backdrop);
     addSign(dialog, page, lawn, Lawn::kMiddleSign, SignColor::turquoise, tr("Web page"));
@@ -117,20 +132,25 @@ std::string skillName(game::Skill skill) {
 
 void askEdition(const Assets& assets, Host& host, Enhancements& enhancements) {
     enum : int { original = 100, enhanced, again };
-    Dialog dialog(assets, host, "3D Ultra Minigolf", 500, 262);
-    dialog.addParagraph({20, 14, 460, 17}, tr("Which version do you want to play?"),
-                        Align::center);
-    dialog.addButton(original, {20, 44, 220, 40}, tr("Original"));
-    dialog.addButton(enhanced, {260, 44, 220, 40}, tr("Enhanced"));
-    dialog.addParagraph({20, 94, 220, 102}, tr("The game as it was in 1997."));
-    dialog.addParagraph({260, 94, 220, 102},
-                        tr("With computer players of four levels, a smoother picture and "
-                           "shorter waits. Each of them can be turned off."));
-    dialog.addCheck(again, {20, 202, 460, 20}, tr("Ask at each start")).checked =
-        enhancements.askEdition;
-    dialog.addParagraph({20, 230, 460, 17},
-                        tr("You can change it later: Preferences menu, at the top of the "
-                           "screen."));
+    constexpr int kMoreSky = 30;
+    constexpr int kMoreGrass = 32;
+    constexpr int kSmallText = 14;
+    const Lawn::SwitchTexts askAgain{tr("Ask at each start"), tr("Yes"), tr("No")};
+    Lawn lawn(assets, tr("Which version do you want to play?"), kMoreSky, kMoreGrass);
+    // Each text is over its sign.
+    lawn.write(tr("The game as it was in 1997."), 19, 259, kTextTop, kSmallText, kTextColor);
+    lawn.write(tr("With computer players of four levels, a smoother picture and "
+                  "shorter waits. Each of them can be turned off."),
+               280, 520, kTextTop, kSmallText, kTextColor);
+    lawn.writeOnGrass(tr("You can change it later: Preferences menu, at the top of the "
+                         "screen."),
+                      lawn.background().height - 17, kSmallText);
+    const Rect place = lawn.switchArea(askAgain, lawn.background().height - 54);
+    Dialog dialog(assets, host, lawn.background());
+    addSign(dialog, original, lawn, Lawn::kFirstOfTwo, SignColor::turquoise, tr("Original"));
+    addSign(dialog, enhanced, lawn, Lawn::kSecondOfTwo, SignColor::orange, tr("Enhanced"), true);
+    dialog.addPicture(again, place, lawn.switchRow(place, askAgain), Control::Type::check)
+        .checked = enhancements.askEdition;
     dialog.focus(enhancements.edition == Enhancements::Edition::original ? original : enhanced);
     for (;;) {
         switch (dialog.wait()) {
@@ -150,14 +170,23 @@ void askEdition(const Assets& assets, Host& host, Enhancements& enhancements) {
 
 void askUpdates(const Assets& assets, Host& host, Enhancements& enhancements) {
     enum : int { yes = 100, no };
-    Dialog dialog(assets, host, tr("Updates"), 440, 168);
-    dialog.addParagraph(
-        {20, 14, 400, 102},
+    constexpr int kMoreSky = 26;
+    constexpr int kSmallText = 15;
+    // The question, then what it implies.
+    const std::string text =
         tr("May the game look for a new version when it starts?\nIt only asks GitHub for the "
            "latest release and sends nothing about you. Nothing is installed without your "
-           "agreement."));
-    dialog.addButton(yes, {90, 126, 120, 28}, tr("Yes"));
-    dialog.addButton(no, {230, 126, 120, 28}, tr("No"));
+           "agreement.");
+    const std::size_t end = std::min(text.find('\n'), text.size());
+    Lawn lawn(assets, tr("Updates"), kMoreSky);
+    const int top = lawn.write(text.substr(0, end), 20, Lawn::kWidth - 20, kTextTop - 4,
+                               kTextSize, kQuestionColor);
+    if (end < text.size()) {
+        lawn.write(text.substr(end + 1), 20, Lawn::kWidth - 20, top + 5, kSmallText, kTextColor);
+    }
+    Dialog dialog(assets, host, lawn.background());
+    addSign(dialog, yes, lawn, Lawn::kFirstOfTwo, SignColor::turquoise, tr("Yes"));
+    addSign(dialog, no, lawn, Lawn::kSecondOfTwo, SignColor::red, tr("No"));
     for (;;) {
         const int choice = dialog.wait();
         if (choice == yes || choice == no || choice == Dialog::kCancel) {
@@ -176,9 +205,9 @@ bool showUpdate(const Assets& assets, Host& host, const Updates& updates,
         return false;
     }
     const bool possible = updates.updater != nullptr && updates.updater->canInstall(*release);
-    Lawn lawn(assets, fill(tr("Version %s is available"), release->version.text()),
-              {possible ? tr("The game will start again once it is installed.")
-                        : tr("It has to be installed from its web page.")});
+    Lawn lawn(assets, fill(tr("Version %s is available"), release->version.text()));
+    writeLines(lawn, {possible ? tr("The game will start again once it is installed.")
+                               : tr("It has to be installed from its web page.")});
     Dialog dialog(assets, host, lawn.background());
     dialog.setBackdrop(backdrop);
     if (possible) {

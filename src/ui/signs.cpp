@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 namespace minigolf::ui {
@@ -21,6 +22,7 @@ constexpr Color kCrimson{156, 0, 24};
 constexpr Color kBlack{8, 8, 8};
 constexpr Color kWhite{250, 250, 250};
 constexpr Color kYellow{255, 231, 66};
+constexpr Color kDarkGrass{0, 33, 8};  // Of the shadows on the lawn.
 
 Color mix(const Color& from, const Color& to, float amount) {
     const auto channel = [amount](std::uint8_t a, std::uint8_t b) {
@@ -293,8 +295,31 @@ constexpr Rect kBulbPart{2, 0, 48, 46};
 
 // The switch and its two words, in the picture of the announcer.
 constexpr Rect kSwitchPart{17, 25, 101, 22};
+constexpr Rect kSwitchOnly{48, 25, 38, 22};
+
+// How much a point of that picture hides the board behind the switch, whose
+// colors go from one to the other.
+float switchCover(const Color& color) {
+    constexpr std::array<float, 3> kFrom = {196, 176, 128};
+    constexpr std::array<float, 3> kAlong = {30, 34, 20};
+    const std::array<float, 3> offset = {static_cast<float>(color.red) - kFrom[0],
+                                         static_cast<float>(color.green) - kFrom[1],
+                                         static_cast<float>(color.blue) - kFrom[2]};
+    float place = 0;
+    float length = 0;
+    for (std::size_t index = 0; index < 3; ++index) {
+        place += offset[index] * kAlong[index];
+        length += kAlong[index] * kAlong[index];
+    }
+    place = std::clamp(place / length, 0.0F, 1.0F);
+    const float distance =
+        std::hypot(offset[0] - place * kAlong[0], offset[1] - place * kAlong[1],
+                   offset[2] - place * kAlong[2]);
+    return ramp(distance - 14, 28);
+}
 
 constexpr int kLabelSize = 14;
+constexpr int kLabelGap = 16;  // Before a switch on the grass.
 constexpr int kPlateWidth = 112;
 constexpr float kPlateHalf = 9;  // Of its height.
 
@@ -411,6 +436,53 @@ IndexedImage makeButton(const IndexedImage& behind, const Rect& area, const Pain
     return result;
 }
 
+// Cuts a text between its words.
+std::vector<std::string> cutLines(const engine::TrueTypeFont& font, const std::string& text,
+                                  int size, float width) {
+    std::vector<std::string> lines(1);
+    for (std::size_t start = 0; start < text.size();) {
+        const std::size_t end = std::min(text.find(' ', start), text.size());
+        const std::string word = text.substr(start, end - start);
+        std::string& line = lines.back();
+        if (line.empty() || widthOf(font, line + ' ' + word, size) <= width) {
+            line += (line.empty() ? "" : " ") + word;
+        } else {
+            lines.push_back(word);
+        }
+        start = end + 1;
+    }
+    return lines;
+}
+
+// The window of the names, without what is written and laid on it.
+IndexedImage emptyLawn(const Assets& assets) {
+    IndexedImage result = part(assets.image("SIBACK2"), {0, 0, Lawn::kWidth, Lawn::kHeight});
+    // The balls are not there when their color is taken.
+    constexpr std::array<const char*, 4> kBalls = {"SIRED", "SIBLUE", "SIYELLOW", "SIWHITE"};
+    constexpr std::array<int, 4> kPlaces = {92, 175, 257, 339};
+    constexpr int kSide = Lawn::kBallSide;
+    for (std::size_t index = 0; index < kBalls.size(); ++index) {
+        copy(assets.image(kBalls[index]), {disabled * kSide, 0, kSide, kSide}, result,
+             kPlaces[index], Lawn::kBallTop);
+    }
+    // Nothing covers the sky at its right edge.
+    constexpr int kEdge = 4;
+    const IndexedImage original = result;
+    for (int y = 0; y < Lawn::kBallTop; ++y) {
+        Color sky = colorOf(original, Lawn::kWidth - 1, y);
+        int count = 1;
+        for (int row = std::max(y - 2, 0); row <= std::min(y + 2, Lawn::kBallTop - 1); ++row) {
+            for (int x = Lawn::kWidth - kEdge; x < Lawn::kWidth; ++x) {
+                sky = mix(sky, colorOf(original, x, row), 1.0F / static_cast<float>(++count));
+            }
+        }
+        for (int x = 0; x < Lawn::kWidth; ++x) {
+            at(result, x, y) = sky;
+        }
+    }
+    return result;
+}
+
 void label(IndexedImage& image, const engine::TrueTypeFont& font, const std::string& text,
            float width, int state) {
     const bool focused = state == withFocus || state == downWithFocus;
@@ -468,38 +540,57 @@ IndexedImage paintUpdateSign(const Assets& assets, const std::string& text) {
     });
 }
 
-// The window of the names, without what is written and laid on it.
-Lawn::Lawn(const Assets& assets, const std::string& title, const std::vector<std::string>& lines)
-    : assets_(assets), background_(part(assets.image("SIBACK2"), {0, 0, kWidth, kHeight})) {
-    // The balls are not there when their color is taken.
-    constexpr std::array<const char*, 4> kBalls = {"SIRED", "SIBLUE", "SIYELLOW", "SIWHITE"};
-    constexpr std::array<int, 4> kPlaces = {92, 175, 257, 339};
-    for (std::size_t index = 0; index < kBalls.size(); ++index) {
-        copy(assets.image(kBalls[index]), {disabled * kBallSide, 0, kBallSide, kBallSide},
-             background_, kPlaces[index], kBallTop);
-    }
-    // Nothing covers the sky at its right edge.
-    constexpr int kEdge = 4;
-    const IndexedImage original = background_;
-    for (int y = 0; y < kBallTop; ++y) {
-        Color sky = colorOf(original, kWidth - 1, y);
-        int count = 1;
-        for (int row = std::max(y - 2, 0); row <= std::min(y + 2, kBallTop - 1); ++row) {
-            for (int x = kWidth - kEdge; x < kWidth; ++x) {
-                sky = mix(sky, colorOf(original, x, row), 1.0F / static_cast<float>(++count));
-            }
+Lawn::Lawn(const Assets& assets, const std::string& title, int sky, int grass)
+    : assets_(assets), sky_(sky), background_(blank(kWidth, kHeight + sky + grass)) {
+    const IndexedImage scenery = emptyLawn(assets);
+    constexpr int kPlainSky = 120;     // This row can be repeated,
+    constexpr int kPlainGrass = 229;   // and those from this one, below the hole.
+    constexpr int kGrassRows = kHeight - 1 - kPlainGrass;
+    for (int y = 0; y < background_.height; ++y) {
+        int row = y < kPlainSky ? y : std::max(y - sky, kPlainSky);
+        if (row >= kHeight) {  // Up and down again, so that the rows follow each other.
+            const int step = (row - kHeight + 1) % (2 * kGrassRows);
+            row = kPlainGrass + std::abs(kGrassRows - step);
         }
-        for (int x = 0; x < kWidth; ++x) {
-            at(background_, x, y) = sky;
-        }
+        copy(scenery, {0, row, kWidth, 1}, background_, 0, y);
     }
-    constexpr float kMiddle = kWidth / 2.0F;
-    letter(background_, assets.signFont(), capitals(title), {kMiddle, 36, 28, kWidth - 40}, kBlack);
-    float y = 78;
+    letter(background_, assets.signFont(), capitals(title), {kWidth / 2.0F, 36, 28, kWidth - 40},
+           kBlack);
+}
+
+int Lawn::write(const std::string& text, int left, int right, int top, int size,
+                const Color& color) {
+    const engine::TrueTypeFont& font = assets_.signFont();
+    const int height = size + 5;
+    // As narrow as the same number of lines allows, not to leave a word alone.
+    auto width = static_cast<float>(right - left);
+    std::vector<std::string> lines = cutLines(font, text, size, width);
+    for (;;) {
+        constexpr float kStep = 8;
+        std::vector<std::string> narrower = cutLines(font, text, size, width - kStep);
+        const bool fits = std::all_of(narrower.begin(), narrower.end(), [&](const auto& line) {
+            return widthOf(font, line, size) <= width - kStep;
+        });
+        if (!fits || narrower.size() > lines.size()) {
+            break;
+        }
+        lines = std::move(narrower);
+        width -= kStep;
+    }
     for (const std::string& line : lines) {
-        letter(background_, assets.signFont(), line, {kMiddle, y, 17, kWidth - 40}, kNavy);
-        y += 25;
+        letter(background_, font, line,
+               {static_cast<float>(left + right) / 2, static_cast<float>(top + height / 2), size,
+                static_cast<float>(right - left)},
+               color);
+        top += height;
     }
+    return top;
+}
+
+void Lawn::writeOnGrass(const std::string& text, int middle, int size) {
+    const Lettering place{kWidth / 2.0F, static_cast<float>(middle), size, kWidth - 40};
+    letter(background_, assets_.signFont(), text, place, kDarkGrass, 1, 1);
+    letter(background_, assets_.signFont(), text, place, kWhite);
 }
 
 const IndexedImage& Lawn::sign(const Rect& area, SignColor color, const std::string& text,
@@ -525,10 +616,60 @@ const IndexedImage& Lawn::sign(const Rect& area, SignColor color, const std::str
     return signs_.back();
 }
 
+Rect Lawn::switchArea(const SwitchTexts& texts, int top) const {
+    const auto width = [this](const std::string& text) {
+        return static_cast<int>(std::ceil(widthOf(assets_.signFont(), text, kLabelSize)));
+    };
+    const int whole = std::min(width(texts.label) + kLabelGap + width(capitals(texts.on)) +
+                                   kSwitchOnly.width + width(capitals(texts.off)) + 6,
+                               kWidth - 20);
+    return {(kWidth - whole) / 2, top, whole, kSwitchOnly.height};
+}
+
+const IndexedImage& Lawn::switchRow(const Rect& area, const SwitchTexts& texts) {
+    const IndexedImage& original = assets_.image("PRANNOUNCER");
+    const engine::TrueTypeFont& font = assets_.signFont();
+    const int width = original.width / kStates;
+    signs_.push_back(makeButton(background_, area, [&](IndexedImage& picture, int state) {
+        const Color words = state == withFocus || state == downWithFocus ? kYellow : kWhite;
+        const std::string on = capitals(texts.on);
+        const std::string off = capitals(texts.off);
+        // From the right: a word, the switch, the other word, then the label.
+        float right = static_cast<float>(area.width) - 2;
+        const auto write = [&](const std::string& text, float room) {
+            const Lettering place{right, static_cast<float>(area.height) / 2 - 2, kLabelSize, room,
+                                  Align::right};
+            letter(picture, font, text, place, kDarkGrass, 1, 1);
+            letter(picture, font, text, place, words);
+            right -= std::min(widthOf(font, text, kLabelSize), room);
+        };
+        write(off, right);
+        const int left = static_cast<int>(right) - kSwitchOnly.width;
+        for (int y = 0; y < kSwitchOnly.height; ++y) {
+            for (int x = 0; x < kSwitchOnly.width; ++x) {
+                Color color = colorOf(original, state * width + kSwitchOnly.x + x,
+                                      kSwitchOnly.y + y);
+                float amount = switchCover(color);
+                if (color.red > color.blue + 40) {  // Its shadow on the board.
+                    color = kDarkGrass;
+                    amount *= 0.6F;
+                }
+                Color& pixel = at(picture, left + x, y);
+                pixel = mix(pixel, color, amount);
+            }
+        }
+        right = static_cast<float>(left);
+        write(on, right);
+        right -= kLabelGap;
+        write(texts.label, right);
+    }));
+    return signs_.back();
+}
+
 // The ball and its shadow are what the picture of an empty place does not have.
 IndexedImage Lawn::ball(int left) const {
     const IndexedImage& original = assets_.image("SIWHITE");
-    IndexedImage result = part(background_, {left, kBallTop, kBallSide, kBallSide});
+    IndexedImage result = part(background_, moved({left, kBallTop, kBallSide, kBallSide}));
     for (int y = 0; y < kBallSide; ++y) {
         for (int x = 0; x < kBallSide; ++x) {
             const Color color = colorOf(original, x, y);
@@ -688,24 +829,7 @@ const IndexedImage& EnhancementsBoard::switchRow(const Rect& area, const std::st
             for (int x = 0; x < kSwitchPart.width; ++x) {
                 const Color color = colorOf(original, state * width + kSwitchPart.x + x,
                                             kSwitchPart.y + y);
-                // Without the board behind it, whose colors go from one to the other.
-                constexpr std::array<float, 3> kFrom = {196, 176, 128};
-                constexpr std::array<float, 3> kAlong = {30, 34, 20};
-                const std::array<float, 3> offset = {static_cast<float>(color.red) - kFrom[0],
-                                                     static_cast<float>(color.green) - kFrom[1],
-                                                     static_cast<float>(color.blue) - kFrom[2]};
-                float place = 0;
-                float length = 0;
-                for (std::size_t index = 0; index < 3; ++index) {
-                    place += offset[index] * kAlong[index];
-                    length += kAlong[index] * kAlong[index];
-                }
-                place = std::clamp(place / length, 0.0F, 1.0F);
-                const float distance =
-                    std::hypot(offset[0] - place * kAlong[0], offset[1] - place * kAlong[1],
-                               offset[2] - place * kAlong[2]);
-                const float amount =
-                    ramp(distance - 14, 28) * (state == disabled ? 0.4F : 1.0F);
+                const float amount = switchCover(color) * (state == disabled ? 0.4F : 1.0F);
                 Color& pixel = at(picture, left + x, top + y);
                 pixel = mix(pixel, color, amount);
             }

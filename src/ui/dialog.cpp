@@ -24,7 +24,6 @@ constexpr std::uint32_t kNextTipDelay = 500;
 constexpr int kTipFontSize = 12;
 constexpr int kCaptionHeight = 19;
 constexpr int kCaptionFontSize = 14;
-constexpr int kParagraphLine = 17;
 
 constexpr Color kBlack{0, 0, 0};
 constexpr Color kWhite{255, 255, 255};
@@ -76,18 +75,6 @@ Dialog::Dialog(const Assets& assets, Host& host, std::uint32_t id, int width, in
         }
         slots_.push_back(std::move(added));
     }
-    host_.pointerPosition(pointerX_, pointerY_);
-}
-
-Dialog::Dialog(const Assets& assets, Host& host, const std::string& caption, int width,
-               int height, const Dialog* below)
-    : assets_(assets),
-      host_(host),
-      below_(below),
-      area_{(Canvas::kWidth - width) / 2, (Canvas::kHeight - height + kCaptionHeight) / 2, width,
-            height},
-      caption_(caption),
-      ofPort_(true) {
     host_.pointerPosition(pointerX_, pointerY_);
 }
 
@@ -157,50 +144,11 @@ Control& Dialog::add(std::uint32_t id, const Rect& area, Control::Type type) {
     return slots_.back().control;
 }
 
-Control& Dialog::addButton(std::uint32_t id, const Rect& area, const std::string& text) {
-    Control& control = add(id, area, Control::Type::button);
-    control.text = text;
-    return control;
-}
-
-Control& Dialog::addCheck(std::uint32_t id, const Rect& area, const std::string& text) {
-    Control& control = add(id, area, Control::Type::check);
-    control.text = text;
-    return control;
-}
-
 Control& Dialog::addPicture(std::uint32_t id, const Rect& area, const IndexedImage& image,
                             Control::Type type) {
     Control& control = add(id, area, type);
     control.image = &image;
     return control;
-}
-
-void Dialog::addParagraph(const Rect& area, const std::string& text, Align align) {
-    std::vector<std::string> lines(1);
-    const auto fits = [&](const std::string& line) {
-        return assets_.font().width(line, kCaptionFontSize) <= area.width;
-    };
-    for (std::size_t start = 0; start < text.size();) {
-        const std::size_t end = std::min(text.find_first_of(" \n", start), text.size());
-        const std::string word = text.substr(start, end - start);
-        std::string& line = lines.back();
-        if (line.empty() || fits(line + ' ' + word)) {
-            line += (line.empty() ? "" : " ") + word;
-        } else {
-            lines.push_back(word);
-        }
-        if (end < text.size() && text[end] == '\n') {
-            lines.emplace_back();
-        }
-        start = end + 1;
-    }
-    int y = area.y;
-    for (const std::string& line : lines) {
-        addText({area.x, y, area.width, kParagraphLine}, align, line);
-        slots_.back().control.fontSize = kCaptionFontSize;
-        y += kParagraphLine;
-    }
 }
 
 void Dialog::placeImage(std::uint32_t id, const Rect& area, const IndexedImage* image) {
@@ -661,42 +609,12 @@ void Dialog::drawPlainButton(Canvas& canvas, const Control& control, const Rect&
         drawRaised(canvas, inside);
     }
     // The original dialogs do not gray the button that the port cannot offer.
-    canvas.text(assets_.font(), kCaptionFontSize,
-                ofPort_ && !control.enabled ? kShadow : kBlack, inside, Align::center,
-                control.text);
-}
-
-void Dialog::drawPlainCheck(Canvas& canvas, const Control& control, const Rect& area) const {
-    constexpr int kSide = 13;
-    const Rect box{area.x, area.y + (area.height - kSide) / 2, kSide, kSide};
-    canvas.fill(box, control.enabled ? kWhite : kFace);
-    canvas.frame(box, kShadow, kWhite);
-    canvas.frame({box.x + 1, box.y + 1, kSide - 2, kSide - 2}, kBlack, kFace);
-    const Color color = control.enabled ? kBlack : kShadow;
-    if (control.checked) {
-        for (int step = 0; step < 7; ++step) {
-            const int y = step < 3 ? step + 5 : 9 - step;
-            canvas.fill({box.x + 3 + step, box.y + y, 1, 3}, color);
-        }
-    }
-    const Rect label{box.x + kSide + 6, area.y, area.width - kSide - 6, area.height};
-    canvas.text(assets_.font(), kCaptionFontSize, color, label, Align::left, control.text);
-    if (control.id == focus_) {
-        const int width = assets_.font().width(control.text, kCaptionFontSize);
-        for (int x = -2; x < width + 2; x += 2) {  // Dotted, like in Windows.
-            canvas.fill({label.x + x, label.y, 1, 1}, kBlack);
-            canvas.fill({label.x + x, label.y + label.height - 1, 1, 1}, kBlack);
-        }
-    }
+    canvas.text(assets_.font(), kCaptionFontSize, kBlack, inside, Align::center, control.text);
 }
 
 void Dialog::drawButton(Canvas& canvas, const Control& control, const Rect& area) const {
     if (control.image == nullptr) {
-        if (control.type == Control::Type::check) {
-            drawPlainCheck(canvas, control, area);
-        } else {
-            drawPlainButton(canvas, control, area);
-        }
+        drawPlainButton(canvas, control, area);
         return;
     }
     enum State { normal, disabled, withFocus, down, downWithFocus };

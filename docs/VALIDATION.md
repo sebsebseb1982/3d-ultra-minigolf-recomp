@@ -88,6 +88,8 @@ console. Les pistes audio du CD ne sont pas jouées, comme en anglais.
   faux affichage et un faux GitHub ; installation, annulation, archive abîmée, page web et
   report essayés. Sans mise à jour, le menu principal est identique au pixel près. Pas
   essayé avec cette présentation : le vrai GitHub et la manette.
+- Questions du premier lancement (version, mises à jour) : regardées dans les cinq langues ;
+  souris et clavier essayés par des scripts, mais pas la manette.
 - Langues : menus relus en français et en allemand sur des captures. L'allemand,
   l'espagnol et l'italien n'ont pas été relus par des personnes dont c'est la langue.
 
