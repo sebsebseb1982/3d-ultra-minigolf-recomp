@@ -58,9 +58,10 @@ table de pas ont été comparées aux uint16 de l'EXE à `0x58708` et correspond
 exactement (SHA-256 de la table : `98d29d10eef87b44f37e4e6a0410e9f3db98eaf56579d1189c7e3317e63bc3f3`).
 Les 45 WAX de `main.rbx` correspondent à un décodeur indépendant sur 2 886 894
 échantillons. Les 10 `ckID` inhabituels sont des avertissements, pas des
-corruptions automatiques. `WINDMILL.014` déclare deux canaux et nécessite une
-revue spécifique ; l'entrelacement multicanal et la comparaison SoX externe ne
-sont pas validés.
+corruptions automatiques. `WINDMILL.014` (la porte du moulin) est le seul à
+déclarer deux canaux : `FUN_004313d0` le décode comme un flux unique, dont les
+échantillons vont tour à tour à gauche et à droite. La comparaison SoX externe
+n'est pas faite.
 
 ## BMX-like
 

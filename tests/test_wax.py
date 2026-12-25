@@ -283,8 +283,8 @@ class ParserTests(unittest.TestCase):
         self.assertTrue(any("Multichannel" in warning for warning in parsed.warnings))
         parameters, frames = read_wav(wax_to_wav(parsed))
         self.assertEqual(parameters, (2, 2, 22050, 2, "NONE"))
-        # Documented round-robin assumption: low/high codes alternate channels.
-        self.assertEqual(struct.unpack("<4h", frames), (13, 2, 43, 15))
+        # A single stream, as in the original: the samples alternate channels.
+        self.assertEqual(struct.unpack("<4h", frames), (13, 19, 45, 103))
 
     def test_adpcm_suspect_metadata_does_not_control_output(self) -> None:
         parsed = parse_wax(

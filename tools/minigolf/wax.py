@@ -4,10 +4,9 @@ The ADPCM decoder implements the documented Sierra variant: zero initial
 predictor/index, low nibble before high nibble, and the combined SoX delta
 expression.  Its 89-entry step table is checked against the v1.1 EXE, and real
 mono files are compared with a separate decoder using the table extracted from
-that EXE.  This is not independent SoX/RBXIT validation.  In particular, the
-round-robin nibble/channel layout used for multichannel ADPCM remains an
-explicit, unverified assumption; every multichannel file therefore carries a
-review warning.
+that EXE.  This is not independent SoX/RBXIT validation.  As in FUN_004313d0
+of the v1.1 EXE, a multichannel file holds a single ADPCM stream whose decoded
+samples belong to each channel in turn.
 
 No input file is ever rewritten.  The command-line converter requires an
 explicit output and refuses to replace an existing file unless --overwrite is
@@ -208,8 +207,8 @@ def parse_wax(
         warnings.append(f"Unexpected ckID {ck_id!r} (expected b'da'); manual review recommended")
     if channels != 1:
         warnings.append(
-            f"Multichannel WAX ({channels} channels): channel order and ADPCM "
-            "nibble/state interleaving are unverified; review output against SoX"
+            f"Multichannel WAX ({channels} channels): decoded as a single stream of "
+            "interleaved samples, like the original game"
         )
     if format_tag != 1:
         warnings.append(f"Unexpected WAX format tag {format_tag}; manual review recommended")
@@ -301,10 +300,8 @@ def decode_adpcm(
 ) -> bytes:
     """Decode Sierra ADPCM nibbles to interleaved signed little-endian PCM16.
 
-    Each channel starts with independent zero predictor/index state.  Codes are
-    consumed low nibble then high nibble and assigned round-robin to channels.
-    That multichannel layout is a documented assumption requiring SoX comparison,
-    not a claim of bit-exact fidelity.
+    Codes are consumed low nibble then high nibble.  All channels share one
+    predictor/index state, as in FUN_004313d0 of the v1.1 EXE.
     """
     _validate_limit(max_output_size, "max_output_size")
     _validate_channels(channels, max_channels)
@@ -323,17 +320,13 @@ def decode_adpcm(
 
     data = bytes(payload)
     decoded = bytearray(output_size)
-    states = [AdpcmDecoder() for _ in range(channels)]
-    channel = 0
+    state = AdpcmDecoder()
     offset = 0
     for byte in data:
         for code in (byte & 0x0F, byte >> 4):
-            sample = states[channel].decode(code)
+            sample = state.decode(code)
             struct.pack_into("<h", decoded, offset, sample)
             offset += 2
-            channel += 1
-            if channel == channels:
-                channel = 0
     return bytes(decoded)
 
 
