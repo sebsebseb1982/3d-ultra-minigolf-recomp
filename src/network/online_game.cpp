@@ -290,6 +290,7 @@ std::uint32_t OnlineGame::play(Frame& frame, bool replayed) {
     // What only changes the picture stays that of this computer.
     game::Settings settings = settings_;
     settings.sameSounds = true;
+    settings.freeHeldBalls = true;
     settings.targeting = frame.targeting ? 1 : 0;
     settings.preciseAim = frame.preciseAim;
     settings.players.fill({frame.powerBar, frame.barControl, frame.aimLine});

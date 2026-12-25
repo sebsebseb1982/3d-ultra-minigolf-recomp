@@ -50,6 +50,7 @@ public:
         cs_ = files.read(".CS");
         mod_ = files.read(".MOD");
         settings_.preciseAim = true;  // As in the enhanced version.
+        settings_.freeHeldBalls = true;
     }
 
     std::unique_ptr<game::Rehearsal> makeRehearsal() const {

@@ -142,6 +142,7 @@ In both versions:
 - **Text:** same fonts, but the letters are drawn and smoothed by the project, not by Windows. The menu bar and the "About" box use the game's font instead of the system's.
 - **Quick game** (French version): never enters the best scores. In the original, it could after another game, in the list of that game.
 - **Loading:** the progress bar of the scoreboard is simulated, as loading is almost instant.
+- **Jungle:** the door can close on the ball and hold it between its two leaves. As far as its code shows, no shot moves the ball any more in the original; the enhanced version lets it leave.
 - **The Incredible Machine:** in our simulations, the ball may get stuck on a conveyor belt. The original code seems to do the same, without proof.
 
 As the original is never run, faithfulness relies on reading its code and on comparisons with `PUTTING.AVI`, a film of the real game. See [docs/VALIDATION.md](docs/VALIDATION.md) (in French) for what was checked and how.

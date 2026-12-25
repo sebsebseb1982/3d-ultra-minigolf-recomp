@@ -138,6 +138,9 @@ struct Settings {
     std::array<PlayerSettings, kMaximumPlayers + 1> players;
     bool longAimLine = false;  // Port addition, like the next one.
     bool preciseAim = false;   // Else the putter turns by steps of up to 3 degrees.
+    // Frees a ball held by several moving objects, such as the two leaves of the
+    // door of Jungle (port addition). In the original, no shot moves it any more.
+    bool freeHeldBalls = false;
     // Scripts wait for the end of the sounds that were really played, which
     // depends on the volume and on the sound card. With this, they wait for all
     // of them, so that the course does the same on several computers.
@@ -324,6 +327,7 @@ private:
     bool startRolling(Ball& ball);
     static bool bounces(const Ball& ball);
     bool bounce(Ball& ball);
+    std::vector<std::uint32_t> objectsHolding(const Ball& ball);
     void roll(Ball& ball);
     void moveBall(Ball& ball);
     bool collideBalls(Ball& first, Ball& second);

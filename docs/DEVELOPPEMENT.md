@@ -119,6 +119,11 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
   L'original vise un point à 25 pixels de la balle, arrondi au pixel : le club et le
   coup tournent par crans, jusqu'à 3,3°. L'ajout garde les décimales, y compris celles
   de la souris dans une fenêtre agrandie (`Mouse::offsetX`) et du stick de la manette.
+- **Balle retenue par des objets mobiles** (`Settings::freeHeldBalls`, `Simulation::bounce`).
+  L'original dégage une balle prise dans un objet mobile en ignorant cet objet, un seul à
+  la fois. Entre les deux battants de la porte de *Jungle*, qui s'arrête après le premier
+  coup, la balle ne peut donc plus partir. L'ajout les ignore tous, mais seulement quand
+  les essais de l'original ont échoué. Il n'a pas d'interrupteur.
 - **Musique du CD** (`src/engine/cd_music.cpp`). L'original demande au lecteur la piste
   de sa table (`0x4578d8`, `0x44c6c0` en français), et ne joue le MIDI que si elle manque.
   Le portage lit la piste dans une image `.cue`/`.bin` du dossier des données et la garde

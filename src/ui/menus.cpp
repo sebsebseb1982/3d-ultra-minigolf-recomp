@@ -645,9 +645,11 @@ std::optional<Menus::Screen> Menus::showPreferences(const game::Configuration& b
                 // The enhancements are kept, from here or from the menu bar.
                 const bool longAimLine = settings.longAimLine;
                 const bool preciseAim = settings.preciseAim;
+                const bool freeHeldBalls = settings.freeHeldBalls;
                 now = before;
                 settings.longAimLine = longAimLine;
                 settings.preciseAim = preciseAim;
+                settings.freeHeldBalls = freeHeldBalls;
                 host_.applyPreferences(now);
                 return Screen::main;
             }

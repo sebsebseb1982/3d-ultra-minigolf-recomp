@@ -308,9 +308,11 @@ private:
         }
         configuration_.settings.longAimLine = used.longAimLine;
         configuration_.settings.preciseAim = used.preciseAim;
+        configuration_.settings.freeHeldBalls = used.enhanced();
         if (session_ != nullptr) {
             session_->settings().longAimLine = used.longAimLine;
             session_->settings().preciseAim = used.preciseAim;
+            session_->settings().freeHeldBalls = used.enhanced();
             if (online_ == nullptr) {  // Else all the computers do the same.
                 session_->match().setQuickTransitions(used.quickTransitions);
             }
