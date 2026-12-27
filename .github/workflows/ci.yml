@@ -130,8 +130,8 @@ jobs:
       - run: python -m json.tool tools/portmaster/port/port.json > /dev/null
       - name: Package
         run: |
-          python tools/portmaster/package.py --allow-wip
-          mv dist/3d-ultra-minigolf-wip.zip "dist/3d-ultra-minigolf-${VERSION}-portmaster-aarch64-wip.zip"
+          python tools/portmaster/package.py
+          mv dist/3d-ultra-minigolf.zip "dist/3d-ultra-minigolf-${VERSION}-portmaster-aarch64.zip"
       - uses: actions/upload-artifact@v6
         with:
           name: package-portmaster-aarch64

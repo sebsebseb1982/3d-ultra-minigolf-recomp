@@ -8,7 +8,7 @@
 | --- | --- |
 | `package-windows-x64` | `.zip`: `minigolf.exe`, `minigolf-data.exe` and `languages/`, static SDL2 |
 | `package-linux-x64` | `.tar.gz`: `minigolf`, `minigolf-data` and `languages/`, system SDL2 |
-| `package-portmaster-aarch64` | PortMaster `.zip`, WIP: not tried on a console |
+| `package-portmaster-aarch64` | PortMaster `.zip`: `minigolf`, `minigolf-data`, launcher and `languages/`, system SDL2 |
 | `portmaster-elf-reports` | ELF inspection reports |
 
 Outside releases, the version is `dev-<commit>`. The Windows binary requires the *Visual C++ Redistributable* 2015-2022 x64. The Linux binary is built on Ubuntu 22.04 and requires `libsdl2-2.0-0`.

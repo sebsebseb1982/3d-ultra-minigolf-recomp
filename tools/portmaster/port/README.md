@@ -1,12 +1,12 @@
-# 3D Ultra Minigolf — PortMaster (experimental)
+# 3D Ultra Minigolf — PortMaster
 
 A reconstruction of the engine of *3D Ultra Minigolf* (1997). The whole game
-can be played alone or with up to four players sharing the console. **It has not
-been tested on a console yet.** No original code, image, sound or other game
+can be played alone or with up to four players sharing the console. It has been
+played on a console with muOS; other firmware has not been tried yet. No original code, image, sound or other game
 data is included: you need your own copy of the game, either the English one
 updated to version 1.1 or the French one (version 1.0).
 
-## Install on RG40XX H (manual)
+## Install by hand
 
 1. Copy `3D Ultra Minigolf.sh` to `ROMS/Ports/` and the whole
    `3d-ultra-minigolf/` directory to `ports/` on the same SD card. On muOS these
@@ -52,7 +52,7 @@ python -m pip install -r tools/requirements-portmaster.txt
 python tools/portmaster/build.py
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf-data --require-stripped
-python tools/portmaster/package.py --allow-wip
+python tools/portmaster/package.py
 ```
 
 The build targets `aarch64-linux-gnu.2.28` and compiles against SDL 2.0.12
@@ -65,6 +65,4 @@ pass `--allow-symbols` to `package.py`.
 `build-info.json` is required and its binary hashes are verified before
 packaging. The ZIP includes the exact Zig/libc++/libc++abi/libunwind license
 texts and `licenses/RUNTIME-NOTICE.txt` for the static C++ runtime. The device
-must provide a compatible SDL2 and glibc. Actual firmware, GPU,
-audio, controller, performance, and save-data testing on the RG40XX H remains
-required.
+must provide a compatible SDL2 and glibc.

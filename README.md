@@ -10,7 +10,7 @@ At its first start, the game asks whether to play the **original** version or th
 | --- | --- |
 | Windows x64 | Playable from start to finish |
 | Linux x64 | Built and passes the automated tests, **not played yet** |
-| PortMaster aarch64 (RG40XX H…) | Built, **not tried on a console yet** |
+| PortMaster aarch64 | Played on a console with muOS; other firmware not tried yet |
 
 This repository contains **no game files**: you need your own copy of the original game, in one of the [supported versions](#supported-versions).
 
@@ -44,7 +44,7 @@ Download the latest release from the [Releases](https://github.com/sebsebseb1982
 
 - Windows: `3d-ultra-minigolf-X.Y.Z-windows-x64.zip` — SDL2 is built into the executable; requires the *Visual C++ Redistributable* 2015-2022 x64
 - Linux: `3d-ultra-minigolf-X.Y.Z-linux-x64.tar.gz` — requires SDL2: `sudo apt install libsdl2-2.0-0` (or your distribution's equivalent)
-- aarch64 handhelds (PortMaster): `3d-ultra-minigolf-X.Y.Z-portmaster-aarch64-wip.zip` — experimental, see [`tools/portmaster/port/README.md`](tools/portmaster/port/README.md)
+- aarch64 handhelds (PortMaster): `3d-ultra-minigolf-X.Y.Z-portmaster-aarch64.zip` — see [`tools/portmaster/port/README.md`](tools/portmaster/port/README.md)
 
 Checksums are in `SHA256SUMS`.
 
@@ -149,7 +149,7 @@ As the original is never run, faithfulness relies on reading its code and on com
 
 ## Still to do
 
-- Try the game on an RG40XX H: controller, sound, speed, saved settings.
+- Try the game on handhelds with other firmware than muOS.
 - Play it on Linux.
 - Play a network game between separate computers: so far, it was only tried with several copies on one computer.
 - Listen closely to the music and sounds.

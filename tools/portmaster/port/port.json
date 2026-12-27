@@ -4,14 +4,14 @@
   "items": ["3D Ultra Minigolf.sh", "3d-ultra-minigolf"],
   "items_opt": null,
   "attr": {
-    "title": "3D Ultra Minigolf (experimental)",
-    "porter": "local-wip",
-    "desc": "Play the 18 holes of 3D Ultra Minigolf, a 1997 minigolf game by Dynamix, alone or with up to four players on the same console. This is a reconstruction of its engine, not tested on a console yet. The help file is not supported.",
+    "title": "3D Ultra Minigolf",
+    "porter": "sebsebseb1982",
+    "desc": "Play the 18 holes of 3D Ultra Minigolf, a 1997 minigolf game by Dynamix, alone or with up to four players on the same console. This is a reconstruction of its engine. The help file is not supported.",
     "inst": "Copy your own files of the game (English 1.1 or French 1.0) to ports/3d-ultra-minigolf/data. Sticks: pointer, A: click, X: right click, B or Start: options.",
     "genres": ["sports"],
     "image": {},
     "rtr": false,
-    "exp": true,
+    "exp": false,
     "runtime": null,
     "reqs": [],
     "arch": ["aarch64"]
