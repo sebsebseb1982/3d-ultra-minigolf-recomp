@@ -17,7 +17,7 @@ constexpr const char* kStagingDir = ".update";
 constexpr const char* kBackupList = ".update-backup.txt";
 constexpr std::uint64_t kMaxPackage = 128u << 20;  // bytes, the archive as downloaded
 // The game's executable in a release's archive (.github/workflows/release.yml).
-constexpr std::string_view kPackageExeNames[] = {"minigolf.exe", "minigolf"};
+constexpr std::string_view kPackageExeNames[] = {"minigolf.exe", "minigolf", "minigolf.aarch64"};
 
 bool endsWith(std::string_view text, std::string_view end) {
     // Not substr() == end: inlined into pickArchive, GCC 11 loses the size check and warns of a
@@ -136,6 +136,8 @@ const char* platformArchiveSuffix() {
     return "-windows-x64.zip";
 #elif defined(__linux__) && defined(__x86_64__)
     return "-linux-x64.tar.gz";
+#elif defined(__linux__) && defined(__aarch64__)
+    return "-portmaster-aarch64.zip";
 #else
     return nullptr;
 #endif
@@ -201,7 +203,7 @@ std::optional<std::string> installPath(std::string_view archivePath) {
         }
     }
     // The first part is the folder of the package.
-    if (parts.size() < 2 || parts[1] == "data") return std::nullopt;
+    if (parts.size() < 2 || parts[1] == "data" || parts[1] == "conf") return std::nullopt;
     std::string rel = parts[1];
     for (std::size_t i = 2; i < parts.size(); ++i) rel += "/" + parts[i];
     return rel;

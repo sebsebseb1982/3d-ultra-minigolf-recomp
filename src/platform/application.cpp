@@ -259,7 +259,7 @@ private:
             }
         }
         if (options.offline || scripted_ || suffix == nullptr) {
-            return;  // PortMaster updates its own programs.
+            return;
         }
         checker_.emplace([](const std::string& url) { return httpGet(url); }, options.version);
         updates_.checker = &*checker_;

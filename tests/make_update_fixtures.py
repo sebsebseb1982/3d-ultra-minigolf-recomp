@@ -19,6 +19,19 @@ FILES = [  # (path, content, mode, method)
     ("pkg/minigolf-data.exe", exe("NEWEDITOR"), 0o755, "deflate"),
 ]
 
+# The layout of tools/portmaster/package.py: files beside the folder, no entry for folders.
+PORTMASTER_FILES = [
+    ("3D Ultra Minigolf.sh", b"#!/bin/bash\n", 0o755, "deflate"),
+    ("3d-ultra-minigolf/SHA256SUMS", b"sums 2\n", 0o644, "deflate"),
+    ("3d-ultra-minigolf/conf/MINIGOLF.INI", b"never shipped\n", 0o644, "deflate"),
+    ("3d-ultra-minigolf/data/PUT_GAME_DATA_HERE.txt", b"put the data here\n", 0o644, "deflate"),
+    ("3d-ultra-minigolf/languages/fr/port.txt", b"NEW = NOUVEAU\n", 0o644, "deflate"),
+    ("3d-ultra-minigolf/minigolf-data.aarch64", b"NEWEDITOR\n", 0o755, "deflate"),
+    ("3d-ultra-minigolf/minigolf.aarch64", b"NEWEXE\n", 0o755, "deflate"),
+    ("README.md", b"readme 2\n", 0o644, "deflate"),
+    ("port.json", b"{}\n", 0o644, "deflate"),
+]
+
 def make_zip(files, dirs=True):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -75,6 +88,8 @@ out.append("// zip, deflate and stored entries, in this order: " + ", ".join(f[0
 out.append(array("kZip", zip_bytes))
 out.append("// a zip with the path pkg/../evil.txt")
 out.append(array("kEvilZip", evil))
+out.append("// a zip with the layout of the PortMaster package")
+out.append(array("kPortMasterZip", make_zip(PORTMASTER_FILES, dirs=False)))
 out.append("// the same files as a tar.gz (ustar), and a file with a long path (prefix)")
 out.append(array("kTarGz", targz))
 out.append("// raw deflate (dynamic Huffman) of text(); the digest of the text: " + hashlib.sha256(text).hexdigest())

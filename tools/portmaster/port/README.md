@@ -21,6 +21,12 @@ updated to version 1.1 or the French one (version 1.0).
 If the files are missing or are those of another version, the launcher says so
 and `log.txt` gives the details. Settings and best scores are kept in `conf/`.
 
+## Updates
+
+If you agree, the game looks for a new version on GitHub when it starts, and can
+install it over Wi-Fi. `data/` and `conf/` are never touched. The launcher
+`3D Ultra Minigolf.sh` is not updated. If the search fails, `log.txt` says why.
+
 ## Controls
 
 | Button | Action |
