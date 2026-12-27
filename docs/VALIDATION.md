@@ -31,7 +31,7 @@ bas à droite et non en haut à gauche. Il n'a qu'une image dans les fichiers de
 version 1.1 : le film semble avoir été tourné avec d'autres données.
 
 Non vérifié : partie jouée par une personne d'un bout à l'autre, musique et sons à
-l'oreille, manette, Linux et console.
+l'oreille, manette et Linux. Pour la console, voir « Package PortMaster ».
 
 ## Version française 1.0
 
@@ -49,8 +49,7 @@ constante du jeu ne diffère. Ce n'est pas une preuve pour le reste du programme
 | Générique : 22 messages cachés | Textes lus aux adresses du programme français |
 | Anglais 1.1 inchangé | 23 captures et les simulations identiques à celles d'avant |
 
-Non vérifié : partie jouée par une personne, voix et musiques à l'oreille, Linux et
-console.
+Non vérifié : partie jouée par une personne, voix et musiques à l'oreille, Linux.
 
 ### Musique du CD
 
@@ -83,8 +82,8 @@ pistes audio.
   moments de son mouvement. 95 balles ne pouvaient plus partir (24 directions essayées) ;
   avec l'ajout, aucune. Sur 100 parties au hasard par parcours, l'ajout ne change rien
   ailleurs. Pas essayé à la main.
-- Linux x64 et ARM64 (PortMaster) : compilés sans avertissement depuis Windows, mais
-  pas exécutés.
+- Linux x64 et ARM64 (PortMaster) : compilés sans avertissement depuis Windows. Le
+  build Linux x64 n'a pas été exécuté ; pour ARM64, voir « Package PortMaster ».
 - Mise à jour : essayée contre le vrai GitHub, de « 0.1.0 » vers 0.2.0, dans un
   dossier jetable : téléchargement, somme de contrôle, remplacement, ancien programme
   gardé en `.old`, `data/` intact ; de même par ses fenêtres, avec un faux affichage. Le
@@ -165,7 +164,7 @@ pistes audio.
 | Windows x64, `build` | Compilation réussie ; **14/14 CTest** | Pas d'essai sur d'autres PC |
 | Python | **187 tests, 0 échec**, deux skips symlink Windows | Tests DLX réels ignorés si assets absents |
 | Linux x86_64, Zig | `minigolf-data`, `minigolf-core-tests`, `minigolf-resource-tests` compilés ; ELF x86-64, PT_INTERP et tous les namespaces lus, GLIBC 2.17 max | **Aucun binaire Linux exécuté** |
-| Linux AArch64, Zig | Jeu complet et `minigolf-data` compilés et strippés ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.27 max | **Aucun test sur RG40XX H** |
+| Linux AArch64, Zig | Jeu complet et `minigolf-data` compilés et strippés ; inspection par segments, PT_INTERP présent, RUNPATH vide, zéro section debug, GLIBC 2.27 max | Essayé sur une seule console, sous muOS |
 
 Dépendances AArch64 de `minigolf` : `libSDL2-2.0.so.0`, `libm.so.6`, `libc.so.6`,
 `libpthread.so.0`, `libdl.so.2`. Pas de `libstdc++`. Le stub SDL de link n'est
@@ -178,12 +177,16 @@ vrai `MAIN.RBX` avec les trois sources originales `""`, `Data\`, `MAIN.RBX` :
 
 ## Package PortMaster
 
-`dist/3d-ultra-minigolf-wip.zip` contient 20 entrées, passe `testzip()`, ne
-contient aucun asset original et est marqué WIP/`rtr: false`. Il lance le jeu ; si
-les fichiers de la version 1.1 manquent, il l'annonce et s'arrête. Il ne doit pas
-être soumis avant un essai sur console. `BUILD-INFO.json` et les licences Zig/libc++/
+`dist/3d-ultra-minigolf.zip` contient 25 entrées, passe `testzip()`, ne
+contient aucun asset original et est marqué `rtr: false`. Il lance le jeu ; si
+les fichiers du jeu manquent, il l'annonce et s'arrête. `BUILD-INFO.json` et les licences Zig/libc++/
 libc++abi/libunwind sont inclus ; les hashes du manifeste correspondent aux
 binaires du ZIP.
+
+Essai sur console, rapporté le 27 décembre 2026 : un build local fonctionne sous muOS,
+lors d'un essai global du jeu. Le modèle de la console et le commit du build n'ont pas
+été relevés ; son, réglages gardés, vitesse, jeu en réseau et musique du CD n'ont pas
+fait l'objet de vérifications séparées.
 
 ## Reproductibilité et chemins de build
 
@@ -202,8 +205,8 @@ identiques, ainsi que leurs ZIP. L'essai n'a pas été refait avec le jeu comple
 
 - Pas de runtime Linux natif disponible sur la machine (ni WSL ni Docker) ;
   seul le job CI Linux pourra confirmer l'exécution.
-- Pas de firmware/RG40XX H testé : SDL système, manette, GPU, audio,
-  performances et stockage restent à valider sur l'appareil.
+- PortMaster : essayé sous muOS seulement ; les autres firmwares et consoles restent à
+  valider.
 - Jeu en réseau d'origine (DirectPlay, SIGS) et fichier d'aide non reconstruits ; voir les différences connues
   dans `README.md`.
 - REA 7.1.0 est bloqué par Node 24.14.0, Ghidra 12.1.4 et l'absence de `javac` ;
@@ -227,5 +230,5 @@ build/Release/minigolf-data.exe scene-verify patched-game-1.1/MINIGOLF
 python tools/linux/build.py
 python tools/portmaster/build.py
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped
-python tools/portmaster/package.py --allow-wip --overwrite
+python tools/portmaster/package.py --overwrite
 ```

@@ -93,10 +93,10 @@ python tools/extract_iso.py "iso/3D Ultra MiniGolf (FR).iso" analysis/game-fr-1.
   exécutable Linux n'a été lancé sur cette machine Windows**.
 - Cross-build Zig `aarch64-linux-gnu.2.28` du jeu complet réussi : SDL2 du
   système (2.0.12 ou plus), GLIBC 2.27 au maximum, binaires strippés sans chemin
-  de build. **Aucun test sur RG40XX H n'a encore été effectué.**
-- Générateur de package PortMaster marqué **WIP** (`rtr: false`,
-  `exp: true`) tant qu'il n'a pas été essayé sur une console ; il lance le jeu et
-  ne contient aucun fichier original.
+  de build. Un build local a été essayé sur une console sous muOS
+  (voir `VALIDATION.md`).
+- Générateur de package PortMaster (`rtr: false`, car il faut y copier les fichiers
+  du jeu) ; il lance le jeu et ne contient aucun fichier original.
 - Diagnostic des prérequis REA avec `tools/rea.py doctor` ; le provider REA
   7.1.0 est bloqué par Node/Ghidra et l'absence de `javac`. `run` refuse toute
   commande tant que le diagnostic global n'est pas vert, sans affecter l'export
@@ -291,14 +291,14 @@ répertoires de sortie doivent être nouveaux.
 python tools/portmaster/build.py
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf --require-sdl --require-stripped
 python tools/portmaster/inspect_elf.py build-portmaster/minigolf-data --require-stripped
-python tools/portmaster/package.py --allow-wip
+python tools/portmaster/package.py
 ```
 
 Le packaging exige le `build-info.json` généré par `build.py` et vérifie ses
 hashes, le strip, les chemins et les licences du runtime statique. Le ZIP produit
 dans `dist/` lance le jeu avec les fichiers copiés dans
-`ports/3d-ultra-minigolf/data/`. Ne pas le soumettre à PortMaster avant un essai
-sur console. Le stub SDL utilisé
+`ports/3d-ultra-minigolf/data/`. Ses images sont provisoires : les remplacer par
+de vraies captures avant de le soumettre à PortMaster. Le stub SDL utilisé
 pour l'édition de liens n'est jamais inclus. Les entrées sont triées, datées à
 l'epoch ZIP et dotées de permissions explicites : deux packages des mêmes
 binaires sont identiques. Les builds PortMaster strippent

@@ -1,7 +1,6 @@
 #!/bin/bash
-# PORTMASTER WIP: 3d-ultra-minigolf.zip, 3D Ultra Minigolf.sh
-# Needs the files of the original game, English 1.1 or French 1.0; not tested on
-# a console yet.
+# PORTMASTER: 3d-ultra-minigolf.zip, 3D Ultra Minigolf.sh
+# Needs the files of the original game, English 1.1 or French 1.0.
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 

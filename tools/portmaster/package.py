@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a PortMaster ZIP, marked WIP until tested on a console, without original game data."""
+"""Create a PortMaster ZIP without original game data."""
 
 from __future__ import annotations
 
@@ -98,12 +98,9 @@ def main() -> int:
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build-portmaster")
     parser.add_argument("--allow-symbols", action="store_true", help="Allow unstripped binaries (not recommended)")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
-    parser.add_argument("--allow-wip", action="store_true", help="Required: the port has not been tested on a console")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
-    if not args.allow_wip:
-        parser.error("the port has not been tested on a console; use --allow-wip to package it anyway")
-    archive = args.output / "3d-ultra-minigolf-wip.zip"
+    archive = args.output / "3d-ultra-minigolf.zip"
     if archive.exists() and not args.overwrite:
         parser.error(f"{archive} exists; pass --overwrite to replace it")
     args.output.mkdir(parents=True, exist_ok=True)
@@ -183,9 +180,9 @@ def main() -> int:
         partial.unlink(missing_ok=True)
         print(f"error: {error}", file=sys.stderr)
         return 1
-    print(f"WIP package: {archive}")
+    print(f"Package: {archive}")
     print(f"SHA-256: {digest}")
-    print("No original game data is included. Hardware testing is still required.")
+    print("No original game data is included.")
     return 0
 
 
