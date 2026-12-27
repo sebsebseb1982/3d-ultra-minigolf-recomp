@@ -107,6 +107,29 @@ void SdlDisplay::setTitle(const std::string& title) {
     SDL_SetWindowTitle(window_.get(), title.c_str());
 }
 
+void SdlDisplay::setIcon(const IconImage& icon) {
+#ifdef _WIN32
+    // SDL already took the one of the program, which has a picture for each size.
+    static_cast<void>(icon);
+#else
+    std::vector<std::uint32_t> pixels(icon.opaque.size());
+    for (std::size_t index = 0; index < pixels.size(); ++index) {
+        const Color color = icon.image.color(index);
+        pixels[index] = packPixel(color.red, color.green, color.blue, icon.opaque[index] ? 255 : 0);
+    }
+    const std::unique_ptr<SDL_Surface, decltype(&SDL_FreeSurface)> surface(
+        SDL_CreateRGBSurfaceWithFormatFrom(
+            pixels.data(), icon.image.width, icon.image.height, 32,
+            icon.image.width * static_cast<int>(sizeof(std::uint32_t)), kSdlPixelFormat),
+        &SDL_FreeSurface);
+    if (!surface) {
+        std::cerr << "Icon: " << SDL_GetError() << '\n';
+        return;
+    }
+    SDL_SetWindowIcon(window_.get(), surface.get());
+#endif
+}
+
 void SdlDisplay::present(const std::vector<std::uint32_t>& pixels) {
     requireFrame(pixels);
     if (SDL_UpdateTexture(texture_.get(), nullptr, pixels.data(), kPitch) != 0 ||

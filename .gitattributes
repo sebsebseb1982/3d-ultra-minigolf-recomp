@@ -16,3 +16,4 @@ CMakeLists.txt text eol=lf
 *.bmp binary
 *.ttf binary
 *.png binary
+*.ico binary

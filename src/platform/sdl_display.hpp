@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/win_resources.hpp"
+
 #include <SDL.h>
 
 #include <cstdint>
@@ -23,6 +25,8 @@ public:
     SdlDisplay& operator=(const SdlDisplay&) = delete;
 
     void setTitle(const std::string& title);
+    // Not on Windows, where the window has the icon of the program.
+    void setIcon(const IconImage& icon);
     void present(const std::vector<std::uint32_t>& pixels);
 
     // Place of the mouse in the frame, which can be outside of it.

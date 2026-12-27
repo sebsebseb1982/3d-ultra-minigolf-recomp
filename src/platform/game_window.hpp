@@ -69,6 +69,7 @@ public:
     };
     void setMenuBar(ui::MenuBar& bar, MenuCommands commands);
 
+    void setIcon(const IconImage& icon) { display_.setIcon(icon); }
     bool fullscreen() const { return display_.fullscreen(); }
     void setFullscreen(bool fullscreen) {
         if (fullscreen != display_.fullscreen()) {

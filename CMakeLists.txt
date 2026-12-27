@@ -213,6 +213,17 @@ foreach(target minigolf-data minigolf)
     endif()
 endforeach()
 
+if(WIN32)
+    # Drawn by tools/make_icon.py: the icon of the original game stays out.
+    foreach(target minigolf-data minigolf)
+        if(TARGET ${target})
+            target_sources(${target} PRIVATE src/platform/icon.rc)
+        endif()
+    endforeach()
+    set_source_files_properties(src/platform/icon.rc PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/icon.ico")
+endif()
+
 include(GNUInstallDirs)
 install(TARGETS minigolf-data RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(TARGET minigolf)

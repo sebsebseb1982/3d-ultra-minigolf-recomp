@@ -31,6 +31,7 @@ public:
     // A text of the program itself, given by its address in memory.
     std::string programText(std::uint32_t address) const;
     const IconImage& icon() const noexcept { return icon_; }
+    const IconImage& windowIcon() const noexcept { return windowIcon_; }
     const engine::TrueTypeFont& font() const noexcept { return font_; }
     // The heavy letters of the names on the courses, for the signs of the port.
     const engine::TrueTypeFont& signFont() const noexcept { return signFont_; }
@@ -52,6 +53,7 @@ private:
     std::vector<MenuEntry> menu_;
     IndexedImage background_;
     IconImage icon_;
+    IconImage windowIcon_;
     engine::TrueTypeFont font_;
     engine::TrueTypeFont signFont_;
     Pointers pointers_;

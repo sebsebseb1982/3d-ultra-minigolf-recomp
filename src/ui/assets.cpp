@@ -19,6 +19,7 @@ constexpr std::uint32_t kDialogType = 5;
 constexpr std::uint32_t kCursorType = 1;
 constexpr std::uint32_t kIconType = 3;
 constexpr std::uint32_t kSmallIcon = 12;  // 16 pixels wide, in 256 colors.
+constexpr std::uint32_t kLargeIcon = 16;  // 48 pixels wide.
 constexpr std::uint32_t kCursorGroupType = 12;
 
 PointerImage readPointer(const std::vector<std::uint8_t>& program, std::uint32_t id) {
@@ -88,6 +89,7 @@ Assets::Assets(const std::filesystem::path& gameDirectory, Edition edition)
     program_ = readFile(files.require("MINIGOLF.EXE"));
     menu_ = parseMenu(findPeResource(program_, kMenuType, edition_.menu));
     icon_ = parseIcon(findPeResource(program_, kIconType, kSmallIcon));
+    windowIcon_ = parseIcon(findPeResource(program_, kIconType, kLargeIcon));
     pointers_ = {readPointer(program_, 103), readPointer(program_, 101),
                  readPointer(program_, 104), readPointer(program_, 102)};
 }
