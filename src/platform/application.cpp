@@ -194,6 +194,7 @@ public:
         fullscreenOption_ = options.fullscreen;
         enhancements_.fullscreen = enhancements_.fullscreen || options.fullscreen;
         applyEnhancements();
+        window_.setIcon(assets_.windowIcon());
         window_.applyPreferences(configuration_);
         window_.setMenuBar(menuBar_, {[this] { return menuEntries(); },
                                       [this](std::uint32_t command, const ui::Canvas& shown) {

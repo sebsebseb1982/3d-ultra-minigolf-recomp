@@ -220,6 +220,19 @@ ctest --test-dir build -C Release --output-on-failure
 .\build\Release\minigolf.exe --smoke-test --frames 60
 ```
 
+### Icône des programmes
+
+La balle verte de `src/platform/icon.ico` est un dessin du projet, pas une image
+du jeu ; elle peut donc être publiée. `minigolf.exe` et `minigolf-data.exe` la
+contiennent, de 16 à 256 pixels. Pour la redessiner, modifier puis lancer :
+
+```powershell
+python tools/make_icon.py
+```
+
+Sous Linux, un programme n'a pas d'icône : la fenêtre du jeu prend celle du
+`MINIGOLF.EXE` du joueur.
+
 ### Voir un parcours
 
 ```powershell
