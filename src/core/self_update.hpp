@@ -5,15 +5,18 @@
 // What a release holds (.github/workflows/release.yml): one archive per
 // system, "3d-ultra-minigolf-X.Y.Z-windows-x64.zip" or "...-linux-x64.tar.gz"
 // with a folder of the same name inside (the executables, languages/,
-// data/PUT_GAME_DATA_HERE.txt, README.md), and SHA256SUMS.
+// data/PUT_GAME_DATA_HERE.txt, README.md), and SHA256SUMS. The archive of the
+// handhelds, "...-portmaster-aarch64.zip", has the layout of PortMaster: the
+// folder is "3d-ultra-minigolf", and the launcher and the texts for PortMaster
+// are beside it. They belong to other folders of the console: not installed.
 //
 // The steps, on a thread of their own (SelfUpdater):
 //   1. SHA256SUMS of the release is read; the archive of this system is
 //      downloaded to <install>/.update/ and its SHA-256 compared with it.
 //      Only addresses under kReleaseDownloadPrefix are used.
 //   2. The files of the archive that the game installs (installPath: all of
-//      them but data/, so the files of the original game are left alone; the
-//      settings and best scores are elsewhere) are written to <install>/.update/files/, and the running
+//      them but data/ and conf/, so the files of the original game, and the
+//      settings and best scores of a handheld, are left alone) are written to <install>/.update/files/, and the running
 //      executable must be among them; when it was renamed, the archive's
 //      own executable is installed under its name.
 //   3. Each is swapped in: the file it replaces is renamed "<name>.old" (a
@@ -47,8 +50,8 @@ namespace minigolf {
 inline constexpr const char* kChecksumsAsset = "SHA256SUMS";
 
 // The end of the name of the archive made for this build's system
-// ("-windows-x64.zip", "-linux-x64.tar.gz"), null where releases ship none
-// (the aarch64 build of PortMaster handhelds is updated by PortMaster).
+// ("-windows-x64.zip", "-linux-x64.tar.gz", "-portmaster-aarch64.zip"), null
+// where releases ship none.
 const char* platformArchiveSuffix();
 ArchiveFormat archiveFormatOf(std::string_view archiveName);
 
@@ -63,7 +66,7 @@ bool isTrustedDownloadUrl(std::string_view url);
 std::optional<std::string> checksumOf(std::string_view sums, std::string_view name);
 
 // Where the archive's `path` is installed, relative to the install folder:
-// none for what is not installed (data/, folders, odd paths: "..", absolute,
+// none for what is not installed (data/, conf/, files beside the folder, folders, odd paths: "..", absolute,
 // drive letters, hidden files).
 std::optional<std::string> installPath(std::string_view archivePath);
 

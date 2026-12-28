@@ -129,7 +129,7 @@ In the enhanced version, the **Enhancements** sign of the *Preferences* screen; 
 In both versions:
 
 - **Languages**: English, French, German, Spanish and Italian, whatever the version of the game files. Most words of the original menus are drawn in its pictures and keep their language, like the voices. See [docs/TRANSLATING.md](docs/TRANSLATING.md) to correct a language or add one.
-- **Updates**: if you agree, the game asks GitHub for the latest release when it starts, and can install it. It sends nothing about you, checks the SHA-256 of the file, and never touches the `data` folder. PortMaster updates its own games.
+- **Updates**: if you agree, the game asks GitHub for the latest release when it starts, and can install it. It sends nothing about you, checks the SHA-256 of the file, and never touches the `data` folder. On a handheld, it needs Wi-Fi and the libcurl of the system; the launcher `3D Ultra Minigolf.sh` is not updated.
 - **Music**: that of the CD or the MIDI files, if there is an [image of the CD](#2-provide-the-game-data). The CD comes first, as in the original.
 - **Full screen** is remembered.
 

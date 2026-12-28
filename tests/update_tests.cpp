@@ -158,6 +158,7 @@ void checkSelection() {
     check(installPath("pkg/pictures/map001.json") == "pictures/map001.json", "path: another folder");
     check(!installPath("pkg/data/PUT_GAME_DATA_HERE.txt"), "path: data/ is never touched");
     check(!installPath("pkg/data/STATIC/x"), "path: no game data");
+    check(!installPath("pkg/conf/MINIGOLF.INI"), "path: conf/ is never touched");
     check(!installPath("pkg/../evil.txt") && !installPath("../x/y.txt") && !installPath("pkg/languages/../../x"),
           "path: no '..'");
     check(!installPath("/etc/passwd") && !installPath("C:/Windows/x.dll") && !installPath("pkg/C:/x") &&
@@ -400,7 +401,36 @@ void checkInstall() {
         check((perms & fs::perms::owner_exec) != fs::perms::none, "tar.gz: executable bit");
 #endif
     }
-    // Without an archive for this system (PortMaster), or with a foreign one.
+    // A handheld: the package of PortMaster, whose other files are not for the folder of the game.
+    {
+        Scratch scratch;
+        writeText(scratch.dir / "minigolf.aarch64", "OLDEXE");
+        writeText(scratch.dir / "minigolf-data.aarch64", "OLDEDITOR");
+        writeText(scratch.dir / "conf/MINIGOLF.INI", "settings");
+        writeText(scratch.dir / "data/STATIC", "game data");
+        FakeRelease release(vec(kPortMasterZip));
+        ReleaseAsset& asset = release.info.assets[0];
+        asset.name = "3d-ultra-minigolf-1.80.0-portmaster-aarch64.zip";
+        asset.url = std::string(kReleaseDownloadPrefix) + "v1.80.0/" + asset.name;
+        release.sums = sha256Hex(release.archive.data(), release.archive.size()) + "  " + asset.name + "\n";
+        SelfUpdater updater(release.hooks, scratch.dir, "minigolf.aarch64", "-portmaster-aarch64.zip");
+        check(updater.canInstall(release.info), "handheld: possible");
+        updater.start(release.info, true);
+        check(updater.status().phase == UpdatePhase::kDone, "handheld: done");
+        check(readText(scratch.dir / "minigolf.aarch64") == "NEWEXE\n" &&
+                  readText(scratch.dir / "minigolf-data.aarch64") == "NEWEDITOR\n" &&
+                  readText(scratch.dir / "languages/fr/port.txt") == "NEW = NOUVEAU\n" &&
+                  readText(scratch.dir / "SHA256SUMS") == "sums 2\n",
+              "handheld: new files");
+        check(readText(scratch.dir / "conf/MINIGOLF.INI") == "settings" &&
+                  readText(scratch.dir / "data/STATIC") == "game data" &&
+                  !fs::exists(scratch.dir / "data/PUT_GAME_DATA_HERE.txt"),
+              "handheld: conf/ and data/ are not touched");
+        check(!fs::exists(scratch.dir / "3D Ultra Minigolf.sh") && !fs::exists(scratch.dir / "port.json") &&
+                  !fs::exists(scratch.dir / "README.md"),
+              "handheld: the files beside the folder are not installed");
+    }
+    // Without an archive for this system, or with a foreign one.
     {
         Scratch scratch;
         FakeRelease release(vec(kZip));

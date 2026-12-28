@@ -157,7 +157,8 @@ Tout ce que l'original n'a pas est désactivé dans la version « originale »
   - Changer un message ou la simulation demande une nouvelle version du portage : c'est
     elle qui garantit que tous jouent la même chose.
 - **Mises à jour** : `src/core/release.cpp`, `update_checker.cpp` et
-  `self_update.cpp`, repris de crusader-no-remorse-decomp.
+  `self_update.cpp`, repris de crusader-no-remorse-decomp. Sur console, l'archive est
+  celle de PortMaster ; le lanceur, hors du dossier du jeu, n'est pas remplacé.
 - **Langues** : `src/core/translation.cpp` ; voir [TRANSLATING.md](TRANSLATING.md).
 
 ```powershell
