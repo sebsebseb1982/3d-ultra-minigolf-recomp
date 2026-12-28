@@ -1,49 +1,49 @@
 #!/usr/bin/env python3
-"""Generate original placeholder PNG artwork; no game assets are used."""
+"""Build the cover of the port from two screenshots of the game (needs Pillow).
+
+port/screenshot.png: the game being played, 640x480, as the console shows it.
+art/title.png:       its main menu.
+port/cover.png:      400x300 on a transparent background, the format of PortMaster
+                     covers (muOS box art): the first with the second in front.
+
+Run it again after replacing one of the screenshots; package.py only copies the PNG files.
+"""
 
 from __future__ import annotations
 
-import argparse
-import binascii
 from pathlib import Path
-import struct
-import zlib
+
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = Path(__file__).resolve().parent
+SIZE = (400, 300)
+SCENE = (0, 0, 640, 480)  # part of the screenshot that is shown: left, top, right, bottom
+TITLE = (0, 40, 640, 470)  # the same for the title
 
 
-def chunk(kind: bytes, data: bytes) -> bytes:
-    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", binascii.crc32(kind + data) & 0xFFFFFFFF)
+def build_cover(screenshot: Image.Image, title: Image.Image) -> Image.Image:
+    cover = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+    scene = screenshot.convert("RGB").crop(SCENE).resize((372, 279), Image.Resampling.LANCZOS)
+    cover.paste(scene, (SIZE[0] - scene.width, 0))
 
-
-def write_png(path: Path, width: int, height: int) -> None:
-    rows = []
-    for y in range(height):
-        row = bytearray([0])
-        for x in range(width):
-            green = 80 + (y * 70 // max(1, height - 1))
-            red = 20 + (x * 25 // max(1, width - 1))
-            blue = 35 + ((x + y) * 20 // max(1, width + height - 2))
-            # Original generic golf motif: ball and flag.
-            if (x - int(width * 0.68)) ** 2 + (y - int(height * 0.68)) ** 2 < max(4, width // 80) ** 2:
-                red, green, blue = 235, 235, 225
-            if abs(x - int(width * 0.30)) <= max(1, width // 200) and int(height * 0.20) < y < int(height * 0.68):
-                red, green, blue = 230, 230, 230
-            if int(width * 0.30) <= x < int(width * 0.43) and int(height * 0.20) <= y < int(height * 0.31):
-                if x < int(width * 0.30) + (y - int(height * 0.20)) // 2:
-                    red, green, blue = 190, 45, 45
-            row.extend((red, green, blue))
-        rows.append(bytes(row))
-    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    payload = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b"")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(payload)
+    # The title, framed, with a drop shadow, at the bottom left.
+    front = title.convert("RGB").crop(TITLE)
+    front = front.resize((208, round(front.height * 208 / front.width)), Image.Resampling.LANCZOS)
+    framed = Image.new("RGB", (front.width + 4, front.height + 4), (20, 20, 20))
+    framed.paste(front, (2, 2))
+    x, y = 6, SIZE[1] - framed.height - 4
+    shadow = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rectangle(
+        (x + 4, y + 4, x + framed.width + 3, y + framed.height + 3), fill=(0, 0, 0, 170)
+    )
+    cover = Image.alpha_composite(cover, shadow.filter(ImageFilter.GaussianBlur(3)))
+    cover.paste(framed, (x, y))
+    return cover
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    write_png(args.output / "screenshot.png", 640, 480)
-    write_png(args.output / "cover.png", 400, 300)
+    with Image.open(HERE / "port" / "screenshot.png") as screenshot, Image.open(HERE / "art" / "title.png") as title:
+        build_cover(screenshot, title).save(HERE / "port" / "cover.png", optimize=True)
 
 
 if __name__ == "__main__":

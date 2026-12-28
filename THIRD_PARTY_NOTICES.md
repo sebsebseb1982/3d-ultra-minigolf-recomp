@@ -1,6 +1,8 @@
 # Third-party notices
 
-This project does not include or redistribute 3D Ultra Minigolf code or data.
+This project does not include or redistribute 3D Ultra Minigolf code or data,
+except what is seen in the screenshots of the PortMaster cover
+(`tools/portmaster/`), whose pictures belong to their owners.
 The original ISO, patched game, extracted assets, and generated pseudocode are
 local inputs/analysis products and are excluded by `.gitignore`.
 

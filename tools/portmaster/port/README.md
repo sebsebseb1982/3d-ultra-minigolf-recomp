@@ -2,8 +2,9 @@
 
 A reconstruction of the engine of *3D Ultra Minigolf* (1997). The whole game
 can be played alone or with up to four players sharing the console. It has been
-played on a console with muOS; other firmware has not been tried yet. No original code, image, sound or other game
-data is included: you need your own copy of the game, either the English one
+played on a console with muOS; other firmware has not been tried yet. Apart from the
+screenshots of its cover, no original code, image, sound or other game data is
+included: you need your own copy of the game, either the English one
 updated to version 1.1 or the French one (version 1.0).
 
 ## Install by hand
@@ -48,6 +49,18 @@ The help file, and typing without a keyboard: choose one of the names offered
 instead. Network games were never tried on a console; without a keyboard, only
 those of the local network can be joined. Without an image of the CD, the music is
 played by a simple synthesizer, not with the sounds of a PC of that time.
+
+## Artwork
+
+`cover.png` and `screenshot.png` are made of screenshots of this port running with
+the original files; the pictures in them belong to the owners of the game.
+PortMaster copies them to the catalogue of muOS, which shows them in the list of
+ports. After an install by hand, copy them yourself, both renamed to
+`3D Ultra Minigolf.png`: `cover.png` to
+`MUOS/info/catalogue/External - Ports/box/` and `screenshot.png` to `preview/`
+beside it.
+
+`tools/portmaster/make_art.py` builds the cover from the screenshots.
 
 ## Build
 

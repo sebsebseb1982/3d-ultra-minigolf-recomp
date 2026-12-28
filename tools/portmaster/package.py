@@ -19,7 +19,6 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
 from inspect_elf import inspect_elf, validate
-from make_art import write_png
 
 PORT_DIRECTORY = "3d-ultra-minigolf"
 LAUNCHER = "3D Ultra Minigolf.sh"
@@ -138,12 +137,12 @@ def main() -> int:
             if build_info.is_file():
                 copy(build_info, port / "licenses" / "BUILD-INFO.json")
             copy(HERE / "port" / LAUNCHER, staging / LAUNCHER)
-            for name in ("port.json", "gameinfo.xml", "README.md"):
+            for name in ("port.json", "gameinfo.xml", "README.md", "cover.png", "screenshot.png"):
                 copy(HERE / "port" / name, staging / name)
-            write_png(staging / "screenshot.png", 640, 480)
-            write_png(staging / "cover.png", 400, 300)
-            copy(staging / "screenshot.png", port / "screenshot.png")
-            copy(staging / "cover.png", port / "cover.png")
+            # gameinfo.xml points at the cover in the port folder: PortMaster copies it, and
+            # the screenshot beside it, to the artwork of the front-end.
+            for name in ("cover.png", "screenshot.png"):
+                copy(HERE / "port" / name, port / name)
             (port / "conf").mkdir(parents=True, exist_ok=True)
             sums = "".join(
                 f"{sha256(path)}  {path.name}\n"

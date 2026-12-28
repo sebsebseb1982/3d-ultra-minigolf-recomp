@@ -30,8 +30,6 @@ Thumbs.db
 /dist/
 /minigolf-elf.json
 /minigolf-data-elf.json
-/tools/portmaster/port/screenshot.png
-/tools/portmaster/port/cover.png
 *.zip
 *.zip.sha256
 *.tar.gz
