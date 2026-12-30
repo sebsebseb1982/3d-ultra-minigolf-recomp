@@ -36,9 +36,6 @@ if ! "$GAMEDIR/minigolf-data.aarch64" check-data "$GAMEDIR/data"; then
   exit 1
 fi
 
-# Only the exit hotkey of the system (M + Start on muOS): the game reads the
-# controller itself. Never add -c: gptokeyb would then also type keys.
-$GPTOKEYB "minigolf.aarch64" &
 pm_platform_helper "$GAMEDIR/minigolf.aarch64"
 ./minigolf.aarch64 --play "$GAMEDIR/data" --user-directory "$CONFDIR" --fullscreen
 status=$?

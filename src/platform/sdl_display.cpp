@@ -1,5 +1,6 @@
 #include "platform/sdl_display.hpp"
 
+#include "platform/exit_hotkey.hpp"
 #include "platform/pixel.hpp"
 
 #include <algorithm>
@@ -50,6 +51,7 @@ SdlDisplay::Session::Session() {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         fail("SDL_Init");
     }
+    watchExitHotkey();
 }
 
 SdlDisplay::Session::~Session() { SDL_Quit(); }
