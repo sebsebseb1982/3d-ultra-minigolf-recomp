@@ -38,6 +38,7 @@ install it over Wi-Fi. `data/` and `conf/` are never touched. The launcher
 | X | Right click |
 | B, Start or Select | Options on a hole, back in the menus |
 | Y, held | Faster, in the enhanced version |
+| M + Start, or Select + Start | Leave the game |
 
 For a true putt, click beside the ball, then swing the stick towards it: the
 pointer is the putter. Another click cancels. Keep the pointer at the top of the

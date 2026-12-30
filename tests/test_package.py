@@ -84,5 +84,14 @@ class BuildInfoTests(unittest.TestCase):
                 package.validate_build_info(root, {})
 
 
+class LauncherTests(unittest.TestCase):
+    def test_exit_hotkey(self) -> None:
+        # Started before the game. With -c, gptokeyb would type keys too.
+        launcher = (MODULE_PATH.parent / "port" / package.LAUNCHER).read_text(encoding="utf-8")
+        hotkey = '$GPTOKEYB "minigolf.aarch64" &\n'
+        self.assertIn(hotkey, launcher)
+        self.assertLess(launcher.index(hotkey), launcher.index("./minigolf.aarch64 --play"))
+
+
 if __name__ == "__main__":
     unittest.main()
